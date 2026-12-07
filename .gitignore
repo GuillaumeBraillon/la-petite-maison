@@ -28,6 +28,8 @@ dist-ssr
 backup_*
 backup_manual
 supabase/*
+!supabase/config.toml
+!supabase/.gitignore
 !supabase/migrations/
 supabase/migrations/*
 !supabase/migrations/*.sql
