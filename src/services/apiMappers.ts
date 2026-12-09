@@ -36,6 +36,7 @@ import type {
   DbFeedbackMessage,
   DbFeedbackVote,
 } from "./dbTypes";
+import { toSafeInternalUrl } from "../utils/safeUrl";
 
 const normalizeOptionalTextToNull = (value: string | undefined): string | null => {
   if (value === undefined) return null;
@@ -260,7 +261,7 @@ export const mapUserNotificationFromDb = (db: DbUserNotification): UserNotificat
   type: db.type as UserNotification["type"],
   title: db.title,
   body: db.body,
-  url: db.url ?? undefined,
+  url: toSafeInternalUrl(db.url),
   isRead: db.is_read,
   createdAt: db.created_at,
 });

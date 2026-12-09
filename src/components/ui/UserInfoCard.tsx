@@ -15,6 +15,7 @@ import { UserEmailModal } from "./userInfo/UserEmailModal";
 import { UserInfoHeader } from "./userInfo/UserInfoHeader";
 import { UserNotificationModal } from "./userInfo/UserNotificationModal";
 import { UserNotificationsSection } from "./userInfo/UserNotificationsSection";
+import { toSafeInternalUrl } from "../../utils/safeUrl";
 
 /**
  * Carte affichant les informations de connexion de l'utilisateur Google.
@@ -108,8 +109,9 @@ export const UserInfoCard = ({ currentMember, session, onLogout, appVersion, onM
   };
 
   const handleOpenNotificationUrl = (): void => {
-    if (!selectedNotification?.url) return;
-    window.location.assign(selectedNotification.url);
+    const safeUrl = toSafeInternalUrl(selectedNotification?.url);
+    if (!safeUrl) return;
+    window.location.assign(safeUrl);
   };
 
   const handleDeleteSelectedNotification = async (): Promise<void> => {

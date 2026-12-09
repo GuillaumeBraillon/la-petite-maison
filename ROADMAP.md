@@ -99,7 +99,8 @@ Points à traiter :
 
 **XSS stockée via l'URL des notifications** · Effort M
 
-- [ ] À faire
+- [x] Corrigé en 0.3.62 : seuls les chemins relatifs de même origine sont acceptés, à trois niveaux (`send-push`, mapper `mapUserNotificationFromDb` + `UserInfoCard` via `src/utils/safeUrl.ts`, `sw.js`). `send-push` valide aussi le payload (type connu, titre et corps tronqués) et authentifie avant de lire le corps. `send-push` déployé le 09/12/2026 (version 17, identique au local ; refus vérifiés sans jeton et avec un jeton forgé). Aucune notification existante avec un lien externe (contrôle SQL = 0). Le front et `sw.js` partent au prochain push git.
+- [ ] Reste : CSP dans `vercel.json` (à introduire d'abord en `Report-Only`) ; restriction de `topic: "all"` et du payload libre → SEC-06
 - **Constat** :
   - `send-push` reprend tel quel le `payload` fourni par l'appelant, y compris `url`, et le persiste dans `user_notifications`.
   - Le centre de notifications fait `window.location.assign(url)` sans contrôle.
@@ -116,7 +117,7 @@ Points à traiter :
 
 **Usurpation d'identité à l'inscription** · Effort S
 
-- [ ] À faire
+- [x] Corrigé en 0.3.62 (migration `20261209130000_members_bootstrap_insert_requires_auth_email.sql` + garde dans `createMember`). **Migration à appliquer** (`npm run supabase:push`).
 - **Constat** : la policy d'insertion `members_insert_own_bootstrap_row` passe dès que `auth_user_id = auth.uid()`. La colonne `email` est alors libre (`is_current_user_member_row` fait un **OU** entre l'uid et l'email).
 - **Preuve** : `supabase/schema.sql` : fonction `is_current_user_member_row` et policy `members_insert_own_bootstrap_row`. `src/services/apiCrud.ts:68-80` : sur un conflit 23505, `createMember` réutilise la ligne existante, qui garde l'`auth_user_id` de l'attaquant.
 - **Impact** : un inconnu se connecte avec Google, insère une demande « Marie Dupont, marie@famille.fr », et l'admin l'autorise en croyant reconnaître un proche. L'attaquant obtient le rôle choisi par l'admin, jusqu'à `admin`.
@@ -663,6 +664,8 @@ Points à traiter :
 
 | Date       | Version | IDs traités                     | Commit / PR   | Notes                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-09 | 0.3.61  | SEC-01 (phase 1)                | _non commité_ | `send-email` : authentification, destinataires limités aux membres, un envoi par destinataire, validation. Déployé (v9), tests de refus OK.                                                                  |
-| 2026-12-09 | 0.3.61  | —                               | _non commité_ | Emails activés par défaut (opt-out) : migration + formulaires. Demande métier (public de retraités). Migration à appliquer.                                                                                  |
+| 2026-12-09 | 0.3.62  | SEC-03                          | _non commité_ | Policy d'insertion de la demande d'accès : identifiant ET email de session. `createMember` ne fusionne qu'avec une demande en attente. Migration à appliquer.                                                |
+| 2026-12-09 | 0.3.62  | SEC-02                          | _non commité_ | URL des notifications limitées aux chemins internes (`send-push`, app, service worker) + validation du payload. CSP reportée. `send-push` déployé (v17), base saine (0 lien externe).                        |
+| 2026-12-09 | 0.3.61  | SEC-01 (phase 1)                | `a8635e8`     | `send-email` : authentification, destinataires limités aux membres, un envoi par destinataire, validation. Déployé (v9), tests de refus OK.                                                                  |
+| 2026-12-09 | 0.3.61  | —                               | `34446b2`     | Emails activés par défaut (opt-out) : migration + formulaires. Demande métier (public de retraités). Migration appliquée en prod le 09/12 (vérifiée : défaut `true`, `schema.sql` identique au dump).        |
 | 2026-12-09 | 0.3.60  | SEC-08, DB-01 (partiel), OPS-04 | `b41a795`     | Synchronisation local ↔ Supabase : 5 Edge Functions versionnées (identiques au déployé), `schema.sql` remplacé par l'instantané de prod. Découverte : `verify_jwt: false` sur toutes les fonctions (SEC-01). |

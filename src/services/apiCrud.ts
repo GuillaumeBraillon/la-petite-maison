@@ -69,13 +69,19 @@ export const createMember = async (member: Omit<Member, "id" | "createdAt" | "up
     const normalizedEmail = member.email?.trim().toLowerCase();
 
     if (isConflict && normalizedEmail) {
-      const { data: existingMember, error: existingMemberError } = await supabase.from("members").select("id").ilike("email", normalizedEmail).maybeSingle();
+      const { data: existingMember, error: existingMemberError } = await supabase
+        .from("members")
+        .select("id, is_allowed")
+        .ilike("email", normalizedEmail)
+        .maybeSingle();
 
       if (existingMemberError) {
         throw existingMemberError;
       }
 
-      if (existingMember?.id) {
+      // On ne complète qu'une demande en attente (ROADMAP SEC-03) :
+      // un membre déjà autorisé n'est jamais écrasé par une création.
+      if (existingMember?.id && existingMember.is_allowed === false) {
         const { data: updatedData, error: updateError } = await supabase.from("members").update(dbPayload).eq("id", existingMember.id).select().single();
 
         if (updateError) {

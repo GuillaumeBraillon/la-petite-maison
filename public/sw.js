@@ -19,6 +19,21 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(fetch(event.request));
 });
 
+/**
+ * N'autorise que les URL de la même origine que l'application.
+ * Toute autre URL (javascript:, data:, domaine externe…) est remplacée par "/".
+ */
+const toSafeUrl = (value) => {
+  if (typeof value !== "string" || value.trim() === "") return "/";
+  try {
+    const parsed = new URL(value, self.location.origin);
+    if (parsed.origin !== self.location.origin) return "/";
+    return parsed.pathname + parsed.search + parsed.hash;
+  } catch (_error) {
+    return "/";
+  }
+};
+
 self.addEventListener("push", (event) => {
   const fallbackPayload = {
     title: "La Petite Maison",
@@ -45,7 +60,7 @@ self.addEventListener("push", (event) => {
     icon: "/icon-192.png",
     badge: "/icon-192.png",
     data: {
-      url: payload.url || "/",
+      url: toSafeUrl(payload.url),
       type: payload.type,
     },
     actions: [
@@ -73,7 +88,7 @@ self.addEventListener("notificationclick", (event) => {
     return;
   }
 
-  const targetUrl = event.notification.data?.url || "/";
+  const targetUrl = toSafeUrl(event.notification.data?.url);
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientsList) => {

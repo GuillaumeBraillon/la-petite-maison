@@ -142,12 +142,77 @@ const extractBearerToken = (request: Request): string | null => {
   return trimmedToken.length > 0 ? trimmedToken : null;
 };
 
+class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+const NOTIFICATION_TYPES: readonly NotificationType[] = [
+  "rental_created",
+  "rental_confirmed",
+  "rental_rejected",
+  "rental_completed",
+  "rental_deleted",
+  "rental_paid",
+  "request_pending",
+  "app_updated",
+];
+
+const MAX_TITLE_LENGTH = 150;
+const MAX_BODY_LENGTH = 1000;
+const MAX_URL_LENGTH = 500;
+
+const isNotificationType = (value: unknown): value is NotificationType =>
+  typeof value === "string" && (NOTIFICATION_TYPES as readonly string[]).includes(value);
+
+/**
+ * N'accepte qu'un chemin relatif de la même origine ("/…").
+ * Tout le reste (schéma, "//hote", antislash, caractères de contrôle) est ignoré :
+ * l'URL est ensuite stockée en base et ouverte par le service worker et l'app.
+ */
+const sanitizeNotificationUrl = (value: unknown): string | undefined => {
+  if (typeof value !== "string") return undefined;
+  const url = value.trim();
+  if (url.length === 0 || url.length > MAX_URL_LENGTH) return undefined;
+  if (!url.startsWith("/") || url.startsWith("//") || url.includes("\\")) return undefined;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001F\u007F]/.test(url)) return undefined;
+  return url;
+};
+
+const sanitizeText = (value: unknown, field: string, maxLength: number): string => {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new HttpError(400, `Champ ${field} invalide.`);
+  }
+  return value.trim().slice(0, maxLength);
+};
+
+const sanitizePayload = (payload: unknown): NotificationPayload => {
+  if (!payload || typeof payload !== "object") {
+    throw new HttpError(400, "payload invalide.");
+  }
+  const candidate = payload as Record<string, unknown>;
+  if (!isNotificationType(candidate.type)) {
+    throw new HttpError(400, "Type de notification inconnu.");
+  }
+  return {
+    type: candidate.type,
+    title: sanitizeText(candidate.title, "title", MAX_TITLE_LENGTH),
+    body: sanitizeText(candidate.body, "body", MAX_BODY_LENGTH),
+    url: sanitizeNotificationUrl(candidate.url),
+  };
+};
+
 const buildPayload = (request: SendPushRequest): NotificationPayload => {
-  if (request.payload) return request.payload;
+  if (request.payload) return sanitizePayload(request.payload);
 
   const type = request.type;
   if (!type) {
-    throw new Error("payload ou type est requis.");
+    throw new HttpError(400, "payload ou type est requis.");
   }
 
   const startDate = formatDate(request.startDate);
@@ -159,45 +224,45 @@ const buildPayload = (request: SendPushRequest): NotificationPayload => {
         type,
         title: "Nouvelle demande de location",
         body: `Nouvelle demande de ${request.firstName ?? "membre"}, du ${startDate} au ${endDate}.`,
-        url: request.url,
+        url: sanitizeNotificationUrl(request.url),
       };
     case "rental_confirmed":
       return {
         type,
         title: "Séjour confirmé",
         body: `Votre séjour du ${startDate} au ${endDate} est confirmé.`,
-        url: request.url,
+        url: sanitizeNotificationUrl(request.url),
       };
     case "rental_rejected":
       return {
         type,
         title: "Demande refusée",
         body: "Votre demande de séjour a été refusée.",
-        url: request.url,
+        url: sanitizeNotificationUrl(request.url),
       };
     case "rental_completed":
       return {
         type,
         title: "Séjour terminé",
         body: "Votre séjour est terminé.",
-        url: request.url,
+        url: sanitizeNotificationUrl(request.url),
       };
     case "rental_deleted":
       return {
         type,
         title: "Location supprimée",
         body: "Une location a été supprimée.",
-        url: request.url,
+        url: sanitizeNotificationUrl(request.url),
       };
     case "request_pending":
       return {
         type,
         title: "Demande en attente",
         body: "Une demande de location est en attente de validation.",
-        url: request.url,
+        url: sanitizeNotificationUrl(request.url),
       };
     default:
-      throw new Error("Type de notification inconnu.");
+      throw new HttpError(400, "Type de notification inconnu.");
   }
 };
 
@@ -394,9 +459,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
   }
 
   try {
-    const body = (await request.json()) as SendPushRequest;
-    const requestedPayload = buildPayload(body);
+    // Authentification avant toute lecture du corps.
     const caller = await getCallerContext(request);
+    const body = (await request.json().catch(() => {
+      throw new HttpError(400, "Corps JSON invalide.");
+    })) as SendPushRequest;
+    if (!body || typeof body !== "object") {
+      throw new HttpError(400, "Corps JSON invalide.");
+    }
+    const requestedPayload = buildPayload(body);
     const canSendPendingAccess = isPendingAccessRequest(body, requestedPayload);
 
     if (!caller.isAllowed && !canSendPendingAccess) {
@@ -528,12 +599,14 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
     return new Response(JSON.stringify({ error: message }), {
       status:
-        message === "Authorization Bearer token requis." ||
-        message === "Utilisateur non authentifié." ||
-        message === "Email utilisateur introuvable." ||
-        message === "Utilisateur non autorisé à envoyer des notifications."
-          ? 403
-          : 500,
+        error instanceof HttpError
+          ? error.status
+          : message === "Authorization Bearer token requis." ||
+              message === "Utilisateur non authentifié." ||
+              message === "Email utilisateur introuvable." ||
+              message === "Utilisateur non autorisé à envoyer des notifications."
+            ? 403
+            : 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

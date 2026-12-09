@@ -3,6 +3,13 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.62] - 9 décembre 2026
+
+### Ce qui change pour vous
+
+- **Notifications plus sûres** : le bouton « Ouvrir » d'une notification vous emmène toujours vers une page de La Petite Maison, jamais vers un autre site.
+- **Inscriptions plus sûres** : une demande d'accès correspond toujours à l'adresse email avec laquelle la personne s'est connectée.
+
 ## [0.3.61] - 9 décembre 2026
 
 ### Ce qui change pour vous

@@ -5,6 +5,19 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.62] - 2026-12-09
+
+### Sécurité
+
+- **Liens des notifications limités à l'application** (ROADMAP SEC-02) :
+  - Edge Function `send-push` : seuls les chemins relatifs internes (`/…`) sont conservés comme lien ; le payload est validé (type connu, titre et texte obligatoires, longueurs limitées) ; l'appelant est authentifié avant la lecture de la requête ; les requêtes invalides renvoient 400 ;
+  - application : nouvel utilitaire `src/utils/safeUrl.ts` (`toSafeInternalUrl`), appliqué dans `mapUserNotificationFromDb` et avant l'ouverture d'un lien depuis le centre de notifications ;
+  - service worker (`public/sw.js`) : un lien hors de l'application est remplacé par la page d'accueil, à la réception comme au clic.
+
+- **Inscription : la demande d'accès doit correspondre au compte connecté** (ROADMAP SEC-03) :
+  - migration `20261209130000_members_bootstrap_insert_requires_auth_email.sql` : la policy `members_insert_own_bootstrap_row` exige à la fois l'identifiant et l'email de la session ;
+  - `createMember` ne complète plus qu'une demande en attente en cas de doublon d'email ; un membre déjà autorisé n'est jamais écrasé.
+
 ## [0.3.61] - 2026-12-09
 
 ### Sécurité
