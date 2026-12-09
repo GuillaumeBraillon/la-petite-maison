@@ -697,16 +697,18 @@ Déployée sur Supabase (Deno runtime). Utilise `npm:web-push@3.6.7`.
 
 | Champ de la requête                 | Description                                                                |
 | ----------------------------------- | -------------------------------------------------------------------------- |
-| `userId` / `userIds`                | Auth user IDs directs                                                      |
-| `memberEmails`                      | Emails des membres → résolus en auth user IDs via `auth.admin.listUsers()` |
+| `userId` / `userIds`                | Auth user IDs directs — **appels internes (service-role) uniquement**      |
+| `memberEmails`                      | Emails des membres (50 max) → `members.auth_user_id` des membres autorisés |
 | `topic: "admins_and_owner_editors"` | Tous les admins + tous les owners ayant `is_editor = true`                 |
+| `topic: "all"`                      | Abonnés push encore autorisés — **admins et appels internes uniquement**   |
 
 **Durcissement et diagnostics** :
 
 - Contrôle d'accès explicite du caller (Bearer token valide + membre `is_allowed = true`)
-- Résolution `memberEmails` avec diagnostic `unresolvedMemberEmails` dans la réponse JSON
+- Résolution `memberEmails` vers les seuls membres autorisés ; les emails non résolus sont comptés dans les logs (`unresolvedMemberCount`), jamais renvoyés dans la réponse
 - Logs structurés (`received`, `completed`, `delivery_failed`, `unhandled`)
-- Cache local par requête de `auth.admin.listUsers()` pour éviter les scans répétés
+- Destinataires toujours filtrés sur `members.is_allowed = true` ; `auth.admin.listUsers()` n'est appelé qu'en secours, pour un membre autorisé sans `auth_user_id`
+- Compte non autorisé : uniquement une notification `request_pending` aux validateurs, s'il a une fiche membre, et au plus une fois par 24 h
 
 **Purge automatique** : les endpoints qui retournent HTTP 404 ou 410 sont supprimés de `push_subscriptions`.
 

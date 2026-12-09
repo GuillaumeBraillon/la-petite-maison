@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.65] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Notifications réservées aux membres** : seuls les membres autorisés reçoivent les notifications de La Petite Maison. Un compte retiré ne reçoit plus rien, et les administrateurs ne sont prévenus qu'une fois par jour d'une même demande d'accès.
+
 ## [0.3.64] - 10 décembre 2026
 
 ### Ce qui change pour vous

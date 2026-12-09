@@ -5,6 +5,21 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.65] - 2026-12-10
+
+### Sécurité
+
+- **Destinataires des notifications push encadrés** (Edge Function `send-push`, ROADMAP SEC-06) :
+  - seuls les membres autorisés reçoivent des notifications, y compris pour l'envoi à tous ; les destinataires sont résolus via `members.auth_user_id`, et `auth.admin.listUsers` ne sert plus qu'en secours ;
+  - le ciblage direct par identifiant de compte (`userId`, `userIds`, `ownerUserId`, `editorUserId`) est réservé aux appels internes, et l'envoi à tous (`topic: "all"`) aux admins ;
+  - `memberEmails` est limité à 50 adresses ; la réponse ne renvoie plus la liste des emails non résolus (seulement un compteur dans les logs) ;
+  - un compte non autorisé doit avoir sa fiche membre pour signaler sa demande d'accès, et ne peut prévenir les validateurs qu'une fois par 24 h.
+
+### Technique
+
+- `pushService.ts` : suppression de la lecture de `unresolvedMemberEmails`, qui n'est plus renvoyé.
+- `.github/copilot-instructions.md` : règles d'adressage de `send-push` mises à jour.
+
 ## [0.3.64] - 2026-12-10
 
 ### Sécurité

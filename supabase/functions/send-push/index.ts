@@ -50,15 +50,26 @@ interface DbUserNotificationInsert {
   url: string | null;
 }
 
-interface MemberRecipient {
-  email: string;
+interface AllowedMemberRow {
+  email: string | null;
+  auth_user_id: string | null;
+  role: string;
+  is_editor: boolean | null;
 }
 
-type AuthUsersByEmailResolver = () => Promise<Map<string, string>>;
+/** Destinataires possibles : uniquement les membres autorisés (ROADMAP SEC-06). */
+interface AllowedRecipients {
+  /** auth user ID de chaque membre autorisé */
+  authIds: Set<string>;
+  /** email de membre normalisé → auth user ID */
+  byEmail: Map<string, string>;
+  /** auth user IDs des admins et des owners éditeurs */
+  validatorAuthIds: Set<string>;
+}
 
 interface RecipientResolution {
   userIds: string[];
-  unresolvedMemberEmails: string[];
+  unresolvedMemberCount: number;
 }
 
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -290,75 +301,117 @@ const listAuthUsersByEmail = async (): Promise<Map<string, string>> => {
   return usersByEmail;
 };
 
-const createAuthUsersByEmailResolver = (): AuthUsersByEmailResolver => {
-  let cache: Map<string, string> | null = null;
+const MAX_MEMBER_EMAILS = 50;
+const PENDING_ACCESS_COOLDOWN_HOURS = 24;
+const RECIPIENT_TOPICS: readonly string[] = ["admins_and_owner_editors", "owner", "all"];
 
-  return async () => {
-    if (cache) return cache;
-    cache = await listAuthUsersByEmail();
-    return cache;
-  };
-};
-
-const resolveTopicRecipients = async (topic: NonNullable<SendPushRequest["topic"]>, getUsersByEmail: AuthUsersByEmailResolver): Promise<string[]> => {
-  if (topic === "owner") return [];
-
-  // Notifie tous les abonnés sans distinction de rôle
-  if (topic === "all") {
-    const { data, error } = await supabase.from("push_subscriptions").select("user_id");
-    if (error) throw error;
-    const rows = (data ?? []) as { user_id: string }[];
-    return [...new Set(rows.map((row) => row.user_id))];
-  }
-
-  // admins_and_owner_editors — comportement existant
-  const { data, error } = await supabase
-    .from("members")
-    .select("email")
-    .or("role.eq.admin,and(role.eq.owner,is_editor.eq.true)")
-    .eq("is_allowed", true)
-    .not("email", "is", null);
-
+/**
+ * Charge les membres autorisés et leur auth user ID.
+ * `members.auth_user_id` est renseigné à chaque connexion ; pour un membre qui ne s'est pas
+ * reconnecté depuis, on se rabat sur la recherche par email dans auth.users (une seule fois).
+ */
+const loadAllowedRecipients = async (): Promise<AllowedRecipients> => {
+  const { data, error } = await supabase.from("members").select("email, auth_user_id, role, is_editor").eq("is_allowed", true);
   if (error) throw error;
 
-  const usersByEmail = await getUsersByEmail();
-  const recipients = (data as MemberRecipient[] | null) ?? [];
+  const rows = (data as AllowedMemberRow[] | null) ?? [];
+  const authIds = new Set<string>();
+  const byEmail = new Map<string, string>();
+  const validatorAuthIds = new Set<string>();
+  let usersByEmail: Map<string, string> | null = null;
 
-  return recipients.map((recipient) => usersByEmail.get(recipient.email.trim().toLowerCase())).filter((id): id is string => Boolean(id));
+  for (const row of rows) {
+    const email = row.email?.trim().toLowerCase() || null;
+    let authId = row.auth_user_id;
+    if (!authId && email) {
+      usersByEmail ??= await listAuthUsersByEmail();
+      authId = usersByEmail.get(email) ?? null;
+    }
+    if (!authId) continue;
+
+    authIds.add(authId);
+    if (email) byEmail.set(email, authId);
+    if (row.role === "admin" || (row.role === "owner" && row.is_editor === true)) {
+      validatorAuthIds.add(authId);
+    }
+  }
+
+  return { authIds, byEmail, validatorAuthIds };
 };
 
-const getRecipientUserIds = async (request: SendPushRequest, getUsersByEmail: AuthUsersByEmailResolver): Promise<RecipientResolution> => {
+const getRecipientUserIds = async (request: SendPushRequest, allowed: AllowedRecipients): Promise<RecipientResolution> => {
   const recipients = new Set<string>();
-  const unresolvedMemberEmails = new Set<string>();
+  let unresolvedMemberCount = 0;
 
-  if (request.userId) recipients.add(request.userId);
-  request.userIds?.forEach((id) => recipients.add(id));
-  if (request.ownerUserId) recipients.add(request.ownerUserId);
-
-  if (request.type === "rental_created" && request.editorUserId) {
-    recipients.add(request.editorUserId);
-  }
-
-  if (request.topic) {
-    const topicRecipients = await resolveTopicRecipients(request.topic, getUsersByEmail);
-    topicRecipients.forEach((id) => recipients.add(id));
-  }
-
-  // Résolution des memberEmails → auth user IDs
-  if (request.memberEmails && request.memberEmails.length > 0) {
-    const usersByEmail = await getUsersByEmail();
-    request.memberEmails.forEach((email) => {
-      const normalizedEmail = email.trim().toLowerCase();
-      const authId = usersByEmail.get(normalizedEmail);
-      if (authId) recipients.add(authId);
-      else unresolvedMemberEmails.add(normalizedEmail);
-    });
-  }
-
-  return {
-    userIds: Array.from(recipients),
-    unresolvedMemberEmails: Array.from(unresolvedMemberEmails),
+  const addIfAllowed = (id: unknown): void => {
+    if (typeof id === "string" && allowed.authIds.has(id)) recipients.add(id);
   };
+
+  addIfAllowed(request.userId);
+  request.userIds?.forEach(addIfAllowed);
+  addIfAllowed(request.ownerUserId);
+  if (request.type === "rental_created") addIfAllowed(request.editorUserId);
+
+  if (request.topic === "admins_and_owner_editors") {
+    allowed.validatorAuthIds.forEach((id) => recipients.add(id));
+  }
+
+  // "all" : tous les abonnés push… à condition d'être encore membres autorisés.
+  if (request.topic === "all") {
+    const { data, error } = await supabase.from("push_subscriptions").select("user_id");
+    if (error) throw error;
+    ((data ?? []) as { user_id: string }[]).forEach((row) => addIfAllowed(row.user_id));
+  }
+
+  request.memberEmails?.forEach((email) => {
+    const authId = typeof email === "string" ? allowed.byEmail.get(email.trim().toLowerCase()) : undefined;
+    if (authId) recipients.add(authId);
+    else unresolvedMemberCount += 1;
+  });
+
+  return { userIds: Array.from(recipients), unresolvedMemberCount };
+};
+
+/**
+ * Vérifie qu'un membre autorisé a le droit de cibler ces destinataires (ROADMAP SEC-06).
+ * L'app ne cible que par `memberEmails` (et `topic` pour les demandes d'accès) :
+ * le ciblage par auth user ID est réservé aux appels internes, l'envoi à tous aux admins.
+ */
+const assertRecipientRequestAllowed = (request: SendPushRequest, caller: CallerContext): void => {
+  if (request.memberEmails !== undefined && (!Array.isArray(request.memberEmails) || request.memberEmails.length > MAX_MEMBER_EMAILS)) {
+    throw new HttpError(400, "memberEmails invalide.");
+  }
+  if (request.userIds !== undefined && !Array.isArray(request.userIds)) {
+    throw new HttpError(400, "userIds invalide.");
+  }
+  if (request.topic !== undefined && !RECIPIENT_TOPICS.includes(request.topic)) {
+    throw new HttpError(400, "topic invalide.");
+  }
+
+  if (caller.isServiceRole) return;
+
+  const targetsAuthIds =
+    Boolean(request.userId) || Boolean(request.ownerUserId) || Boolean(request.editorUserId) || Boolean(request.userIds && request.userIds.length > 0);
+  if (targetsAuthIds) {
+    throw new HttpError(403, "Ciblage par identifiant réservé aux appels internes.");
+  }
+  if (request.topic === "all" && caller.role !== "admin") {
+    throw new HttpError(403, "Envoi à tous réservé aux administrateurs.");
+  }
+};
+
+/** Une même demande d'accès ne prévient les validateurs qu'une fois par période. */
+const wasPendingAccessRecentlyNotified = async (body: string): Promise<boolean> => {
+  const since = new Date(Date.now() - PENDING_ACCESS_COOLDOWN_HOURS * 60 * 60 * 1000).toISOString();
+  const { count, error } = await supabase
+    .from("user_notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("type", "request_pending")
+    .eq("body", body)
+    .gte("created_at", since);
+
+  if (error) throw error;
+  return (count ?? 0) > 0;
 };
 
 const removeExpiredSubscriptions = async (subscriptionIds: string[]): Promise<void> => {
@@ -394,6 +447,10 @@ interface CallerContext {
   userId: string;
   email: string;
   isAllowed: boolean;
+  isServiceRole: boolean;
+  /** Le compte a une fiche membre (même en attente) */
+  hasMemberRow: boolean;
+  role: string | null;
 }
 
 const getCallerContext = async (request: Request): Promise<CallerContext> => {
@@ -402,7 +459,7 @@ const getCallerContext = async (request: Request): Promise<CallerContext> => {
 
   // Appel interne avec service role key → autorisé directement
   if (token === SUPABASE_SERVICE_ROLE_KEY) {
-    return { userId: "service-role", email: "internal", isAllowed: true };
+    return { userId: "service-role", email: "internal", isAllowed: true, isServiceRole: true, hasMemberRow: false, role: null };
   }
 
   const {
@@ -419,7 +476,7 @@ const getCallerContext = async (request: Request): Promise<CallerContext> => {
     throw new Error("Email utilisateur introuvable.");
   }
 
-  const { data, error } = await supabase.from("members").select("is_allowed").eq("auth_user_id", user.id).maybeSingle();
+  const { data, error } = await supabase.from("members").select("is_allowed, role").eq("auth_user_id", user.id).maybeSingle();
 
   if (error) {
     throw error;
@@ -429,6 +486,9 @@ const getCallerContext = async (request: Request): Promise<CallerContext> => {
     userId: user.id,
     email,
     isAllowed: data?.is_allowed === true,
+    isServiceRole: false,
+    hasMemberRow: Boolean(data),
+    role: typeof data?.role === "string" ? data.role : null,
   };
 };
 
@@ -468,30 +528,36 @@ Deno.serve(async (request: Request): Promise<Response> => {
       throw new HttpError(400, "Corps JSON invalide.");
     }
     const requestedPayload = buildPayload(body);
-    const canSendPendingAccess = isPendingAccessRequest(body, requestedPayload);
+    // Un compte non autorisé peut seulement signaler sa propre demande d'accès,
+    // s'il a déjà sa fiche membre (créée à la première connexion).
+    const canSendPendingAccess = !caller.isAllowed && caller.hasMemberRow && isPendingAccessRequest(body, requestedPayload);
 
     if (!caller.isAllowed && !canSendPendingAccess) {
-      throw new Error("Utilisateur non autorisé à envoyer des notifications.");
+      throw new HttpError(403, "Utilisateur non autorisé à envoyer des notifications.");
+    }
+    if (caller.isAllowed) {
+      assertRecipientRequestAllowed(body, caller);
     }
 
-    const payload: NotificationPayload =
-      caller.isAllowed || !canSendPendingAccess
-        ? requestedPayload
-        : {
-            type: "request_pending",
-            title: "Nouvel utilisateur en attente",
-            body: `${caller.email} a rejoint l'application et attend une autorisation.`,
-          };
+    const payload: NotificationPayload = caller.isAllowed
+      ? requestedPayload
+      : {
+          type: "request_pending",
+          title: "Nouvel utilisateur en attente",
+          body: `${caller.email} a rejoint l'application et attend une autorisation.`,
+        };
 
-    const recipientRequest: SendPushRequest =
-      caller.isAllowed || !canSendPendingAccess
-        ? body
-        : {
-            topic: "admins_and_owner_editors",
-          };
+    const recipientRequest: SendPushRequest = caller.isAllowed ? body : { topic: "admins_and_owner_editors" };
 
-    const getUsersByEmail = createAuthUsersByEmailResolver();
-    const recipientResolution = await getRecipientUserIds(recipientRequest, getUsersByEmail);
+    if (!caller.isAllowed && (await wasPendingAccessRecentlyNotified(payload.body))) {
+      logInfo("send-push.pending_access_deduplicated", { callerUserId: caller.userId });
+      return new Response(JSON.stringify({ message: "Demande déjà signalée.", sent: 0, removed: 0 }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const allowedRecipients = await loadAllowedRecipients();
+    const recipientResolution = await getRecipientUserIds(recipientRequest, allowedRecipients);
     const recipientUserIds = recipientResolution.userIds;
 
     logInfo("send-push.received", {
@@ -499,14 +565,13 @@ Deno.serve(async (request: Request): Promise<Response> => {
       type: payload.type,
       topic: recipientRequest.topic ?? null,
       recipientCandidateCount: recipientUserIds.length,
-      unresolvedMemberEmails: recipientResolution.unresolvedMemberEmails,
+      unresolvedMemberCount: recipientResolution.unresolvedMemberCount,
     });
 
     if (recipientUserIds.length === 0) {
       return new Response(
         JSON.stringify({
           message: "Aucun destinataire pour cette notification.",
-          unresolvedMemberEmails: recipientResolution.unresolvedMemberEmails,
         }),
         {
           status: 400,
@@ -576,7 +641,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       payloadType: payload.type,
       recipientCount: recipientUserIds.length,
       subscriptionCount: subscriptions.length,
-      unresolvedMemberEmails: recipientResolution.unresolvedMemberEmails,
+      unresolvedMemberCount: recipientResolution.unresolvedMemberCount,
       sent: sentCount,
       removed: expiredIds.length,
     });
@@ -584,7 +649,6 @@ Deno.serve(async (request: Request): Promise<Response> => {
     return new Response(
       JSON.stringify({
         message: "Notifications traitées.",
-        unresolvedMemberEmails: recipientResolution.unresolvedMemberEmails,
         sent: sentCount,
         removed: expiredIds.length,
       }),

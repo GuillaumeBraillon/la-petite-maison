@@ -29,31 +29,13 @@ export const invokeSendPush = (body: Record<string, unknown>): void => {
 
   supabase.functions
     .invoke("send-push", { body })
-    .then(({ data, error }) => {
+    .then(({ error }) => {
       if (error) {
         logger.error("[rentalNotifications] send-push response error:", {
           type: payloadType ?? null,
           topic: topic ?? null,
           recipientEmails: memberEmails,
           error,
-        });
-        return;
-      }
-
-      const unresolvedMemberEmails =
-        data &&
-        typeof data === "object" &&
-        "unresolvedMemberEmails" in data &&
-        Array.isArray((data as { unresolvedMemberEmails?: unknown }).unresolvedMemberEmails)
-          ? (data as { unresolvedMemberEmails: unknown[] }).unresolvedMemberEmails.filter((item): item is string => typeof item === "string")
-          : [];
-
-      if (unresolvedMemberEmails.length > 0) {
-        logger.error("[rentalNotifications] send-push unresolved member emails:", {
-          type: payloadType ?? null,
-          topic: topic ?? null,
-          recipientEmails: memberEmails,
-          unresolvedMemberEmails,
         });
       }
     })

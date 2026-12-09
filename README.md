@@ -375,10 +375,10 @@ Le code de toutes les fonctions est versionné dans `supabase/functions/<nom>/in
 | `send-push`               | Résout les destinataires, enregistre `user_notifications`, envoie le Web Push, purge les abonnements expirés | Front (`pushService.ts`)                                                      |
 | `send-email`              | Filtre les destinataires selon leurs préférences et envoie via Brevo                                         | Front (`emailService.ts`)                                                     |
 | `calendar-ics`            | Génère un fichier `.ics` à partir des paramètres de l'URL                                                    | Liens « Ajouter à l'agenda »                                                  |
-| `notify-deploy`           | Push « nouvelle version » à tous les abonnés                                                                 | `ci.yml` après un changement de version sur `main` (secret `x-deploy-secret`) |
+| `notify-deploy`           | Push « nouvelle version » aux membres abonnés                                                                | `ci.yml` après un changement de version sur `main` (secret `x-deploy-secret`) |
 | `inactive-login-reminder` | Email de relance aux membres inactifs (seuil et délai entre relances configurables)                          | `inactive-login-reminder.yml` (cron 08:00 UTC, secret `x-cron-secret`)        |
 
-> ⚠️ Toutes les fonctions sont actuellement déployées avec `verify_jwt: false` : chacune doit donc contrôler elle-même l'appelant. Les durcissements restants sont suivis dans `ROADMAP.md` (SEC-06 pour `send-push`).
+> ⚠️ Toutes les fonctions sont actuellement déployées avec `verify_jwt: false` : chacune doit donc contrôler elle-même l'appelant. C'est le cas : jeton de session + membre autorisé pour `send-push` et `send-email`, secret partagé pour `notify-deploy` et `inactive-login-reminder`. Les points restants sont suivis dans `ROADMAP.md`.
 
 ```bash
 supabase functions list                          # état déployé (version, verify_jwt)

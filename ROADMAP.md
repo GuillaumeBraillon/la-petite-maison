@@ -100,7 +100,7 @@ Points à traiter :
 **XSS stockée via l'URL des notifications** · Effort M
 
 - [x] Corrigé en 0.3.62 : seuls les chemins relatifs de même origine sont acceptés, à trois niveaux (`send-push`, mapper `mapUserNotificationFromDb` + `UserInfoCard` via `src/utils/safeUrl.ts`, `sw.js`). `send-push` valide aussi le payload (type connu, titre et corps tronqués) et authentifie avant de lire le corps. `send-push` déployé le 09/12/2026 (version 17, identique au local ; refus vérifiés sans jeton et avec un jeton forgé). Aucune notification existante avec un lien externe (contrôle SQL = 0). Le front et `sw.js` partent au prochain push git.
-- [ ] Reste : CSP dans `vercel.json` (à introduire d'abord en `Report-Only`) ; restriction de `topic: "all"` et du payload libre → SEC-06
+- [ ] Reste : CSP dans `vercel.json` (à introduire d'abord en `Report-Only`). La restriction de `topic: "all"` est faite (SEC-06, 0.3.65).
 - **Constat** :
   - `send-push` reprend tel quel le `payload` fourni par l'appelant, y compris `url`, et le persiste dans `user_notifications`.
   - Le centre de notifications fait `window.location.assign(url)` sans contrôle.
@@ -153,7 +153,8 @@ Points à traiter :
 
 **Durcir `send-push`** · Effort M
 
-- [ ] À faire
+- [x] Corrigé en 0.3.65 dans `send-push` : destinataires limités aux membres autorisés (via `members.auth_user_id`, `listUsers` en secours), ciblage par identifiant réservé au service-role, `topic: "all"` réservé aux admins, `memberEmails` ≤ 50, plus d'`unresolvedMemberEmails` dans la réponse, demande d'accès : fiche membre requise et une alerte par 24 h. Déployé le 10/12/2026 (`send-push` v20, identique au local, `verify_jwt: false` conservé ; refus vérifiés sans jeton et avec un jeton forgé). Les 4 autres fonctions ont été redéployées à l'identique.
+- [ ] Reste : purge des abonnements push des membres révoqués (aujourd'hui simplement ignorés à l'envoi) ; un membre autorisé peut toujours envoyer un contenu libre aux autres membres via `memberEmails` (comme SEC-01 phase 2 pour les emails).
 - **Constats** :
   - `topic: "all"`, `userIds` et `memberEmails` sont acceptés de **tout** membre autorisé (`send-push/index.ts:402-417`).
   - Les destinataires de `topic: "all"` ne sont pas filtrés sur `is_allowed` (`:242-247`). _Déjà signalé en août._
@@ -666,8 +667,9 @@ Points à traiter :
 
 | Date       | Version | IDs traités                     | Commit / PR   | Notes                                                                                                                                                                                                         |
 | ---------- | ------- | ------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-10 | 0.3.64  | SEC-04                          | _non commité_ | Validateur : `auth_user_id` et email d'un membre autorisé figés (garde RLS + formulaire). Promotion de rôle conservée (D6). Migration appliquée et vérifiée le 10/12.                                         |
-| 2026-12-10 | 0.3.63  | SEC-07                          | —             | Vérification : confirmation d'email activée en production (`mailer_autoconfirm: false`). Aucun changement de code.                                                                                            |
+| 2026-12-10 | 0.3.65  | SEC-06                          | _non commité_ | `send-push` : destinataires autorisés uniquement, ciblage par ID et envoi à tous restreints, plus d'oracle d'emails, anti-spam des demandes d'accès. Déployé (v20) et vérifié.                                |
+| 2026-12-10 | 0.3.64  | SEC-04                          | `cc549cb`     | Validateur : `auth_user_id` et email d'un membre autorisé figés (garde RLS + formulaire). Promotion de rôle conservée (D6). Migration appliquée et vérifiée le 10/12.                                         |
+| 2026-12-10 | 0.3.63  | SEC-07                          | `3a43b07`     | Vérification : confirmation d'email activée en production (`mailer_autoconfirm: false`). Aucun changement de code.                                                                                            |
 | 2026-12-10 | 0.3.63  | SEC-05                          | `3a43b07`     | `notify-deploy` protégé par un secret partagé avec la CI. Secrets en place, refus vérifiés (401), envoi CI confirmé (10/10).                                                                                  |
 | 2026-12-09 | 0.3.62  | SEC-03                          | `1ab53f3`     | Policy d'insertion de la demande d'accès : identifiant ET email de session. `createMember` ne fusionne qu'avec une demande en attente. Migration appliquée le 10/12 (vérifiée), aucune fiche usurpée en base. |
 | 2026-12-09 | 0.3.62  | SEC-02                          | `1ab53f3`     | URL des notifications limitées aux chemins internes (`send-push`, app, service worker) + validation du payload. CSP reportée. `send-push` déployé (v17), base saine (0 lien externe).                         |
