@@ -1,34 +1,225 @@
 -- ============================================================
--- La Petite Maison - Schema SQL (from scratch)
--- Compatible Supabase / PostgreSQL
+-- La Petite Maison : schéma de référence (instantané de PRODUCTION)
+-- ============================================================
+--
+-- Généré le 2026-12-09 depuis le projet Supabase "prod" (fhbnxlpsinlhtimmhvrh)
+-- avec `supabase db dump --remote` (schéma uniquement, aucune donnée),
+-- puis complété par la section Storage en fin de fichier.
+-- Les schémas gérés par Supabase (auth, storage, realtime, extensions…) sont exclus.
+--
+-- Ce fichier décrit l'état RÉEL de la base de production. Il fait foi.
+-- Il intègre les 6 migrations de supabase/migrations/ et les policies du forum
+-- (anciennement supabase/feedback.sql, jamais versionné).
+--
+-- Usage :
+--   - Lecture / revue : c'est la référence pour connaître tables, fonctions,
+--     triggers et policies RLS.
+--   - Nouvelle base VIDE : exécutable tel quel (aucun DROP, CREATE … IF NOT EXISTS).
+--   - Base existante : NE PAS l'exécuter. Toute évolution passe par une nouvelle
+--     migration dans supabase/migrations/, puis ce fichier est régénéré.
+--
+-- Régénérer après une migration :
+--   supabase db dump --remote -f supabase/schema.sql   (nécessite Docker)
+--   Sans Docker : `supabase db dump --remote --dry-run > /tmp/dump.sh`, puis
+--   exécuter ce script avec un pg_dump >= 17 (ex. PATH=/opt/homebrew/opt/libpq/bin:$PATH),
+--   et ré-ajouter l'en-tête et la section Storage ci-dessous.
+--
+-- Écarts connus avec l'ancien schema.sql (avant le 2026-12-09) :
+--   - policy "owner_contribution_schedules_delete_unrecorded_editors" et garde de
+--     réactivation des échéanciers : présentes ici (migrations du 2026-10-30) ;
+--   - policies de feedback_messages / feedback_votes : présentes ici ;
+--   - fonctions get_current_member_id/_role/_owner_id/_is_editor : présentes en prod,
+--     non utilisées par l'app ni par les policies (héritage, à nettoyer) ;
+--   - rls_auto_enable : fonction d'event trigger gérée par la plateforme Supabase.
 -- ============================================================
 
-begin;
 
--- ------------------------------------------------------------
--- Extensions
--- ------------------------------------------------------------
-create extension if not exists pgcrypto;
 
--- ------------------------------------------------------------
--- Fonction utilitaire: met à jour updated_at automatiquement
--- ------------------------------------------------------------
-create or replace function public.set_updated_at()
-returns trigger
-language plpgsql
-as $$
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+
+COMMENT ON SCHEMA "public" IS 'standard public schema';
+
+
+
+CREATE EXTENSION IF NOT EXISTS "pg_stat_statements" WITH SCHEMA "extensions";
+
+
+
+
+
+
+CREATE EXTENSION IF NOT EXISTS "pgcrypto" WITH SCHEMA "extensions";
+
+
+
+
+
+
+CREATE EXTENSION IF NOT EXISTS "supabase_vault" WITH SCHEMA "vault";
+
+
+
+
+
+
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA "extensions";
+
+
+
+
+
+
+CREATE OR REPLACE FUNCTION "public"."auto_rental_price"("calc_start_date" timestamp with time zone, "calc_end_date" timestamp with time zone, "calc_guest_count" integer) RETURNS numeric
+    LANGUAGE "sql" STABLE
+    AS $$
+  select greatest(1, round(extract(epoch from (calc_end_date - calc_start_date)) / 86400.0))::numeric
+    * greatest(calc_guest_count, 1)::numeric
+    * 5::numeric;
+$$;
+
+
+ALTER FUNCTION "public"."auto_rental_price"("calc_start_date" timestamp with time zone, "calc_end_date" timestamp with time zone, "calc_guest_count" integer) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."current_auth_email"() RETURNS "text"
+    LANGUAGE "sql" STABLE
+    AS $$
+  select lower(nullif(auth.jwt()->>'email', ''));
+$$;
+
+
+ALTER FUNCTION "public"."current_auth_email"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."current_member_id"() RETURNS "uuid"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select m.id
+  from public.members m
+  where public.is_current_user_member_row(m.auth_user_id, m.email)
+  order by case when m.auth_user_id = auth.uid() then 0 else 1 end
+  limit 1;
+$$;
+
+
+ALTER FUNCTION "public"."current_member_id"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."current_member_is_admin"() RETURNS boolean
+    LANGUAGE "sql" STABLE
+    AS $$
+  select public.current_member_is_allowed() and public.current_member_role() = 'admin';
+$$;
+
+
+ALTER FUNCTION "public"."current_member_is_admin"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."current_member_is_allowed"() RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select coalesce(m.is_allowed, false)
+  from public.members m
+  where m.id = public.current_member_id()
+  limit 1;
+$$;
+
+
+ALTER FUNCTION "public"."current_member_is_allowed"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."current_member_is_editor"() RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select coalesce(m.is_editor, false)
+  from public.members m
+  where m.id = public.current_member_id()
+  limit 1;
+$$;
+
+
+ALTER FUNCTION "public"."current_member_is_editor"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."current_member_is_owner_editor"() RETURNS boolean
+    LANGUAGE "sql" STABLE
+    AS $$
+  select public.current_member_is_allowed()
+    and public.current_member_role() = 'owner'
+    and public.current_member_is_editor();
+$$;
+
+
+ALTER FUNCTION "public"."current_member_is_owner_editor"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."current_member_owner_id"() RETURNS "uuid"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select m.owner_id
+  from public.members m
+  where m.id = public.current_member_id()
+  limit 1;
+$$;
+
+
+ALTER FUNCTION "public"."current_member_owner_id"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."current_member_role"() RETURNS "text"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select m.role
+  from public.members m
+  where m.id = public.current_member_id()
+  limit 1;
+$$;
+
+
+ALTER FUNCTION "public"."current_member_role"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."feedback_message_parent_is_top_level"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    AS $$
 begin
-  new.updated_at = now();
+  if new.parent_id is not null then
+    if exists (
+      select 1 from public.feedback_messages p
+      where p.id = new.parent_id
+      and p.parent_id is not null
+    ) then
+      raise exception 'Une réponse ne peut pas avoir de parent qui est lui-même une réponse';
+    end if;
+  end if;
   return new;
 end;
 $$;
 
-create or replace function public.financial_payment_date_from_notes(note_text text)
-returns date
-language plpgsql
-immutable
-set search_path = public
-as $$
+
+ALTER FUNCTION "public"."feedback_message_parent_is_top_level"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."financial_payment_date_from_notes"("note_text" "text") RETURNS "date"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO 'public'
+    AS $$
 declare
   match_parts text[];
   candidate_date date;
@@ -56,19 +247,103 @@ begin
 end;
 $$;
 
-create or replace function public.current_auth_email()
-returns text
-language sql
-stable
-as $$
-  select lower(nullif(auth.jwt()->>'email', ''));
+
+ALTER FUNCTION "public"."financial_payment_date_from_notes"("note_text" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."get_current_member_id"() RETURNS "uuid"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    AS $$
+  select id
+  from public.members
+  where lower(email) = lower(auth.email())
+  limit 1;
 $$;
 
-create or replace function public.is_current_user_member_row(target_auth_user_id uuid, target_email text)
-returns boolean
-language sql
-stable
-as $$
+
+ALTER FUNCTION "public"."get_current_member_id"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."get_current_member_is_editor"() RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    AS $$
+  select coalesce(is_editor, false)
+  from public.members
+  where lower(email) = lower(auth.email())
+  limit 1;
+$$;
+
+
+ALTER FUNCTION "public"."get_current_member_is_editor"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."get_current_member_owner_id"() RETURNS "uuid"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    AS $$
+  select owner_id
+  from public.members
+  where lower(email) = lower(auth.email())
+  limit 1;
+$$;
+
+
+ALTER FUNCTION "public"."get_current_member_owner_id"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."get_current_member_role"() RETURNS "text"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    AS $$
+  select role
+  from public.members
+  where lower(email) = lower(auth.email())
+  limit 1;
+$$;
+
+
+ALTER FUNCTION "public"."get_current_member_role"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."guard_financial_category_identity"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    AS $$
+begin
+  if new.id is distinct from old.id
+    or new.transaction_type is distinct from old.transaction_type
+    or new.is_system is distinct from old.is_system then
+    raise exception 'L’identifiant, le type et le statut système d’une catégorie ne peuvent pas être modifiés.';
+  end if;
+
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."guard_financial_category_identity"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."guard_owner_contribution_schedule_deactivation"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    AS $$
+begin
+  if old.is_active = false and new.is_active = true then
+    new.deactivated_at := null;
+  elsif old.is_active = true and new.is_active = false then
+    new.deactivated_at := (now() at time zone 'Europe/Paris')::date;
+  elsif old.is_active = false and new.deactivated_at is distinct from old.deactivated_at then
+    raise exception 'La date de désactivation d’une configuration historique ne peut pas être modifiée.';
+  end if;
+
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."guard_owner_contribution_schedule_deactivation"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."is_current_user_member_row"("target_auth_user_id" "uuid", "target_email" "text") RETURNS boolean
+    LANGUAGE "sql" STABLE
+    AS $$
   select auth.uid() is not null
     and (
       target_auth_user_id = auth.uid()
@@ -80,109 +355,14 @@ as $$
     );
 $$;
 
-create or replace function public.current_member_id()
-returns uuid
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select m.id
-  from public.members m
-  where public.is_current_user_member_row(m.auth_user_id, m.email)
-  order by case when m.auth_user_id = auth.uid() then 0 else 1 end
-  limit 1;
-$$;
 
-create or replace function public.current_member_role()
-returns text
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select m.role
-  from public.members m
-  where m.id = public.current_member_id()
-  limit 1;
-$$;
+ALTER FUNCTION "public"."is_current_user_member_row"("target_auth_user_id" "uuid", "target_email" "text") OWNER TO "postgres";
 
-create or replace function public.current_member_owner_id()
-returns uuid
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select m.owner_id
-  from public.members m
-  where m.id = public.current_member_id()
-  limit 1;
-$$;
 
-create or replace function public.current_member_is_editor()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select coalesce(m.is_editor, false)
-  from public.members m
-  where m.id = public.current_member_id()
-  limit 1;
-$$;
-
-create or replace function public.current_member_is_allowed()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select coalesce(m.is_allowed, false)
-  from public.members m
-  where m.id = public.current_member_id()
-  limit 1;
-$$;
-
-create or replace function public.current_member_is_admin()
-returns boolean
-language sql
-stable
-as $$
-  select public.current_member_is_allowed() and public.current_member_role() = 'admin';
-$$;
-
-create or replace function public.current_member_is_owner_editor()
-returns boolean
-language sql
-stable
-as $$
-  select public.current_member_is_allowed()
-    and public.current_member_role() = 'owner'
-    and public.current_member_is_editor();
-$$;
-
-create or replace function public.member_self_metadata_update_is_safe(
-  target_id uuid,
-  new_auth_user_id uuid,
-  new_email text,
-  new_is_allowed boolean,
-  new_label text,
-  new_first_name text,
-  new_last_name text,
-  new_role text,
-  new_owner_id uuid,
-  new_is_editor boolean,
-  new_address text
-)
-returns boolean
-language plpgsql
-stable
-security definer
-set search_path = public
-as $$
+CREATE OR REPLACE FUNCTION "public"."member_self_metadata_update_is_safe"("target_id" "uuid", "new_auth_user_id" "uuid", "new_email" "text", "new_is_allowed" boolean, "new_label" "text", "new_first_name" "text", "new_last_name" "text", "new_role" "text", "new_owner_id" "uuid", "new_is_editor" boolean, "new_address" "text") RETURNS boolean
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
 declare
   current_row public.members;
 begin
@@ -219,17 +399,14 @@ begin
 end;
 $$;
 
-create or replace function public.owner_editor_member_update_is_safe(
-  target_id uuid,
-  new_role text,
-  new_is_allowed boolean
-)
-returns boolean
-language plpgsql
-stable
-security definer
-set search_path = public
-as $$
+
+ALTER FUNCTION "public"."member_self_metadata_update_is_safe"("target_id" "uuid", "new_auth_user_id" "uuid", "new_email" "text", "new_is_allowed" boolean, "new_label" "text", "new_first_name" "text", "new_last_name" "text", "new_role" "text", "new_owner_id" "uuid", "new_is_editor" boolean, "new_address" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean) RETURNS boolean
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
 declare
   current_row public.members;
 begin
@@ -252,36 +429,42 @@ begin
 end;
 $$;
 
-create or replace function public.auto_rental_price(
-  calc_start_date timestamptz,
-  calc_end_date timestamptz,
-  calc_guest_count integer
-)
-returns numeric
-language sql
-stable
-as $$
-  select greatest(1, round(extract(epoch from (calc_end_date - calc_start_date)) / 86400.0))::numeric
-    * greatest(calc_guest_count, 1)::numeric
-    * 5::numeric;
+
+ALTER FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."prevent_overlapping_owner_contribution_schedules"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  perform pg_advisory_xact_lock(hashtext(new.owner_id::text));
+
+  if new.is_active and exists (
+    select 1
+    from public.owner_contribution_schedules existing
+    where existing.owner_id = new.owner_id
+      and existing.id <> new.id
+      and daterange(
+        existing.start_date,
+        case when existing.is_active then existing.end_date else coalesce(existing.deactivated_at, existing.end_date) end,
+        '[]'
+      ) && daterange(new.start_date, new.end_date, '[]')
+  ) then
+    raise exception 'Ce propriétaire a déjà une configuration de versements active sur cette période.';
+  end if;
+
+  return new;
+end;
 $$;
 
-create or replace function public.restricted_rental_insert_is_safe(
-  new_start_date timestamptz,
-  new_end_date timestamptz,
-  new_guest_count integer,
-  new_price numeric,
-  new_status text,
-  new_electricity_cost numeric,
-  new_total_price numeric,
-  new_actual_start_date timestamptz,
-  new_actual_end_date timestamptz,
-  new_is_paid boolean
-)
-returns boolean
-language sql
-stable
-as $$
+
+ALTER FUNCTION "public"."prevent_overlapping_owner_contribution_schedules"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."restricted_rental_insert_is_safe"("new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) RETURNS boolean
+    LANGUAGE "sql" STABLE
+    AS $$
   select coalesce(new_status, '') = 'pending'
     and coalesce(new_is_paid, false) = false
     and new_price is not distinct from public.auto_rental_price(new_start_date, new_end_date, new_guest_count)
@@ -291,27 +474,14 @@ as $$
     and (new_actual_end_date is null or new_actual_end_date = new_end_date);
 $$;
 
-create or replace function public.restricted_rental_update_is_safe(
-  target_id uuid,
-  new_start_date timestamptz,
-  new_end_date timestamptz,
-  new_guest_count integer,
-  new_owner_id uuid,
-  new_sub_member_id uuid,
-  new_price numeric,
-  new_status text,
-  new_electricity_cost numeric,
-  new_total_price numeric,
-  new_actual_start_date timestamptz,
-  new_actual_end_date timestamptz,
-  new_is_paid boolean
-)
-returns boolean
-language plpgsql
-stable
-security definer
-set search_path = public
-as $$
+
+ALTER FUNCTION "public"."restricted_rental_insert_is_safe"("new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."restricted_rental_update_is_safe"("target_id" "uuid", "new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_owner_id" "uuid", "new_sub_member_id" "uuid", "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) RETURNS boolean
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
 declare
   current_row public.rentals;
   expected_price numeric;
@@ -358,363 +528,59 @@ begin
 end;
 $$;
 
--- ------------------------------------------------------------
--- Nettoyage (optionnel "from scratch")
--- ------------------------------------------------------------
--- Commenter ce bloc si vous ne voulez pas supprimer les tables existantes.
-drop table if exists public.financial_transactions cascade;
-drop table if exists public.owner_contribution_schedules cascade;
-drop table if exists public.financial_categories cascade;
-drop table if exists public.rentals cascade;
-drop table if exists public.members cascade;
-drop table if exists public.user_notifications cascade;
-drop table if exists public.push_subscriptions cascade;
 
--- ------------------------------------------------------------
--- Table: members
--- ------------------------------------------------------------
-create table public.members (
-  id uuid primary key default gen_random_uuid(),
-  auth_user_id uuid references auth.users(id) on delete set null,
-  is_allowed boolean not null default false,
-  label text not null default '',
-  first_name text not null default '',
-  last_name text not null default '',
-  role text not null default 'sub_member' check (role in ('admin', 'owner', 'sub_member')),
-  is_editor boolean not null default false,
-  email text,
-  auth_provider text,
-  avatar_url text,
-  address text,
-  last_login timestamptz,
-  last_inactive_reminder_at timestamptz,
-  owner_id uuid references public.members(id) on delete set null,
-  email_notifications_enabled boolean not null default false,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint members_allow_requires_profile_chk check (
-    is_allowed = false
-    or (
-      length(trim(label)) > 0
-      and length(trim(first_name)) > 0
-      and length(trim(last_name)) > 0
-    )
-  )
-);
+ALTER FUNCTION "public"."restricted_rental_update_is_safe"("target_id" "uuid", "new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_owner_id" "uuid", "new_sub_member_id" "uuid", "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) OWNER TO "postgres";
 
-create index members_last_name_idx on public.members(last_name);
-create index members_role_idx on public.members(role);
-create index members_owner_id_idx on public.members(owner_id);
-create index members_is_allowed_idx on public.members(is_allowed);
-create index members_last_inactive_reminder_at_idx on public.members(last_inactive_reminder_at);
-create unique index members_auth_user_id_unique_idx on public.members(auth_user_id) where auth_user_id is not null;
-create unique index members_email_unique_idx on public.members(lower(email)) where email is not null;
 
-create trigger trg_members_set_updated_at
-before update on public.members
-for each row
-execute function public.set_updated_at();
+CREATE OR REPLACE FUNCTION "public"."rls_auto_enable"() RETURNS "event_trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog'
+    AS $$
+DECLARE
+  cmd record;
+BEGIN
+  FOR cmd IN
+    SELECT *
+    FROM pg_event_trigger_ddl_commands()
+    WHERE command_tag IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')
+      AND object_type IN ('table','partitioned table')
+  LOOP
+     IF cmd.schema_name IS NOT NULL AND cmd.schema_name IN ('public') AND cmd.schema_name NOT IN ('pg_catalog','information_schema') AND cmd.schema_name NOT LIKE 'pg_toast%' AND cmd.schema_name NOT LIKE 'pg_temp%' THEN
+      BEGIN
+        EXECUTE format('alter table if exists %s enable row level security', cmd.object_identity);
+        RAISE LOG 'rls_auto_enable: enabled RLS on %', cmd.object_identity;
+      EXCEPTION
+        WHEN OTHERS THEN
+          RAISE LOG 'rls_auto_enable: failed to enable RLS on %', cmd.object_identity;
+      END;
+     ELSE
+        RAISE LOG 'rls_auto_enable: skip % (either system schema or not in enforced list: %.)', cmd.object_identity, cmd.schema_name;
+     END IF;
+  END LOOP;
+END;
+$$;
 
--- ------------------------------------------------------------
--- Table: rentals
--- ------------------------------------------------------------
-create table public.rentals (
-  id uuid primary key default gen_random_uuid(),
-  start_date timestamptz not null,
-  end_date timestamptz not null,
-  owner_id uuid not null references public.members(id) on delete restrict,
-  sub_member_id uuid references public.members(id) on delete set null,
-  guest_count integer not null default 1 check (guest_count >= 1),
-  price numeric(10,2) not null default 0 check (price >= 0),
-  status text not null default 'pending' check (status in ('pending', 'confirmed', 'rejected', 'completed')),
-  notes text,
-  electricity_cost numeric,
-  total_price numeric(10,2),
-  actual_start_date timestamptz,
-  actual_end_date   timestamptz,
-  is_paid boolean not null default false,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint rentals_date_order_chk check (end_date > start_date)
-);
 
-create index rentals_start_date_idx on public.rentals(start_date);
-create index rentals_end_date_idx on public.rentals(end_date);
-create index rentals_owner_id_idx on public.rentals(owner_id);
-create index rentals_sub_member_id_idx on public.rentals(sub_member_id);
-create index rentals_status_idx on public.rentals(status);
-create index rentals_is_paid_idx on public.rentals(is_paid);
+ALTER FUNCTION "public"."rls_auto_enable"() OWNER TO "postgres";
 
-create trigger trg_rentals_set_updated_at
-before update on public.rentals
-for each row
-execute function public.set_updated_at();
 
--- ------------------------------------------------------------
--- Finances
--- ------------------------------------------------------------
-create table public.financial_categories (
-  id uuid primary key default gen_random_uuid(),
-  transaction_type text not null check (transaction_type in ('income', 'expense')),
-  name text not null check (length(trim(name)) > 0),
-  is_system boolean not null default false,
-  is_active boolean not null default true,
-  created_by_member_id uuid references public.members(id) on delete set null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique (id, transaction_type)
-);
-
-create unique index financial_categories_name_unique_idx
-  on public.financial_categories(transaction_type, lower(name));
-
-create table public.owner_contribution_schedules (
-  id uuid primary key default gen_random_uuid(),
-  owner_id uuid not null references public.members(id) on delete restrict,
-  amount numeric(12, 2) not null check (amount > 0),
-  frequency text not null check (frequency in ('monthly', 'quarterly', 'annual')),
-  start_date date not null,
-  end_date date not null,
-  payment_day smallint not null default 1 check (payment_day between 1 and 31),
-  is_active boolean not null default true,
-  deactivated_at date,
-  created_by_member_id uuid references public.members(id) on delete set null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint owner_contribution_schedules_date_order_chk check (end_date >= start_date)
-);
-
-create index owner_contribution_schedules_owner_idx
-  on public.owner_contribution_schedules(owner_id, start_date, end_date);
-
-create or replace function public.prevent_overlapping_owner_contribution_schedules()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
+CREATE OR REPLACE FUNCTION "public"."set_updated_at"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    AS $$
 begin
-  perform pg_advisory_xact_lock(hashtext(new.owner_id::text));
-
-  if new.is_active and exists (
-    select 1
-    from public.owner_contribution_schedules existing
-    where existing.owner_id = new.owner_id
-      and existing.id <> new.id
-      and daterange(
-        existing.start_date,
-        case when existing.is_active then existing.end_date else coalesce(existing.deactivated_at, existing.end_date) end,
-        '[]'
-      ) && daterange(new.start_date, new.end_date, '[]')
-  ) then
-    raise exception 'Ce propriétaire a déjà une configuration de versements active sur cette période.';
-  end if;
-
+  new.updated_at = now();
   return new;
 end;
 $$;
 
-create table public.financial_transactions (
-  id uuid primary key default gen_random_uuid(),
-  transaction_type text not null check (transaction_type in ('income', 'expense')),
-  amount numeric(12, 2) not null,
-  transaction_date date,
-  category_id uuid not null,
-  description text not null default '',
-  source text not null default 'manual' check (source in ('manual', 'rental')),
-  owner_id uuid references public.members(id) on delete set null,
-  rental_id uuid references public.rentals(id) on delete set null,
-  rental_component text,
-  contribution_schedule_id uuid references public.owner_contribution_schedules(id) on delete restrict,
-  contribution_due_date date,
-  recorded_by_member_id uuid references public.members(id) on delete set null,
-  voided_at timestamptz,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint financial_transactions_category_type_fk
-    foreign key (category_id, transaction_type)
-    references public.financial_categories(id, transaction_type)
-    on update restrict
-    on delete restrict,
-  constraint financial_transactions_amount_chk
-    check (amount >= 0 and (amount > 0 or source = 'rental')),
-  constraint financial_transactions_date_chk
-    check (source = 'rental' or transaction_date is not null),
-  constraint financial_transactions_source_link_chk
-    check (
-      (
-        source = 'rental'
-        and transaction_type = 'income'
-        and rental_component is not null
-        and rental_component in ('rent', 'electricity')
-        and contribution_schedule_id is null
-        and contribution_due_date is null
-      )
-      or (
-        source = 'manual'
-        and rental_id is null
-        and rental_component is null
-        and ((contribution_schedule_id is null) = (contribution_due_date is null))
-        and (contribution_schedule_id is null or transaction_type = 'income')
-      )
-    )
-);
 
-create index financial_transactions_date_idx
-  on public.financial_transactions(transaction_date)
-  where voided_at is null;
-create index financial_transactions_category_idx
-  on public.financial_transactions(category_id);
-create index financial_transactions_rental_idx
-  on public.financial_transactions(rental_id)
-  where rental_id is not null;
-create unique index financial_transactions_active_rental_component_unique_idx
-  on public.financial_transactions(rental_id, rental_component)
-  where source = 'rental'
-    and rental_id is not null
-    and rental_component is not null
-    and voided_at is null;
-create unique index financial_transactions_active_contribution_unique_idx
-  on public.financial_transactions(contribution_schedule_id, contribution_due_date)
-  where source = 'manual'
-    and contribution_schedule_id is not null
-    and voided_at is null;
+ALTER FUNCTION "public"."set_updated_at"() OWNER TO "postgres";
 
-create trigger trg_financial_categories_set_updated_at
-before update on public.financial_categories
-for each row
-execute function public.set_updated_at();
 
-create or replace function public.guard_financial_category_identity()
-returns trigger
-language plpgsql
-as $$
-begin
-  if new.id is distinct from old.id
-    or new.transaction_type is distinct from old.transaction_type
-    or new.is_system is distinct from old.is_system then
-    raise exception 'L’identifiant, le type et le statut système d’une catégorie ne peuvent pas être modifiés.';
-  end if;
-
-  return new;
-end;
-$$;
-
-create trigger trg_financial_categories_guard_identity
-before update of id, transaction_type, is_system on public.financial_categories
-for each row
-execute function public.guard_financial_category_identity();
-
-create trigger trg_owner_contribution_schedules_set_updated_at
-before update on public.owner_contribution_schedules
-for each row
-execute function public.set_updated_at();
-
-create or replace function public.guard_owner_contribution_schedule_deactivation()
-returns trigger
-language plpgsql
-as $$
-begin
-  if old.is_active = false and new.is_active = true then
-    raise exception 'Une configuration de versements désactivée ne peut pas être réactivée.';
-  end if;
-
-  if old.is_active = true and new.is_active = false then
-    new.deactivated_at := (now() at time zone 'Europe/Paris')::date;
-  end if;
-
-  if old.is_active = false and new.deactivated_at is distinct from old.deactivated_at then
-    raise exception 'La date de désactivation d’une configuration historique ne peut pas être modifiée.';
-  end if;
-
-  return new;
-end;
-$$;
-
-create trigger trg_owner_contribution_schedules_guard_deactivation
-before update on public.owner_contribution_schedules
-for each row
-execute function public.guard_owner_contribution_schedule_deactivation();
-
-create trigger trg_owner_contribution_schedules_prevent_overlap
-before insert or update on public.owner_contribution_schedules
-for each row
-execute function public.prevent_overlapping_owner_contribution_schedules();
-
-create trigger trg_financial_transactions_set_updated_at
-before update on public.financial_transactions
-for each row
-execute function public.set_updated_at();
-
-create or replace function public.validate_financial_transaction_owner()
-returns trigger
-language plpgsql
-set search_path = public
-as $$
-declare
-  linked_owner_id uuid;
-begin
-  if new.rental_id is not null then
-    select owner_id
-    into linked_owner_id
-    from public.rentals
-    where id = new.rental_id;
-
-    if linked_owner_id is not null then
-      new.owner_id := linked_owner_id;
-    end if;
-  elsif new.contribution_schedule_id is not null then
-    select owner_id
-    into linked_owner_id
-    from public.owner_contribution_schedules
-    where id = new.contribution_schedule_id;
-
-    if linked_owner_id is null then
-      raise exception 'La configuration de versements est introuvable.';
-    end if;
-
-    if new.owner_id is not null and new.owner_id <> linked_owner_id then
-      raise exception 'Le propriétaire ne correspond pas à la configuration de versements.';
-    end if;
-
-    new.owner_id := linked_owner_id;
-  elsif new.owner_id is not null and not exists (
-    select 1
-    from public.members eligible_owner
-    where eligible_owner.id = new.owner_id
-      and eligible_owner.role = 'owner'
-      and eligible_owner.is_allowed = true
-  ) then
-    raise exception 'Le propriétaire sélectionné n’est pas autorisé.';
-  end if;
-
-  return new;
-end;
-$$;
-
-create trigger trg_financial_transactions_validate_owner
-before insert or update of owner_id, rental_id, contribution_schedule_id
-on public.financial_transactions
-for each row
-execute function public.validate_financial_transaction_owner();
-
-insert into public.financial_categories (transaction_type, name, is_system)
-values
-  ('income', 'Locations', true),
-  ('income', 'Versements des propriétaires', true),
-  ('income', 'Autres revenus', true),
-  ('expense', 'Électricité', true),
-  ('expense', 'Impôts et taxes', true),
-  ('expense', 'Achats et équipements', true),
-  ('expense', 'Entretien et réparations', true),
-  ('expense', 'Autres dépenses', true);
-
-create or replace function public.sync_rental_financial_transaction()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
+CREATE OR REPLACE FUNCTION "public"."sync_rental_financial_transaction"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
 declare
   location_category_id uuid;
   owner_label text;
@@ -781,43 +647,34 @@ begin
     payment_date := coalesce(payment_date, (now() at time zone 'Europe/Paris')::date);
   end if;
 
-  if create_payment then
-    insert into public.financial_transactions (
-      transaction_type,
-      amount,
-      transaction_date,
-      category_id,
-      description,
-      source,
-      rental_id,
-      rental_component,
-      recorded_by_member_id
-    )
-    values (
-      'income',
-      rental_amount,
-      payment_date,
-      location_category_id,
-      concat('Paiement de location — ', coalesce(owner_label, 'Propriétaire'), ' — ', to_char(new.start_date at time zone 'Europe/Paris', 'DD/MM/YYYY')),
-      'rental',
-      new.id,
-      'rent',
-      public.current_member_id()
-    )
-    on conflict (rental_id, rental_component)
-      where source = 'rental' and rental_id is not null and rental_component is not null and voided_at is null
-    do update set
-      amount = excluded.amount,
-      description = excluded.description,
-      voided_at = null;
-  else
-    update public.financial_transactions
-    set amount = rental_amount
-    where rental_id = new.id
-      and source = 'rental'
-      and rental_component = 'rent'
-      and voided_at is null;
-  end if;
+  insert into public.financial_transactions (
+    transaction_type,
+    amount,
+    transaction_date,
+    category_id,
+    description,
+    source,
+    rental_id,
+    rental_component,
+    recorded_by_member_id
+  )
+  values (
+    'income',
+    rental_amount,
+    payment_date,
+    location_category_id,
+    concat('Paiement de location — ', coalesce(owner_label, 'Propriétaire'), ' — ', to_char(new.start_date at time zone 'Europe/Paris', 'DD/MM/YYYY')),
+    'rental',
+    new.id,
+    'rent',
+    public.current_member_id()
+  )
+  on conflict (rental_id, rental_component)
+    where source = 'rental' and rental_id is not null and rental_component is not null and voided_at is null
+  do update set
+    amount = excluded.amount,
+    description = excluded.description,
+    voided_at = null;
 
   if electricity_amount > 0 then
     insert into public.financial_transactions (
@@ -861,759 +718,1394 @@ begin
 end;
 $$;
 
-create trigger trg_sync_rental_financial_transaction
-after insert or update of is_paid, price, electricity_cost, total_price
-on public.rentals
-for each row
-execute function public.sync_rental_financial_transaction();
+
+ALTER FUNCTION "public"."sync_rental_financial_transaction"() OWNER TO "postgres";
 
 
--- ------------------------------------------------------------
--- Table: feedback_messages
--- ------------------------------------------------------------
-create table public.feedback_messages (
-  id uuid primary key default gen_random_uuid(),
-  author_id uuid references public.members(id) on delete set null,
-  category text not null check (category in ('equipment', 'rentals', 'local', 'rules', 'other')),
-  body text not null check (length(trim(body)) > 0),
-  parent_id uuid references public.feedback_messages(id) on delete cascade,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
-create index feedback_messages_category_idx on public.feedback_messages(category);
-create index feedback_messages_author_id_idx on public.feedback_messages(author_id);
-create index feedback_messages_parent_id_idx on public.feedback_messages(parent_id);
-create index feedback_messages_created_at_idx on public.feedback_messages(created_at);
-
-create trigger trg_feedback_messages_set_updated_at
-before update on public.feedback_messages
-for each row
-execute function public.set_updated_at();
-
-create or replace function public.feedback_message_parent_is_top_level()
-returns trigger
-language plpgsql
-as $$
+CREATE OR REPLACE FUNCTION "public"."validate_financial_transaction_owner"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'public'
+    AS $$
+declare
+  linked_owner_id uuid;
 begin
-  if new.parent_id is not null then
-    if exists (
-      select 1 from public.feedback_messages p
-      where p.id = new.parent_id
-      and p.parent_id is not null
-    ) then
-      raise exception 'Une réponse ne peut pas avoir de parent qui est lui-même une réponse';
+  if new.rental_id is not null then
+    select owner_id
+    into linked_owner_id
+    from public.rentals
+    where id = new.rental_id;
+
+    if linked_owner_id is not null then
+      new.owner_id := linked_owner_id;
     end if;
+  elsif new.contribution_schedule_id is not null then
+    select owner_id
+    into linked_owner_id
+    from public.owner_contribution_schedules
+    where id = new.contribution_schedule_id;
+
+    if linked_owner_id is null then
+      raise exception 'La configuration de versements est introuvable.';
+    end if;
+
+    if new.owner_id is not null and new.owner_id <> linked_owner_id then
+      raise exception 'Le propriétaire ne correspond pas à la configuration de versements.';
+    end if;
+
+    new.owner_id := linked_owner_id;
+  elsif new.owner_id is not null and not exists (
+    select 1
+    from public.members eligible_owner
+    where eligible_owner.id = new.owner_id
+      and eligible_owner.role = 'owner'
+      and eligible_owner.is_allowed = true
+  ) then
+    raise exception 'Le propriétaire sélectionné n’est pas autorisé.';
   end if;
+
   return new;
 end;
 $$;
 
-create trigger trg_feedback_messages_parent_top_level
-before insert or update on public.feedback_messages
-for each row
-execute function public.feedback_message_parent_is_top_level();
 
-create table public.feedback_votes (
-  id uuid primary key default gen_random_uuid(),
-  message_id uuid not null references public.feedback_messages(id) on delete cascade,
-  member_id uuid not null references public.members(id) on delete cascade,
-  value smallint not null check (value in (-1, 1)),
-  created_at timestamptz not null default now(),
-  unique (message_id, member_id)
+ALTER FUNCTION "public"."validate_financial_transaction_owner"() OWNER TO "postgres";
+
+SET default_tablespace = '';
+
+SET default_table_access_method = "heap";
+
+
+CREATE TABLE IF NOT EXISTS "public"."feedback_messages" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "author_id" "uuid",
+    "category" "text" NOT NULL,
+    "body" "text" NOT NULL,
+    "parent_id" "uuid",
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "feedback_messages_body_check" CHECK (("length"(TRIM(BOTH FROM "body")) > 0)),
+    CONSTRAINT "feedback_messages_category_check" CHECK (("category" = ANY (ARRAY['equipment'::"text", 'rentals'::"text", 'local'::"text", 'rules'::"text", 'other'::"text"])))
 );
 
-create index feedback_votes_message_id_idx on public.feedback_votes(message_id);
-create index feedback_votes_member_id_idx on public.feedback_votes(member_id);
 
--- ------------------------------------------------------------
--- Table: push_subscriptions
--- ------------------------------------------------------------
-create table public.push_subscriptions (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  endpoint text not null unique,
-  p256dh text not null,
-  auth text not null,
-  created_at timestamptz not null default now()
+ALTER TABLE "public"."feedback_messages" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."feedback_votes" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "message_id" "uuid" NOT NULL,
+    "member_id" "uuid" NOT NULL,
+    "value" smallint NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "feedback_votes_value_check" CHECK (("value" = ANY (ARRAY['-1'::integer, 1])))
 );
 
-create index push_subscriptions_user_id_idx
-  on public.push_subscriptions(user_id);
 
--- ------------------------------------------------------------
--- Table: user_notifications
--- ------------------------------------------------------------
-create table public.user_notifications (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  type text not null check (type in ('rental_created', 'rental_confirmed', 'rental_rejected', 'rental_reminder', 'rental_completed', 'rental_deleted', 'rental_paid', 'request_pending', 'app_updated')),
-  title text not null,
-  body text not null,
-  url text,
-  is_read boolean not null default false,
-  created_at timestamptz not null default now()
+ALTER TABLE "public"."feedback_votes" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."financial_categories" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "transaction_type" "text" NOT NULL,
+    "name" "text" NOT NULL,
+    "is_system" boolean DEFAULT false NOT NULL,
+    "is_active" boolean DEFAULT true NOT NULL,
+    "created_by_member_id" "uuid",
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "financial_categories_name_check" CHECK (("length"(TRIM(BOTH FROM "name")) > 0)),
+    CONSTRAINT "financial_categories_transaction_type_check" CHECK (("transaction_type" = ANY (ARRAY['income'::"text", 'expense'::"text"])))
 );
 
-create index user_notifications_user_id_idx
-  on public.user_notifications(user_id);
 
-create index user_notifications_user_id_created_at_idx
-  on public.user_notifications(user_id, created_at desc);
+ALTER TABLE "public"."financial_categories" OWNER TO "postgres";
 
-create index user_notifications_user_id_is_read_idx
-  on public.user_notifications(user_id, is_read);
 
--- ------------------------------------------------------------
--- Row Level Security
--- ------------------------------------------------------------
-alter table public.members enable row level security;
-alter table public.rentals enable row level security;
-alter table public.financial_categories enable row level security;
-alter table public.owner_contribution_schedules enable row level security;
-alter table public.financial_transactions enable row level security;
-alter table public.push_subscriptions enable row level security;
-alter table public.user_notifications enable row level security;
-alter table public.feedback_messages enable row level security;
-alter table public.feedback_votes enable row level security;
-
-create policy "members_select_allowed_users"
-on public.members
-for select
-using (public.current_member_is_allowed());
-
-create policy "members_select_own_bootstrap_row"
-on public.members
-for select
-using (public.is_current_user_member_row(auth_user_id, email));
-
-create policy "members_insert_own_bootstrap_row"
-on public.members
-for insert
-with check (
-  auth.role() = 'authenticated'
-  and public.is_current_user_member_row(auth_user_id, email)
-  and is_allowed = false
-  and role = 'sub_member'
-  and is_editor = false
-  and owner_id is null
+CREATE TABLE IF NOT EXISTS "public"."financial_transactions" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "transaction_type" "text" NOT NULL,
+    "amount" numeric(12,2) NOT NULL,
+    "transaction_date" "date",
+    "category_id" "uuid" NOT NULL,
+    "description" "text" DEFAULT ''::"text" NOT NULL,
+    "source" "text" DEFAULT 'manual'::"text" NOT NULL,
+    "rental_id" "uuid",
+    "contribution_schedule_id" "uuid",
+    "contribution_due_date" "date",
+    "recorded_by_member_id" "uuid",
+    "voided_at" timestamp with time zone,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "rental_component" "text",
+    "owner_id" "uuid",
+    CONSTRAINT "financial_transactions_amount_chk" CHECK ((("amount" >= (0)::numeric) AND (("amount" > (0)::numeric) OR ("source" = 'rental'::"text")))),
+    CONSTRAINT "financial_transactions_date_chk" CHECK ((("source" = 'rental'::"text") OR ("transaction_date" IS NOT NULL))),
+    CONSTRAINT "financial_transactions_source_check" CHECK (("source" = ANY (ARRAY['manual'::"text", 'rental'::"text"]))),
+    CONSTRAINT "financial_transactions_source_link_chk" CHECK (((("source" = 'rental'::"text") AND ("transaction_type" = 'income'::"text") AND ("rental_component" IS NOT NULL) AND ("rental_component" = ANY (ARRAY['rent'::"text", 'electricity'::"text"])) AND ("contribution_schedule_id" IS NULL) AND ("contribution_due_date" IS NULL)) OR (("source" = 'manual'::"text") AND ("rental_id" IS NULL) AND ("rental_component" IS NULL) AND (("contribution_schedule_id" IS NULL) = ("contribution_due_date" IS NULL)) AND (("contribution_schedule_id" IS NULL) OR ("transaction_type" = 'income'::"text"))))),
+    CONSTRAINT "financial_transactions_transaction_type_check" CHECK (("transaction_type" = ANY (ARRAY['income'::"text", 'expense'::"text"])))
 );
 
-create policy "members_update_own_metadata"
-on public.members
-for update
-using (public.is_current_user_member_row(auth_user_id, email))
-with check (
-  public.member_self_metadata_update_is_safe(
-    id,
-    auth_user_id,
-    email,
-    is_allowed,
-    label,
-    first_name,
-    last_name,
-    role,
-    owner_id,
-    is_editor,
-    address
-  )
+
+ALTER TABLE "public"."financial_transactions" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."members" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "is_allowed" boolean DEFAULT false NOT NULL,
+    "label" "text" DEFAULT ''::"text" NOT NULL,
+    "first_name" "text" DEFAULT ''::"text" NOT NULL,
+    "last_name" "text" DEFAULT ''::"text" NOT NULL,
+    "role" "text" DEFAULT 'sub_member'::"text" NOT NULL,
+    "email" "text",
+    "address" "text",
+    "owner_id" "uuid",
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "avatar_url" "text",
+    "is_editor" boolean DEFAULT false NOT NULL,
+    "last_login" timestamp with time zone,
+    "auth_user_id" "uuid",
+    "auth_provider" "text",
+    "email_notifications_enabled" boolean DEFAULT false NOT NULL,
+    "last_inactive_reminder_at" timestamp with time zone,
+    CONSTRAINT "members_allow_requires_profile_chk" CHECK ((("is_allowed" = false) OR (("length"(TRIM(BOTH FROM "label")) > 0) AND ("length"(TRIM(BOTH FROM "first_name")) > 0) AND ("length"(TRIM(BOTH FROM "last_name")) > 0)))),
+    CONSTRAINT "members_role_check" CHECK (("role" = ANY (ARRAY['admin'::"text", 'owner'::"text", 'sub_member'::"text"])))
 );
 
-create policy "members_admin_insert"
-on public.members
-for insert
-with check (public.current_member_is_admin());
 
-create policy "members_admin_update"
-on public.members
-for update
-using (public.current_member_is_admin())
-with check (public.current_member_is_admin());
+ALTER TABLE "public"."members" OWNER TO "postgres";
 
-create policy "members_admin_delete"
-on public.members
-for delete
-using (public.current_member_is_admin());
 
-create policy "members_owner_editor_insert_non_admin"
-on public.members
-for insert
-with check (
-  public.current_member_is_owner_editor()
-  and role <> 'admin'
-  and is_allowed = false
+COMMENT ON COLUMN "public"."members"."is_editor" IS 'For role=owner: true = can edit locations & members, false = read-only access';
+
+
+
+COMMENT ON COLUMN "public"."members"."email_notifications_enabled" IS 'Préférence utilisateur : true = recevoir les notifications par email (Brevo).';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."owner_contribution_schedules" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "owner_id" "uuid" NOT NULL,
+    "amount" numeric(12,2) NOT NULL,
+    "frequency" "text" NOT NULL,
+    "start_date" "date" NOT NULL,
+    "end_date" "date" NOT NULL,
+    "payment_day" smallint DEFAULT 1 NOT NULL,
+    "is_active" boolean DEFAULT true NOT NULL,
+    "deactivated_at" "date",
+    "created_by_member_id" "uuid",
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "owner_contribution_schedules_amount_check" CHECK (("amount" > (0)::numeric)),
+    CONSTRAINT "owner_contribution_schedules_date_order_chk" CHECK (("end_date" >= "start_date")),
+    CONSTRAINT "owner_contribution_schedules_frequency_check" CHECK (("frequency" = ANY (ARRAY['monthly'::"text", 'quarterly'::"text", 'annual'::"text"]))),
+    CONSTRAINT "owner_contribution_schedules_payment_day_check" CHECK ((("payment_day" >= 1) AND ("payment_day" <= 31)))
 );
 
-create policy "members_owner_editor_update_non_admin"
-on public.members
-for update
-using (
-  public.current_member_is_owner_editor()
-  and role <> 'admin'
-)
-with check (
-  public.current_member_is_owner_editor()
-  and public.owner_editor_member_update_is_safe(id, role, is_allowed)
+
+ALTER TABLE "public"."owner_contribution_schedules" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."public_page" (
+    "id" integer DEFAULT 1 NOT NULL,
+    "title" "text" DEFAULT 'La Petite Maison'::"text" NOT NULL,
+    "subtitle" "text",
+    "description" "text",
+    "practical_info" "text",
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "public_page_id_check" CHECK (("id" = 1))
 );
 
-create policy "members_owner_editor_delete_non_admin"
-on public.members
-for delete
-using (
-  public.current_member_is_owner_editor()
-  and role <> 'admin'
+
+ALTER TABLE "public"."public_page" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."public_page_images" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "storage_path" "text" NOT NULL,
+    "caption" "text",
+    "position" integer DEFAULT 0 NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
 
-create policy "members_owner_insert_own_sub_member"
-on public.members
-for insert
-with check (
-  public.current_member_is_allowed()
-  and public.current_member_role() = 'owner'
-  and role = 'sub_member'
-  and owner_id = public.current_member_id()
-  and is_allowed = false
-  and is_editor = false
+
+ALTER TABLE "public"."public_page_images" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."push_subscriptions" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "endpoint" "text" NOT NULL,
+    "p256dh" "text" NOT NULL,
+    "auth" "text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"()
 );
 
-create policy "rentals_select_allowed_users"
-on public.rentals
-for select
-using (public.current_member_is_allowed());
 
-create policy "rentals_admin_insert"
-on public.rentals
-for insert
-with check (public.current_member_is_admin());
+ALTER TABLE "public"."push_subscriptions" OWNER TO "postgres";
 
-create policy "rentals_admin_update"
-on public.rentals
-for update
-using (public.current_member_is_admin())
-with check (public.current_member_is_admin());
 
-create policy "rentals_admin_delete"
-on public.rentals
-for delete
-using (public.current_member_is_admin());
-
-create policy "rentals_owner_editor_insert_own_scope"
-on public.rentals
-for insert
-with check (
-  public.current_member_is_owner_editor()
+CREATE TABLE IF NOT EXISTS "public"."rentals" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "start_date" timestamp with time zone NOT NULL,
+    "end_date" timestamp with time zone NOT NULL,
+    "owner_id" "uuid" NOT NULL,
+    "sub_member_id" "uuid",
+    "guest_count" integer DEFAULT 1 NOT NULL,
+    "price" numeric(10,2) DEFAULT 0 NOT NULL,
+    "status" "text" DEFAULT 'pending'::"text" NOT NULL,
+    "notes" "text",
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "electricity_cost" numeric,
+    "actual_start_date" timestamp with time zone,
+    "actual_end_date" timestamp with time zone,
+    "total_price" numeric(10,2),
+    "is_paid" boolean DEFAULT false NOT NULL,
+    CONSTRAINT "rentals_date_order_chk" CHECK (("end_date" > "start_date")),
+    CONSTRAINT "rentals_guest_count_check" CHECK (("guest_count" >= 1)),
+    CONSTRAINT "rentals_price_check" CHECK (("price" >= (0)::numeric)),
+    CONSTRAINT "rentals_status_check" CHECK (("status" = ANY (ARRAY['pending'::"text", 'confirmed'::"text", 'rejected'::"text", 'completed'::"text"])))
 );
 
-create policy "rentals_owner_insert_own_scope"
-on public.rentals
-for insert
-with check (
-  public.current_member_is_allowed()
-  and public.current_member_role() = 'owner'
-  and not public.current_member_is_editor()
-  and owner_id = public.current_member_id()
-  and (
-    sub_member_id is null
-    or exists (
-      select 1
-      from public.members m
-      where m.id = sub_member_id
-      and m.role = 'sub_member'
-      and m.owner_id = public.current_member_id()
-    )
-  )
-  and public.restricted_rental_insert_is_safe(
-    start_date,
-    end_date,
-    guest_count,
-    price,
-    status,
-    electricity_cost,
-    total_price,
-    actual_start_date,
-    actual_end_date,
-    is_paid
-  )
+
+ALTER TABLE "public"."rentals" OWNER TO "postgres";
+
+
+COMMENT ON COLUMN "public"."rentals"."actual_start_date" IS 'Date de début réelle du séjour — renseignée lors de la clôture si différente de start_date';
+
+
+
+COMMENT ON COLUMN "public"."rentals"."actual_end_date" IS 'Date de fin réelle du séjour — renseignée lors de la clôture si différente de end_date';
+
+
+
+COMMENT ON COLUMN "public"."rentals"."total_price" IS 'Total final de la location (tarif + coût électrique) — renseigné et modifiable lors de la clôture';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."user_notifications" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "type" "text" NOT NULL,
+    "title" "text" NOT NULL,
+    "body" "text" NOT NULL,
+    "url" "text",
+    "is_read" boolean DEFAULT false NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "user_notifications_type_check" CHECK (("type" = ANY (ARRAY['rental_created'::"text", 'rental_confirmed'::"text", 'rental_rejected'::"text", 'rental_reminder'::"text", 'rental_completed'::"text", 'rental_deleted'::"text", 'rental_paid'::"text", 'request_pending'::"text", 'app_updated'::"text"])))
 );
 
-create policy "rentals_owner_editor_update_own_scope"
-on public.rentals
-for update
-using (
-  public.current_member_is_owner_editor()
-)
-with check (
-  public.current_member_is_owner_editor()
-);
 
-create policy "rentals_owner_update_own_scope"
-on public.rentals
-for update
-using (
-  public.current_member_is_allowed()
-  and public.current_member_role() = 'owner'
-  and not public.current_member_is_editor()
-  and owner_id = public.current_member_id()
-)
-with check (
-  public.current_member_is_allowed()
-  and public.current_member_role() = 'owner'
-  and not public.current_member_is_editor()
-  and owner_id = public.current_member_id()
-  and public.restricted_rental_update_is_safe(
-    id,
-    start_date,
-    end_date,
-    guest_count,
-    owner_id,
-    sub_member_id,
-    price,
-    status,
-    electricity_cost,
-    total_price,
-    actual_start_date,
-    actual_end_date,
-    is_paid
-  )
-);
+ALTER TABLE "public"."user_notifications" OWNER TO "postgres";
 
-create policy "rentals_owner_delete_own_scope"
-on public.rentals
-for delete
-using (
-  public.current_member_is_allowed()
-  and public.current_member_role() = 'owner'
-  and (
-    public.current_member_is_editor()
-    or owner_id = public.current_member_id()
-  )
-);
 
-create policy "rentals_sub_member_insert_own_scope"
-on public.rentals
-for insert
-with check (
-  public.current_member_is_allowed()
-  and public.current_member_role() = 'sub_member'
-  and sub_member_id = public.current_member_id()
-  and owner_id = public.current_member_owner_id()
-  and public.restricted_rental_insert_is_safe(
-    start_date,
-    end_date,
-    guest_count,
-    price,
-    status,
-    electricity_cost,
-    total_price,
-    actual_start_date,
-    actual_end_date,
-    is_paid
-  )
-);
+ALTER TABLE ONLY "public"."feedback_messages"
+    ADD CONSTRAINT "feedback_messages_pkey" PRIMARY KEY ("id");
 
-create policy "rentals_sub_member_update_own_scope"
-on public.rentals
-for update
-using (
-  public.current_member_is_allowed()
-  and public.current_member_role() = 'sub_member'
-  and sub_member_id = public.current_member_id()
-)
-with check (
-  public.current_member_is_allowed()
-  and public.current_member_role() = 'sub_member'
-  and sub_member_id = public.current_member_id()
-  and owner_id = public.current_member_owner_id()
-  and public.restricted_rental_update_is_safe(
-    id,
-    start_date,
-    end_date,
-    guest_count,
-    owner_id,
-    sub_member_id,
-    price,
-    status,
-    electricity_cost,
-    total_price,
-    actual_start_date,
-    actual_end_date,
-    is_paid
-  )
-);
 
-create policy "rentals_sub_member_delete_own_scope"
-on public.rentals
-for delete
-using (
-  public.current_member_is_allowed()
-  and public.current_member_role() = 'sub_member'
-  and sub_member_id = public.current_member_id()
-);
 
-create policy "financial_categories_select_owners_admins"
-on public.financial_categories
-for select
-using (
-  public.current_member_is_allowed()
-  and public.current_member_role() in ('admin', 'owner')
-);
+ALTER TABLE ONLY "public"."feedback_votes"
+    ADD CONSTRAINT "feedback_votes_message_id_member_id_key" UNIQUE ("message_id", "member_id");
 
-create policy "financial_categories_insert_editors"
-on public.financial_categories
-for insert
-with check (
-  (public.current_member_is_admin() or public.current_member_is_owner_editor())
-  and is_system = false
-  and created_by_member_id = public.current_member_id()
-);
 
-create policy "financial_categories_update_editors"
-on public.financial_categories
-for update
-using (
-  (public.current_member_is_admin() or public.current_member_is_owner_editor())
-  and not (
-    transaction_type = 'income'
-    and lower(trim(name)) in (lower('Locations'), lower('Versements des propriétaires'))
-  )
-)
-with check (
-  (public.current_member_is_admin() or public.current_member_is_owner_editor())
-  and not (
-    transaction_type = 'income'
-    and lower(trim(name)) in (lower('Locations'), lower('Versements des propriétaires'))
-  )
-);
 
-create policy "financial_categories_delete_editors"
-on public.financial_categories
-for delete
-using (
-  (public.current_member_is_admin() or public.current_member_is_owner_editor())
-  and is_system = false
-);
+ALTER TABLE ONLY "public"."feedback_votes"
+    ADD CONSTRAINT "feedback_votes_pkey" PRIMARY KEY ("id");
 
-create policy "owner_contribution_schedules_select_owners_admins"
-on public.owner_contribution_schedules
-for select
-using (
-  public.current_member_is_allowed()
-  and public.current_member_role() in ('admin', 'owner')
-);
 
-create policy "owner_contribution_schedules_insert_editors"
-on public.owner_contribution_schedules
-for insert
-with check (
-  (public.current_member_is_admin() or public.current_member_is_owner_editor())
-  and created_by_member_id = public.current_member_id()
-  and exists (
-    select 1
-    from public.members eligible_owner
-    where eligible_owner.id = owner_contribution_schedules.owner_id
-      and eligible_owner.role = 'owner'
-      and eligible_owner.is_allowed = true
-  )
-);
 
-create policy "owner_contribution_schedules_update_editors"
-on public.owner_contribution_schedules
-for update
-using (public.current_member_is_admin() or public.current_member_is_owner_editor())
-with check (
-  (public.current_member_is_admin() or public.current_member_is_owner_editor())
-  and exists (
-    select 1
-    from public.members eligible_owner
-    where eligible_owner.id = owner_contribution_schedules.owner_id
-      and eligible_owner.role = 'owner'
-      and eligible_owner.is_allowed = true
-  )
-);
+ALTER TABLE ONLY "public"."financial_categories"
+    ADD CONSTRAINT "financial_categories_id_transaction_type_key" UNIQUE ("id", "transaction_type");
 
-create policy "financial_transactions_select_owners_admins"
-on public.financial_transactions
-for select
-using (
-  public.current_member_is_allowed()
-  and public.current_member_role() in ('admin', 'owner')
-);
 
-create policy "financial_transactions_insert_editors"
-on public.financial_transactions
-for insert
-with check (
-  (public.current_member_is_admin() or public.current_member_is_owner_editor())
-  and source = 'manual'
-  and rental_id is null
-  and transaction_date is not null
-  and recorded_by_member_id = public.current_member_id()
-  and (
-    owner_id is null
-    or exists (
-      select 1
-      from public.members eligible_owner
-      where eligible_owner.id = financial_transactions.owner_id
-        and eligible_owner.role = 'owner'
-        and eligible_owner.is_allowed = true
-    )
-  )
-  and (
-    contribution_schedule_id is null
-    or exists (
-      select 1
-      from public.owner_contribution_schedules schedule
-      where schedule.id = financial_transactions.contribution_schedule_id
-        and schedule.owner_id = financial_transactions.owner_id
-    )
-  )
-  and exists (
-    select 1
-    from public.financial_categories category
-    where category.id = category_id
-      and category.transaction_type = financial_transactions.transaction_type
-      and category.is_active = true
-      and lower(trim(category.name)) <> lower('Locations')
-  )
-);
 
-create policy "financial_transactions_update_editors"
-on public.financial_transactions
-for update
-using (
-  (public.current_member_is_admin() or public.current_member_is_owner_editor())
-  and source = 'manual'
-  and rental_id is null
-)
-with check (
-  (public.current_member_is_admin() or public.current_member_is_owner_editor())
-  and source = 'manual'
-  and rental_id is null
-  and transaction_date is not null
-  and (
-    owner_id is null
-    or exists (
-      select 1
-      from public.members eligible_owner
-      where eligible_owner.id = financial_transactions.owner_id
-        and eligible_owner.role = 'owner'
-        and eligible_owner.is_allowed = true
-    )
-  )
-  and (
-    contribution_schedule_id is null
-    or exists (
-      select 1
-      from public.owner_contribution_schedules schedule
-      where schedule.id = financial_transactions.contribution_schedule_id
-        and schedule.owner_id = financial_transactions.owner_id
-    )
-  )
-  and exists (
-    select 1
-    from public.financial_categories category
-    where category.id = category_id
-      and category.transaction_type = financial_transactions.transaction_type
-      and category.is_active = true
-      and lower(trim(category.name)) <> lower('Locations')
-  )
-);
+ALTER TABLE ONLY "public"."financial_categories"
+    ADD CONSTRAINT "financial_categories_pkey" PRIMARY KEY ("id");
 
-create policy "Users manage own allowed subscriptions"
-on public.push_subscriptions
-for all
-using (
-  auth.uid() = user_id
-  and public.current_member_is_allowed()
-)
-with check (
-  auth.uid() = user_id
-  and public.current_member_is_allowed()
-);
 
-create policy "Users read own allowed notifications"
-on public.user_notifications
-for select
-using (
-  auth.uid() = user_id
-  and public.current_member_is_allowed()
-);
 
-create policy "Users update own allowed notifications"
-on public.user_notifications
-for update
-using (
-  auth.uid() = user_id
-  and public.current_member_is_allowed()
-)
-with check (
-  auth.uid() = user_id
-  and public.current_member_is_allowed()
-);
+ALTER TABLE ONLY "public"."financial_transactions"
+    ADD CONSTRAINT "financial_transactions_pkey" PRIMARY KEY ("id");
 
-create policy "Users delete own allowed notifications"
-on public.user_notifications
-for delete
-using (
-  auth.uid() = user_id
-  and public.current_member_is_allowed()
-);
 
--- ------------------------------------------------------------
--- Table: public_page (singleton — contenu de la page publique)
--- ------------------------------------------------------------
-drop table if exists public.public_page_images cascade;
-drop table if exists public.public_page cascade;
 
-create table public.public_page (
-  id integer primary key default 1 check (id = 1),
-  title text not null default 'La Petite Maison',
-  subtitle text,
-  description text,
-  practical_info text,
-  updated_at timestamptz not null default now()
-);
+ALTER TABLE ONLY "public"."members"
+    ADD CONSTRAINT "members_pkey" PRIMARY KEY ("id");
 
-create trigger trg_public_page_set_updated_at
-before update on public.public_page
-for each row
-execute function public.set_updated_at();
 
--- Seed du singleton
-insert into public.public_page (id, title)
-values (1, 'La Petite Maison')
-on conflict (id) do nothing;
 
--- ------------------------------------------------------------
--- Table: public_page_images
--- ------------------------------------------------------------
-create table public.public_page_images (
-  id uuid primary key default gen_random_uuid(),
-  storage_path text not null unique,
-  caption text,
-  position integer not null default 0,
-  created_at timestamptz not null default now()
-);
+ALTER TABLE ONLY "public"."owner_contribution_schedules"
+    ADD CONSTRAINT "owner_contribution_schedules_pkey" PRIMARY KEY ("id");
 
-create index public_page_images_position_idx
-  on public.public_page_images(position);
 
--- ------------------------------------------------------------
--- Storage: bucket public-page-images
--- ------------------------------------------------------------
+
+ALTER TABLE ONLY "public"."public_page_images"
+    ADD CONSTRAINT "public_page_images_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."public_page_images"
+    ADD CONSTRAINT "public_page_images_storage_path_key" UNIQUE ("storage_path");
+
+
+
+ALTER TABLE ONLY "public"."public_page"
+    ADD CONSTRAINT "public_page_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."push_subscriptions"
+    ADD CONSTRAINT "push_subscriptions_endpoint_key" UNIQUE ("endpoint");
+
+
+
+ALTER TABLE ONLY "public"."push_subscriptions"
+    ADD CONSTRAINT "push_subscriptions_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."rentals"
+    ADD CONSTRAINT "rentals_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."user_notifications"
+    ADD CONSTRAINT "user_notifications_pkey" PRIMARY KEY ("id");
+
+
+
+CREATE INDEX "feedback_messages_author_id_idx" ON "public"."feedback_messages" USING "btree" ("author_id");
+
+
+
+CREATE INDEX "feedback_messages_category_idx" ON "public"."feedback_messages" USING "btree" ("category");
+
+
+
+CREATE INDEX "feedback_messages_created_at_idx" ON "public"."feedback_messages" USING "btree" ("created_at");
+
+
+
+CREATE INDEX "feedback_messages_parent_id_idx" ON "public"."feedback_messages" USING "btree" ("parent_id");
+
+
+
+CREATE INDEX "feedback_votes_member_id_idx" ON "public"."feedback_votes" USING "btree" ("member_id");
+
+
+
+CREATE INDEX "feedback_votes_message_id_idx" ON "public"."feedback_votes" USING "btree" ("message_id");
+
+
+
+CREATE UNIQUE INDEX "financial_categories_name_unique_idx" ON "public"."financial_categories" USING "btree" ("transaction_type", "lower"("name"));
+
+
+
+CREATE UNIQUE INDEX "financial_transactions_active_contribution_unique_idx" ON "public"."financial_transactions" USING "btree" ("contribution_schedule_id", "contribution_due_date") WHERE (("source" = 'manual'::"text") AND ("contribution_schedule_id" IS NOT NULL) AND ("voided_at" IS NULL));
+
+
+
+CREATE UNIQUE INDEX "financial_transactions_active_rental_component_unique_idx" ON "public"."financial_transactions" USING "btree" ("rental_id", "rental_component") WHERE (("source" = 'rental'::"text") AND ("rental_id" IS NOT NULL) AND ("rental_component" IS NOT NULL) AND ("voided_at" IS NULL));
+
+
+
+CREATE INDEX "financial_transactions_category_idx" ON "public"."financial_transactions" USING "btree" ("category_id");
+
+
+
+CREATE INDEX "financial_transactions_date_idx" ON "public"."financial_transactions" USING "btree" ("transaction_date") WHERE ("voided_at" IS NULL);
+
+
+
+CREATE INDEX "financial_transactions_rental_idx" ON "public"."financial_transactions" USING "btree" ("rental_id") WHERE ("rental_id" IS NOT NULL);
+
+
+
+CREATE UNIQUE INDEX "members_auth_user_id_unique_idx" ON "public"."members" USING "btree" ("auth_user_id") WHERE ("auth_user_id" IS NOT NULL);
+
+
+
+CREATE UNIQUE INDEX "members_email_unique_idx" ON "public"."members" USING "btree" ("lower"("email"));
+
+
+
+CREATE INDEX "members_is_allowed_idx" ON "public"."members" USING "btree" ("is_allowed");
+
+
+
+CREATE INDEX "members_last_inactive_reminder_at_idx" ON "public"."members" USING "btree" ("last_inactive_reminder_at");
+
+
+
+CREATE INDEX "members_last_name_idx" ON "public"."members" USING "btree" ("last_name");
+
+
+
+CREATE INDEX "members_owner_id_idx" ON "public"."members" USING "btree" ("owner_id");
+
+
+
+CREATE INDEX "members_role_idx" ON "public"."members" USING "btree" ("role");
+
+
+
+CREATE INDEX "owner_contribution_schedules_owner_idx" ON "public"."owner_contribution_schedules" USING "btree" ("owner_id", "start_date", "end_date");
+
+
+
+CREATE INDEX "public_page_images_position_idx" ON "public"."public_page_images" USING "btree" ("position");
+
+
+
+CREATE INDEX "push_subscriptions_user_id_idx" ON "public"."push_subscriptions" USING "btree" ("user_id");
+
+
+
+CREATE INDEX "rentals_end_date_idx" ON "public"."rentals" USING "btree" ("end_date");
+
+
+
+CREATE INDEX "rentals_is_paid_idx" ON "public"."rentals" USING "btree" ("is_paid");
+
+
+
+CREATE INDEX "rentals_owner_id_idx" ON "public"."rentals" USING "btree" ("owner_id");
+
+
+
+CREATE INDEX "rentals_start_date_idx" ON "public"."rentals" USING "btree" ("start_date");
+
+
+
+CREATE INDEX "rentals_status_idx" ON "public"."rentals" USING "btree" ("status");
+
+
+
+CREATE INDEX "rentals_sub_member_id_idx" ON "public"."rentals" USING "btree" ("sub_member_id");
+
+
+
+CREATE INDEX "user_notifications_user_id_created_at_idx" ON "public"."user_notifications" USING "btree" ("user_id", "created_at" DESC);
+
+
+
+CREATE INDEX "user_notifications_user_id_idx" ON "public"."user_notifications" USING "btree" ("user_id");
+
+
+
+CREATE INDEX "user_notifications_user_id_is_read_idx" ON "public"."user_notifications" USING "btree" ("user_id", "is_read");
+
+
+
+CREATE OR REPLACE TRIGGER "trg_feedback_messages_parent_top_level" BEFORE INSERT OR UPDATE ON "public"."feedback_messages" FOR EACH ROW EXECUTE FUNCTION "public"."feedback_message_parent_is_top_level"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_feedback_messages_set_updated_at" BEFORE UPDATE ON "public"."feedback_messages" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_financial_categories_guard_identity" BEFORE UPDATE OF "id", "transaction_type", "is_system" ON "public"."financial_categories" FOR EACH ROW EXECUTE FUNCTION "public"."guard_financial_category_identity"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_financial_categories_set_updated_at" BEFORE UPDATE ON "public"."financial_categories" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_financial_transactions_set_updated_at" BEFORE UPDATE ON "public"."financial_transactions" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_financial_transactions_validate_owner" BEFORE INSERT OR UPDATE OF "owner_id", "rental_id", "contribution_schedule_id" ON "public"."financial_transactions" FOR EACH ROW EXECUTE FUNCTION "public"."validate_financial_transaction_owner"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_members_set_updated_at" BEFORE UPDATE ON "public"."members" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_owner_contribution_schedules_guard_deactivation" BEFORE UPDATE ON "public"."owner_contribution_schedules" FOR EACH ROW EXECUTE FUNCTION "public"."guard_owner_contribution_schedule_deactivation"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_owner_contribution_schedules_prevent_overlap" BEFORE INSERT OR UPDATE ON "public"."owner_contribution_schedules" FOR EACH ROW EXECUTE FUNCTION "public"."prevent_overlapping_owner_contribution_schedules"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_owner_contribution_schedules_set_updated_at" BEFORE UPDATE ON "public"."owner_contribution_schedules" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_public_page_set_updated_at" BEFORE UPDATE ON "public"."public_page" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_rentals_set_updated_at" BEFORE UPDATE ON "public"."rentals" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_sync_rental_financial_transaction" AFTER INSERT OR UPDATE OF "is_paid", "price", "electricity_cost", "total_price" ON "public"."rentals" FOR EACH ROW EXECUTE FUNCTION "public"."sync_rental_financial_transaction"();
+
+
+
+ALTER TABLE ONLY "public"."feedback_messages"
+    ADD CONSTRAINT "feedback_messages_author_id_fkey" FOREIGN KEY ("author_id") REFERENCES "public"."members"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."feedback_messages"
+    ADD CONSTRAINT "feedback_messages_parent_id_fkey" FOREIGN KEY ("parent_id") REFERENCES "public"."feedback_messages"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."feedback_votes"
+    ADD CONSTRAINT "feedback_votes_member_id_fkey" FOREIGN KEY ("member_id") REFERENCES "public"."members"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."feedback_votes"
+    ADD CONSTRAINT "feedback_votes_message_id_fkey" FOREIGN KEY ("message_id") REFERENCES "public"."feedback_messages"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."financial_categories"
+    ADD CONSTRAINT "financial_categories_created_by_member_id_fkey" FOREIGN KEY ("created_by_member_id") REFERENCES "public"."members"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."financial_transactions"
+    ADD CONSTRAINT "financial_transactions_category_type_fk" FOREIGN KEY ("category_id", "transaction_type") REFERENCES "public"."financial_categories"("id", "transaction_type") ON UPDATE RESTRICT ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."financial_transactions"
+    ADD CONSTRAINT "financial_transactions_contribution_schedule_id_fkey" FOREIGN KEY ("contribution_schedule_id") REFERENCES "public"."owner_contribution_schedules"("id") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."financial_transactions"
+    ADD CONSTRAINT "financial_transactions_owner_id_fkey" FOREIGN KEY ("owner_id") REFERENCES "public"."members"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."financial_transactions"
+    ADD CONSTRAINT "financial_transactions_recorded_by_member_id_fkey" FOREIGN KEY ("recorded_by_member_id") REFERENCES "public"."members"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."financial_transactions"
+    ADD CONSTRAINT "financial_transactions_rental_id_fkey" FOREIGN KEY ("rental_id") REFERENCES "public"."rentals"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."members"
+    ADD CONSTRAINT "members_auth_user_id_fkey" FOREIGN KEY ("auth_user_id") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."members"
+    ADD CONSTRAINT "members_owner_id_fkey" FOREIGN KEY ("owner_id") REFERENCES "public"."members"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."owner_contribution_schedules"
+    ADD CONSTRAINT "owner_contribution_schedules_created_by_member_id_fkey" FOREIGN KEY ("created_by_member_id") REFERENCES "public"."members"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."owner_contribution_schedules"
+    ADD CONSTRAINT "owner_contribution_schedules_owner_id_fkey" FOREIGN KEY ("owner_id") REFERENCES "public"."members"("id") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."push_subscriptions"
+    ADD CONSTRAINT "push_subscriptions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."rentals"
+    ADD CONSTRAINT "rentals_owner_id_fkey" FOREIGN KEY ("owner_id") REFERENCES "public"."members"("id") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."rentals"
+    ADD CONSTRAINT "rentals_sub_member_id_fkey" FOREIGN KEY ("sub_member_id") REFERENCES "public"."members"("id") ON DELETE SET NULL;
+
+
+
+ALTER TABLE ONLY "public"."user_notifications"
+    ADD CONSTRAINT "user_notifications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+
+
+CREATE POLICY "Users delete own allowed notifications" ON "public"."user_notifications" FOR DELETE USING ((("auth"."uid"() = "user_id") AND "public"."current_member_is_allowed"()));
+
+
+
+CREATE POLICY "Users manage own allowed subscriptions" ON "public"."push_subscriptions" USING ((("auth"."uid"() = "user_id") AND "public"."current_member_is_allowed"())) WITH CHECK ((("auth"."uid"() = "user_id") AND "public"."current_member_is_allowed"()));
+
+
+
+CREATE POLICY "Users read own allowed notifications" ON "public"."user_notifications" FOR SELECT USING ((("auth"."uid"() = "user_id") AND "public"."current_member_is_allowed"()));
+
+
+
+CREATE POLICY "Users update own allowed notifications" ON "public"."user_notifications" FOR UPDATE USING ((("auth"."uid"() = "user_id") AND "public"."current_member_is_allowed"())) WITH CHECK ((("auth"."uid"() = "user_id") AND "public"."current_member_is_allowed"()));
+
+
+
+ALTER TABLE "public"."feedback_messages" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "feedback_messages_delete_author_or_admin" ON "public"."feedback_messages" FOR DELETE USING (("public"."current_member_is_allowed"() AND (("author_id" = "public"."current_member_id"()) OR "public"."current_member_is_admin"())));
+
+
+
+CREATE POLICY "feedback_messages_insert_admin_owner" ON "public"."feedback_messages" FOR INSERT WITH CHECK (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = ANY (ARRAY['admin'::"text", 'owner'::"text"])) AND ("author_id" = "public"."current_member_id"())));
+
+
+
+CREATE POLICY "feedback_messages_select_allowed" ON "public"."feedback_messages" FOR SELECT USING ("public"."current_member_is_allowed"());
+
+
+
+CREATE POLICY "feedback_messages_update_author_or_admin" ON "public"."feedback_messages" FOR UPDATE USING (("public"."current_member_is_allowed"() AND (("author_id" = "public"."current_member_id"()) OR "public"."current_member_is_admin"()))) WITH CHECK (("public"."current_member_is_allowed"() AND (("author_id" = "public"."current_member_id"()) OR "public"."current_member_is_admin"())));
+
+
+
+ALTER TABLE "public"."feedback_votes" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "feedback_votes_delete_own" ON "public"."feedback_votes" FOR DELETE USING (("public"."current_member_is_allowed"() AND ("member_id" = "public"."current_member_id"())));
+
+
+
+CREATE POLICY "feedback_votes_insert_own" ON "public"."feedback_votes" FOR INSERT WITH CHECK (("public"."current_member_is_allowed"() AND ("member_id" = "public"."current_member_id"())));
+
+
+
+CREATE POLICY "feedback_votes_select_allowed" ON "public"."feedback_votes" FOR SELECT USING ("public"."current_member_is_allowed"());
+
+
+
+CREATE POLICY "feedback_votes_update_own" ON "public"."feedback_votes" FOR UPDATE USING (("public"."current_member_is_allowed"() AND ("member_id" = "public"."current_member_id"()))) WITH CHECK (("public"."current_member_is_allowed"() AND ("member_id" = "public"."current_member_id"())));
+
+
+
+ALTER TABLE "public"."financial_categories" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "financial_categories_delete_editors" ON "public"."financial_categories" FOR DELETE USING ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("is_system" = false)));
+
+
+
+CREATE POLICY "financial_categories_insert_editors" ON "public"."financial_categories" FOR INSERT WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("is_system" = false) AND ("created_by_member_id" = "public"."current_member_id"())));
+
+
+
+CREATE POLICY "financial_categories_select_owners_admins" ON "public"."financial_categories" FOR SELECT USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = ANY (ARRAY['admin'::"text", 'owner'::"text"]))));
+
+
+
+CREATE POLICY "financial_categories_update_editors" ON "public"."financial_categories" FOR UPDATE USING ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND (NOT (("transaction_type" = 'income'::"text") AND ("lower"(TRIM(BOTH FROM "name")) = ANY (ARRAY["lower"('Locations'::"text"), "lower"('Versements des propriétaires'::"text")])))))) WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND (NOT (("transaction_type" = 'income'::"text") AND ("lower"(TRIM(BOTH FROM "name")) = ANY (ARRAY["lower"('Locations'::"text"), "lower"('Versements des propriétaires'::"text")]))))));
+
+
+
+ALTER TABLE "public"."financial_transactions" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "financial_transactions_insert_editors" ON "public"."financial_transactions" FOR INSERT WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("source" = 'manual'::"text") AND ("rental_id" IS NULL) AND ("transaction_date" IS NOT NULL) AND ("recorded_by_member_id" = "public"."current_member_id"()) AND (("owner_id" IS NULL) OR (EXISTS ( SELECT 1
+   FROM "public"."members" "eligible_owner"
+  WHERE (("eligible_owner"."id" = "financial_transactions"."owner_id") AND ("eligible_owner"."role" = 'owner'::"text") AND ("eligible_owner"."is_allowed" = true))))) AND (("contribution_schedule_id" IS NULL) OR (EXISTS ( SELECT 1
+   FROM "public"."owner_contribution_schedules" "schedule"
+  WHERE (("schedule"."id" = "financial_transactions"."contribution_schedule_id") AND ("schedule"."owner_id" = "financial_transactions"."owner_id"))))) AND (EXISTS ( SELECT 1
+   FROM "public"."financial_categories" "category"
+  WHERE (("category"."id" = "financial_transactions"."category_id") AND ("category"."transaction_type" = "financial_transactions"."transaction_type") AND ("category"."is_active" = true) AND ("lower"(TRIM(BOTH FROM "category"."name")) <> "lower"('Locations'::"text")))))));
+
+
+
+CREATE POLICY "financial_transactions_select_owners_admins" ON "public"."financial_transactions" FOR SELECT USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = ANY (ARRAY['admin'::"text", 'owner'::"text"]))));
+
+
+
+CREATE POLICY "financial_transactions_update_editors" ON "public"."financial_transactions" FOR UPDATE USING ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("source" = 'manual'::"text") AND ("rental_id" IS NULL))) WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("source" = 'manual'::"text") AND ("rental_id" IS NULL) AND ("transaction_date" IS NOT NULL) AND (("owner_id" IS NULL) OR (EXISTS ( SELECT 1
+   FROM "public"."members" "eligible_owner"
+  WHERE (("eligible_owner"."id" = "financial_transactions"."owner_id") AND ("eligible_owner"."role" = 'owner'::"text") AND ("eligible_owner"."is_allowed" = true))))) AND (("contribution_schedule_id" IS NULL) OR (EXISTS ( SELECT 1
+   FROM "public"."owner_contribution_schedules" "schedule"
+  WHERE (("schedule"."id" = "financial_transactions"."contribution_schedule_id") AND ("schedule"."owner_id" = "financial_transactions"."owner_id"))))) AND (EXISTS ( SELECT 1
+   FROM "public"."financial_categories" "category"
+  WHERE (("category"."id" = "financial_transactions"."category_id") AND ("category"."transaction_type" = "financial_transactions"."transaction_type") AND ("category"."is_active" = true) AND ("lower"(TRIM(BOTH FROM "category"."name")) <> "lower"('Locations'::"text")))))));
+
+
+
+ALTER TABLE "public"."members" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "members_admin_delete" ON "public"."members" FOR DELETE USING ("public"."current_member_is_admin"());
+
+
+
+CREATE POLICY "members_admin_insert" ON "public"."members" FOR INSERT WITH CHECK ("public"."current_member_is_admin"());
+
+
+
+CREATE POLICY "members_admin_update" ON "public"."members" FOR UPDATE USING ("public"."current_member_is_admin"()) WITH CHECK ("public"."current_member_is_admin"());
+
+
+
+CREATE POLICY "members_insert_own_bootstrap_row" ON "public"."members" FOR INSERT WITH CHECK ((("auth"."role"() = 'authenticated'::"text") AND "public"."is_current_user_member_row"("auth_user_id", "email") AND ("is_allowed" = false) AND ("role" = 'sub_member'::"text") AND ("is_editor" = false) AND ("owner_id" IS NULL)));
+
+
+
+CREATE POLICY "members_owner_editor_delete_non_admin" ON "public"."members" FOR DELETE USING (("public"."current_member_is_owner_editor"() AND ("role" <> 'admin'::"text")));
+
+
+
+CREATE POLICY "members_owner_editor_insert_non_admin" ON "public"."members" FOR INSERT WITH CHECK (("public"."current_member_is_owner_editor"() AND ("role" <> 'admin'::"text") AND ("is_allowed" = false)));
+
+
+
+CREATE POLICY "members_owner_editor_update_non_admin" ON "public"."members" FOR UPDATE USING (("public"."current_member_is_owner_editor"() AND ("role" <> 'admin'::"text"))) WITH CHECK (("public"."current_member_is_owner_editor"() AND "public"."owner_editor_member_update_is_safe"("id", "role", "is_allowed")));
+
+
+
+CREATE POLICY "members_owner_insert_own_sub_member" ON "public"."members" FOR INSERT WITH CHECK (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = 'owner'::"text") AND ("role" = 'sub_member'::"text") AND ("owner_id" = "public"."current_member_id"()) AND ("is_allowed" = false) AND ("is_editor" = false)));
+
+
+
+CREATE POLICY "members_select_allowed_users" ON "public"."members" FOR SELECT USING ("public"."current_member_is_allowed"());
+
+
+
+CREATE POLICY "members_select_own_bootstrap_row" ON "public"."members" FOR SELECT USING ("public"."is_current_user_member_row"("auth_user_id", "email"));
+
+
+
+CREATE POLICY "members_update_own_metadata" ON "public"."members" FOR UPDATE USING ("public"."is_current_user_member_row"("auth_user_id", "email")) WITH CHECK ("public"."member_self_metadata_update_is_safe"("id", "auth_user_id", "email", "is_allowed", "label", "first_name", "last_name", "role", "owner_id", "is_editor", "address"));
+
+
+
+ALTER TABLE "public"."owner_contribution_schedules" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "owner_contribution_schedules_delete_unrecorded_editors" ON "public"."owner_contribution_schedules" FOR DELETE USING ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND (NOT (EXISTS ( SELECT 1
+   FROM "public"."financial_transactions"
+  WHERE ("financial_transactions"."contribution_schedule_id" = "owner_contribution_schedules"."id"))))));
+
+
+
+CREATE POLICY "owner_contribution_schedules_insert_editors" ON "public"."owner_contribution_schedules" FOR INSERT WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("created_by_member_id" = "public"."current_member_id"()) AND (EXISTS ( SELECT 1
+   FROM "public"."members" "eligible_owner"
+  WHERE (("eligible_owner"."id" = "owner_contribution_schedules"."owner_id") AND ("eligible_owner"."role" = 'owner'::"text") AND ("eligible_owner"."is_allowed" = true))))));
+
+
+
+CREATE POLICY "owner_contribution_schedules_select_owners_admins" ON "public"."owner_contribution_schedules" FOR SELECT USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = ANY (ARRAY['admin'::"text", 'owner'::"text"]))));
+
+
+
+CREATE POLICY "owner_contribution_schedules_update_editors" ON "public"."owner_contribution_schedules" FOR UPDATE USING (("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"())) WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND (EXISTS ( SELECT 1
+   FROM "public"."members" "eligible_owner"
+  WHERE (("eligible_owner"."id" = "owner_contribution_schedules"."owner_id") AND ("eligible_owner"."role" = 'owner'::"text") AND ("eligible_owner"."is_allowed" = true))))));
+
+
+
+ALTER TABLE "public"."public_page" ENABLE ROW LEVEL SECURITY;
+
+
+ALTER TABLE "public"."public_page_images" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "public_page_images_delete_owners" ON "public"."public_page_images" FOR DELETE USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = ANY (ARRAY['admin'::"text", 'owner'::"text"]))));
+
+
+
+CREATE POLICY "public_page_images_insert_owners" ON "public"."public_page_images" FOR INSERT WITH CHECK (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = ANY (ARRAY['admin'::"text", 'owner'::"text"]))));
+
+
+
+CREATE POLICY "public_page_images_select_all" ON "public"."public_page_images" FOR SELECT USING (true);
+
+
+
+CREATE POLICY "public_page_images_update_owners" ON "public"."public_page_images" FOR UPDATE USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = ANY (ARRAY['admin'::"text", 'owner'::"text"])))) WITH CHECK (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = ANY (ARRAY['admin'::"text", 'owner'::"text"]))));
+
+
+
+CREATE POLICY "public_page_select_all" ON "public"."public_page" FOR SELECT USING (true);
+
+
+
+CREATE POLICY "public_page_update_owners" ON "public"."public_page" FOR UPDATE USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = ANY (ARRAY['admin'::"text", 'owner'::"text"])))) WITH CHECK (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = ANY (ARRAY['admin'::"text", 'owner'::"text"]))));
+
+
+
+ALTER TABLE "public"."push_subscriptions" ENABLE ROW LEVEL SECURITY;
+
+
+ALTER TABLE "public"."rentals" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "rentals_admin_delete" ON "public"."rentals" FOR DELETE USING ("public"."current_member_is_admin"());
+
+
+
+CREATE POLICY "rentals_admin_insert" ON "public"."rentals" FOR INSERT WITH CHECK ("public"."current_member_is_admin"());
+
+
+
+CREATE POLICY "rentals_admin_update" ON "public"."rentals" FOR UPDATE USING ("public"."current_member_is_admin"()) WITH CHECK ("public"."current_member_is_admin"());
+
+
+
+CREATE POLICY "rentals_owner_delete_own_scope" ON "public"."rentals" FOR DELETE USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = 'owner'::"text") AND ("public"."current_member_is_editor"() OR ("owner_id" = "public"."current_member_id"()))));
+
+
+
+CREATE POLICY "rentals_owner_editor_insert_own_scope" ON "public"."rentals" FOR INSERT WITH CHECK ("public"."current_member_is_owner_editor"());
+
+
+
+CREATE POLICY "rentals_owner_editor_update_own_scope" ON "public"."rentals" FOR UPDATE USING ("public"."current_member_is_owner_editor"()) WITH CHECK ("public"."current_member_is_owner_editor"());
+
+
+
+CREATE POLICY "rentals_owner_insert_own_scope" ON "public"."rentals" FOR INSERT WITH CHECK (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = 'owner'::"text") AND (NOT "public"."current_member_is_editor"()) AND ("owner_id" = "public"."current_member_id"()) AND (("sub_member_id" IS NULL) OR (EXISTS ( SELECT 1
+   FROM "public"."members" "m"
+  WHERE (("m"."id" = "rentals"."sub_member_id") AND ("m"."role" = 'sub_member'::"text") AND ("m"."owner_id" = "public"."current_member_id"()))))) AND "public"."restricted_rental_insert_is_safe"("start_date", "end_date", "guest_count", "price", "status", "electricity_cost", "total_price", "actual_start_date", "actual_end_date", "is_paid")));
+
+
+
+CREATE POLICY "rentals_owner_update_own_scope" ON "public"."rentals" FOR UPDATE USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = 'owner'::"text") AND (NOT "public"."current_member_is_editor"()) AND ("owner_id" = "public"."current_member_id"()))) WITH CHECK (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = 'owner'::"text") AND (NOT "public"."current_member_is_editor"()) AND ("owner_id" = "public"."current_member_id"()) AND "public"."restricted_rental_update_is_safe"("id", "start_date", "end_date", "guest_count", "owner_id", "sub_member_id", "price", "status", "electricity_cost", "total_price", "actual_start_date", "actual_end_date", "is_paid")));
+
+
+
+CREATE POLICY "rentals_select_allowed_users" ON "public"."rentals" FOR SELECT USING ("public"."current_member_is_allowed"());
+
+
+
+CREATE POLICY "rentals_sub_member_delete_own_scope" ON "public"."rentals" FOR DELETE USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = 'sub_member'::"text") AND ("sub_member_id" = "public"."current_member_id"())));
+
+
+
+CREATE POLICY "rentals_sub_member_insert_own_scope" ON "public"."rentals" FOR INSERT WITH CHECK (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = 'sub_member'::"text") AND ("sub_member_id" = "public"."current_member_id"()) AND ("owner_id" = "public"."current_member_owner_id"()) AND "public"."restricted_rental_insert_is_safe"("start_date", "end_date", "guest_count", "price", "status", "electricity_cost", "total_price", "actual_start_date", "actual_end_date", "is_paid")));
+
+
+
+CREATE POLICY "rentals_sub_member_update_own_scope" ON "public"."rentals" FOR UPDATE USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = 'sub_member'::"text") AND ("sub_member_id" = "public"."current_member_id"()))) WITH CHECK (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = 'sub_member'::"text") AND ("sub_member_id" = "public"."current_member_id"()) AND ("owner_id" = "public"."current_member_owner_id"()) AND "public"."restricted_rental_update_is_safe"("id", "start_date", "end_date", "guest_count", "owner_id", "sub_member_id", "price", "status", "electricity_cost", "total_price", "actual_start_date", "actual_end_date", "is_paid")));
+
+
+
+ALTER TABLE "public"."user_notifications" ENABLE ROW LEVEL SECURITY;
+
+
+
+
+ALTER PUBLICATION "supabase_realtime" OWNER TO "postgres";
+
+
+
+
+
+
+
+
+
+GRANT USAGE ON SCHEMA "public" TO "postgres";
+GRANT USAGE ON SCHEMA "public" TO "anon";
+GRANT USAGE ON SCHEMA "public" TO "authenticated";
+GRANT USAGE ON SCHEMA "public" TO "service_role";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+GRANT ALL ON FUNCTION "public"."auto_rental_price"("calc_start_date" timestamp with time zone, "calc_end_date" timestamp with time zone, "calc_guest_count" integer) TO "anon";
+GRANT ALL ON FUNCTION "public"."auto_rental_price"("calc_start_date" timestamp with time zone, "calc_end_date" timestamp with time zone, "calc_guest_count" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."auto_rental_price"("calc_start_date" timestamp with time zone, "calc_end_date" timestamp with time zone, "calc_guest_count" integer) TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."current_auth_email"() TO "anon";
+GRANT ALL ON FUNCTION "public"."current_auth_email"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."current_auth_email"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."current_member_id"() TO "anon";
+GRANT ALL ON FUNCTION "public"."current_member_id"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."current_member_id"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."current_member_is_admin"() TO "anon";
+GRANT ALL ON FUNCTION "public"."current_member_is_admin"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."current_member_is_admin"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."current_member_is_allowed"() TO "anon";
+GRANT ALL ON FUNCTION "public"."current_member_is_allowed"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."current_member_is_allowed"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."current_member_is_editor"() TO "anon";
+GRANT ALL ON FUNCTION "public"."current_member_is_editor"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."current_member_is_editor"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."current_member_is_owner_editor"() TO "anon";
+GRANT ALL ON FUNCTION "public"."current_member_is_owner_editor"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."current_member_is_owner_editor"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."current_member_owner_id"() TO "anon";
+GRANT ALL ON FUNCTION "public"."current_member_owner_id"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."current_member_owner_id"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."current_member_role"() TO "anon";
+GRANT ALL ON FUNCTION "public"."current_member_role"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."current_member_role"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."feedback_message_parent_is_top_level"() TO "anon";
+GRANT ALL ON FUNCTION "public"."feedback_message_parent_is_top_level"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."feedback_message_parent_is_top_level"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."financial_payment_date_from_notes"("note_text" "text") TO "anon";
+GRANT ALL ON FUNCTION "public"."financial_payment_date_from_notes"("note_text" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."financial_payment_date_from_notes"("note_text" "text") TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."get_current_member_id"() TO "anon";
+GRANT ALL ON FUNCTION "public"."get_current_member_id"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_current_member_id"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."get_current_member_is_editor"() TO "anon";
+GRANT ALL ON FUNCTION "public"."get_current_member_is_editor"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_current_member_is_editor"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."get_current_member_owner_id"() TO "anon";
+GRANT ALL ON FUNCTION "public"."get_current_member_owner_id"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_current_member_owner_id"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."get_current_member_role"() TO "anon";
+GRANT ALL ON FUNCTION "public"."get_current_member_role"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_current_member_role"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."guard_financial_category_identity"() TO "anon";
+GRANT ALL ON FUNCTION "public"."guard_financial_category_identity"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."guard_financial_category_identity"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."guard_owner_contribution_schedule_deactivation"() TO "anon";
+GRANT ALL ON FUNCTION "public"."guard_owner_contribution_schedule_deactivation"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."guard_owner_contribution_schedule_deactivation"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."is_current_user_member_row"("target_auth_user_id" "uuid", "target_email" "text") TO "anon";
+GRANT ALL ON FUNCTION "public"."is_current_user_member_row"("target_auth_user_id" "uuid", "target_email" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."is_current_user_member_row"("target_auth_user_id" "uuid", "target_email" "text") TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."member_self_metadata_update_is_safe"("target_id" "uuid", "new_auth_user_id" "uuid", "new_email" "text", "new_is_allowed" boolean, "new_label" "text", "new_first_name" "text", "new_last_name" "text", "new_role" "text", "new_owner_id" "uuid", "new_is_editor" boolean, "new_address" "text") TO "anon";
+GRANT ALL ON FUNCTION "public"."member_self_metadata_update_is_safe"("target_id" "uuid", "new_auth_user_id" "uuid", "new_email" "text", "new_is_allowed" boolean, "new_label" "text", "new_first_name" "text", "new_last_name" "text", "new_role" "text", "new_owner_id" "uuid", "new_is_editor" boolean, "new_address" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."member_self_metadata_update_is_safe"("target_id" "uuid", "new_auth_user_id" "uuid", "new_email" "text", "new_is_allowed" boolean, "new_label" "text", "new_first_name" "text", "new_last_name" "text", "new_role" "text", "new_owner_id" "uuid", "new_is_editor" boolean, "new_address" "text") TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean) TO "anon";
+GRANT ALL ON FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean) TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."prevent_overlapping_owner_contribution_schedules"() TO "anon";
+GRANT ALL ON FUNCTION "public"."prevent_overlapping_owner_contribution_schedules"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."prevent_overlapping_owner_contribution_schedules"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."restricted_rental_insert_is_safe"("new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) TO "anon";
+GRANT ALL ON FUNCTION "public"."restricted_rental_insert_is_safe"("new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."restricted_rental_insert_is_safe"("new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."restricted_rental_update_is_safe"("target_id" "uuid", "new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_owner_id" "uuid", "new_sub_member_id" "uuid", "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) TO "anon";
+GRANT ALL ON FUNCTION "public"."restricted_rental_update_is_safe"("target_id" "uuid", "new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_owner_id" "uuid", "new_sub_member_id" "uuid", "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."restricted_rental_update_is_safe"("target_id" "uuid", "new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_owner_id" "uuid", "new_sub_member_id" "uuid", "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."rls_auto_enable"() TO "anon";
+GRANT ALL ON FUNCTION "public"."rls_auto_enable"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."rls_auto_enable"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."set_updated_at"() TO "anon";
+GRANT ALL ON FUNCTION "public"."set_updated_at"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."set_updated_at"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."sync_rental_financial_transaction"() TO "anon";
+GRANT ALL ON FUNCTION "public"."sync_rental_financial_transaction"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."sync_rental_financial_transaction"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."validate_financial_transaction_owner"() TO "anon";
+GRANT ALL ON FUNCTION "public"."validate_financial_transaction_owner"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."validate_financial_transaction_owner"() TO "service_role";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+GRANT ALL ON TABLE "public"."feedback_messages" TO "anon";
+GRANT ALL ON TABLE "public"."feedback_messages" TO "authenticated";
+GRANT ALL ON TABLE "public"."feedback_messages" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."feedback_votes" TO "anon";
+GRANT ALL ON TABLE "public"."feedback_votes" TO "authenticated";
+GRANT ALL ON TABLE "public"."feedback_votes" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."financial_categories" TO "anon";
+GRANT ALL ON TABLE "public"."financial_categories" TO "authenticated";
+GRANT ALL ON TABLE "public"."financial_categories" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."financial_transactions" TO "anon";
+GRANT ALL ON TABLE "public"."financial_transactions" TO "authenticated";
+GRANT ALL ON TABLE "public"."financial_transactions" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."members" TO "anon";
+GRANT ALL ON TABLE "public"."members" TO "authenticated";
+GRANT ALL ON TABLE "public"."members" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."owner_contribution_schedules" TO "anon";
+GRANT ALL ON TABLE "public"."owner_contribution_schedules" TO "authenticated";
+GRANT ALL ON TABLE "public"."owner_contribution_schedules" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."public_page" TO "anon";
+GRANT ALL ON TABLE "public"."public_page" TO "authenticated";
+GRANT ALL ON TABLE "public"."public_page" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."public_page_images" TO "anon";
+GRANT ALL ON TABLE "public"."public_page_images" TO "authenticated";
+GRANT ALL ON TABLE "public"."public_page_images" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."push_subscriptions" TO "anon";
+GRANT ALL ON TABLE "public"."push_subscriptions" TO "authenticated";
+GRANT ALL ON TABLE "public"."push_subscriptions" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."rentals" TO "anon";
+GRANT ALL ON TABLE "public"."rentals" TO "authenticated";
+GRANT ALL ON TABLE "public"."rentals" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."user_notifications" TO "anon";
+GRANT ALL ON TABLE "public"."user_notifications" TO "authenticated";
+GRANT ALL ON TABLE "public"."user_notifications" TO "service_role";
+
+
+
+
+
+
+
+
+
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "postgres";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "anon";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "authenticated";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "service_role";
+
+
+
+
+
+
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "postgres";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "anon";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "authenticated";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "service_role";
+
+
+
+
+
+
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "postgres";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "anon";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "authenticated";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- ============================================================
+-- Storage : bucket et policies de la page publique
+-- (le dump exclut le schéma storage : section reconstituée depuis pg_policies)
+-- ============================================================
+
 insert into storage.buckets (id, name, public)
 values ('public-page-images', 'public-page-images', true)
 on conflict (id) do nothing;
 
--- ------------------------------------------------------------
--- RLS: public_page + public_page_images
--- ------------------------------------------------------------
-alter table public.public_page enable row level security;
-alter table public.public_page_images enable row level security;
-
-create policy "public_page_select_all"
-  on public.public_page for select
-  using (true);
-
-create policy "public_page_update_owners"
-  on public.public_page for update
-  using (
-    public.current_member_is_allowed()
-    and exists (
-      select 1 from public.members m
-      where m.id = public.current_member_id()
-      and m.role in ('admin', 'owner')
-    )
-  )
-  with check (
-    public.current_member_is_allowed()
-    and exists (
-      select 1 from public.members m
-      where m.id = public.current_member_id()
-      and m.role in ('admin', 'owner')
-    )
-  );
-
-create policy "public_page_images_select_all"
-  on public.public_page_images for select
-  using (true);
-
-create policy "public_page_images_insert_owners"
-  on public.public_page_images for insert
-  with check (
-    public.current_member_is_allowed()
-    and exists (
-      select 1 from public.members m
-      where m.id = public.current_member_id()
-      and m.role in ('admin', 'owner')
-    )
-  );
-
-create policy "public_page_images_delete_owners"
-  on public.public_page_images for delete
-  using (
-    public.current_member_is_allowed()
-    and exists (
-      select 1 from public.members m
-      where m.id = public.current_member_id()
-      and m.role in ('admin', 'owner')
-    )
-  );
-
-create policy "public_page_images_update_owners"
-  on public.public_page_images for update
-  using (
-    public.current_member_is_allowed()
-    and exists (
-      select 1 from public.members m
-      where m.id = public.current_member_id()
-      and m.role in ('admin', 'owner')
-    )
-  )
-  with check (
-    public.current_member_is_allowed()
-    and exists (
-      select 1 from public.members m
-      where m.id = public.current_member_id()
-      and m.role in ('admin', 'owner')
-    )
-  );
-
--- ------------------------------------------------------------
--- Storage policies: public-page-images
--- ------------------------------------------------------------
-create policy "Public page images accessible to all"
-  on storage.objects for select
-  using (bucket_id = 'public-page-images');
+create policy "Owners can delete public page images"
+on storage.objects
+as permissive
+for delete
+to public
+using (((bucket_id = 'public-page-images'::text) AND public.current_member_is_allowed() AND (public.current_member_role() = ANY (ARRAY['admin'::text, 'owner'::text]))));
 
 create policy "Owners can upload public page images"
-  on storage.objects for insert
-  with check (
-    bucket_id = 'public-page-images'
-    and public.current_member_is_allowed()
-    and exists (
-      select 1 from public.members m
-      where m.id = public.current_member_id()
-      and m.role in ('admin', 'owner')
-    )
-  );
+on storage.objects
+as permissive
+for insert
+to public
+with check (((bucket_id = 'public-page-images'::text) AND public.current_member_is_allowed() AND (public.current_member_role() = ANY (ARRAY['admin'::text, 'owner'::text]))));
 
-create policy "Owners can delete public page images"
-  on storage.objects for delete
-  using (
-    bucket_id = 'public-page-images'
-    and public.current_member_is_allowed()
-    and exists (
-      select 1 from public.members m
-      where m.id = public.current_member_id()
-      and m.role in ('admin', 'owner')
-    )
-  );
+create policy "Public page images accessible to all"
+on storage.objects
+as permissive
+for select
+to public
+using ((bucket_id = 'public-page-images'::text));
 
-commit;
-
--- Migration disponible: supabase/migrations/20260225_add_last_login.sql
--- SQL utile pour une base existante:
--- ALTER TABLE public.members ADD COLUMN IF NOT EXISTS last_login timestamptz;
--- ALTER TABLE public.members ADD COLUMN IF NOT EXISTS auth_user_id uuid references auth.users(id) on delete set null;
--- CREATE UNIQUE INDEX IF NOT EXISTS members_auth_user_id_unique_idx ON public.members(auth_user_id) WHERE auth_user_id is not null;

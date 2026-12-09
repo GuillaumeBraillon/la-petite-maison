@@ -5,6 +5,31 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.60] - 2026-12-09
+
+### Technique
+
+- **Synchronisation local ↔ Supabase** : relevé de l'état de la production. Les 6 migrations locales sont toutes appliquées (`supabase migration list --remote`). Le code des 5 Edge Functions déployées est identique au code local (`supabase functions download --use-api`).
+- **Edge Functions versionnées** : `.gitignore` inclut maintenant `supabase/functions/*/*.ts`. `send-email`, `calendar-ics` et `inactive-login-reminder`, qui n'existaient que sur le poste local, entrent dans le dépôt (ROADMAP SEC-08).
+- **`supabase/schema.sql` régénéré** depuis la production (`supabase db dump --remote`, schéma seul), complété par le bucket et les policies Storage (ROADMAP DB-01). Le fichier intègre désormais :
+  - les policies du forum (anciennement dans `feedback.sql`, non versionné) ;
+  - la policy de suppression des échéanciers et la garde de réactivation des migrations du 30/10.
+
+  Il ne contient plus de `drop table … cascade`. L'en-tête documente la régénération sans Docker.
+
+- **Config Supabase CLI** (commit `b21666f`) : `supabase/config.toml` et `supabase/.gitignore` sont versionnés. La devDependency `supabase` est retirée au profit de la CLI globale. Ajout de `scripts/supabase-project.cjs` et des scripts `npm run supabase:check`, `supabase:link` et `supabase:migrations`.
+
+### Documentation
+
+- **Audit et feuille de route** : nouveau `ROADMAP.md`, avec les sujets priorisés, le suivi de l'audit d'août 2026 et un journal des évolutions.
+- **README réécrit** :
+  - fonctionnalités à jour (Finances, Suggestions, page publique) ;
+  - stack et schémas d'architecture Mermaid ;
+  - tables de la base et Edge Functions ;
+  - variables d'environnement et secrets ;
+  - workflow des migrations et processus de release.
+- **`CLAUDE.md`** : guide pour les assistants IA (commandes, architecture, conventions, règles Supabase).
+
 ## [0.3.59] - 2026-11-02
 
 ### Ajouté

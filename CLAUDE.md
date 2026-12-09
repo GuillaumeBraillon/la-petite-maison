@@ -1,0 +1,70 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+"La Petite Maison": a French-language React 18 + TypeScript (strict) + Tailwind PWA for managing rentals of a family holiday house. Supabase provides Postgres, Auth (Google OAuth + email/password), Storage and Edge Functions. The app is hosted on Vercel, which serves it as a single-page app (SPA rewrite in `vercel.json`). All UI text, code comments, commit messages, `CHANGELOG.md` and `WHATS_NEW.md` are written in French. Keep it that way.
+
+`.github/copilot-instructions.md` is the most detailed spec of conventions, the role/permission matrix, push-notification architecture and release workflow. Read it before non-trivial changes. The architecture tree in `README.md` is outdated.
+
+## Commands
+
+```bash
+npm run dev            # Vite dev server on http://localhost:5173 (needs .env, see .env.example)
+npm run build          # tsc && vite build
+npm run tsc            # type-check only
+npm run lint           # eslint, --max-warnings 0
+npm run format:check   # prettier check (printWidth 160, double quotes)
+npm run fix            # format + lint:fix + tsc (what the pre-commit hook runs)
+npm run supabase:check # verify the local folder is linked to the prod Supabase project
+npm run supabase:migrations  # check link, then list remote migrations
+```
+
+There is no test runner. CI (`.github/workflows/ci.yml`) runs `format:check`, `tsc` and `lint` on Node 20. All three must pass.
+
+## Commits and releases
+
+- Local git hooks matter. `.git/hooks/pre-commit` runs `npm run fix` and then **`git add -A`**, so every file in the working tree gets staged into the commit. Keep unrelated files out of the tree before committing.
+- The version comes from the top `## [X.Y.Z]` entry of `CHANGELOG.md`. The pre-commit hook copies it into `package.json`, so never edit the version in `package.json` by hand.
+- Each new `CHANGELOG.md` entry (technical) needs a matching `WHATS_NEW.md` entry (plain, user-facing French) with the same version number, or the pre-commit hook aborts the commit. The in-app "Nouveautés" modal (`useWhatsNew` + `whatsNewParser`) reads `WHATS_NEW.md?raw` and compares it with the `package.json` version.
+- A post-commit hook creates a local tag `vX.Y.Z`. On push to `main`, `release.yml` creates the GitHub release from the CHANGELOG section, and `ci.yml` calls the `notify-deploy` Edge Function if the version changed.
+
+## Architecture
+
+**Data flow.** `App.tsx` (`AppShell`) loads the current member, all `members` and all `rentals` once through `services/api.ts`. It holds them in state and passes them down as props through `components/app/AppViewRouter.tsx` to the `pages/*`. After a mutation, a page calls `onRefresh` to reload. There is no router library: the view is a state value (`AppView`). Deep links like `?view=rentals&status=pending` (used in emails) are parsed in `App.tsx`. The finance domain is the exception: `FinancialsPage` is lazy-loaded and fetches its own data through `hooks/useFinancials.ts`.
+
+**Service layer (`src/services/`).**
+
+- `api.ts` holds reads only, and `apiCrud.ts` holds creates, updates and deletes.
+- DB rows (`dbTypes.ts`, snake_case) are converted to app types (`types.ts`, camelCase) **only** in `apiMappers.ts`. Never convert fields inline.
+- `apiCrud.ts` triggers notifications as fire-and-forget calls (`void notifyX(...)` from `rentalNotifications.ts`), which never block the CRUD path. Pass the previous status as the third argument of `updateRental(id, updates, previousStatus)` to avoid sending a notification when the status did not change.
+- Notification calls go through `pushService.ts`, which invokes the `send-push` Edge Function, and `emailService.ts`, which invokes `send-email`. Both use `supabase.functions.invoke`.
+- User-facing text for toasts, push messages and emails is centralized in `messageCatalog.ts` and `emailTemplates.ts`. Rental status labels and colors live in `rentalStatus.ts`.
+- Money math works in integer cents (`toCents` / `fromCents` in `financialCalculations.ts`).
+- Use `logger.ts` instead of `console.*`. Its `debug` output is enabled in production with `VITE_ENABLE_DEBUG_LOGS=true`.
+
+**Auth and permissions.** Sign-in is two-step. On first sign-in a `members` row is created with `is_allowed=false`, and an admin must authorize the member (`useAuthorization`). The roles are `admin`, `owner` (with an `isEditor` flag, shown as "Validateur") and `sub_member`. All UI permission logic goes through `services/permissions.ts`: `getPermissions`, `getRentalActionPermissions`, `isRentalInMemberScope` and `canCreateInlineSubMember`. Nav items are gated by `requiredRoles` in `App.tsx`. Supabase RLS policies enforce the same rules server-side, so a permission change usually needs both a UI change and an SQL change. In dev mode, an admin can impersonate another member (`DebugImpersonationBanner`, localStorage key `debug_impersonation_member_id`) to test other roles.
+
+**Errors and feedback.** Use `ToastContext` (`showToast`) for non-blocking success or failure of an action. Use `ErrorContext` (`setError`, usually with `buildAppError` from `appError.ts`) for errors that must stay visible. Never show a toast from `api.ts` or `apiCrud.ts`. Use `ConfirmDialog` for destructive actions, never `window.confirm`.
+
+**Supabase.**
+
+- There is a single Supabase project, `prod`, and local dev points at it. Production is the source of truth.
+- `supabase/schema.sql` is a **snapshot of production** (`supabase db dump --remote`, schema only) plus a hand-built Storage section at the end. Read it to know the real tables, functions, triggers and RLS policies. Never run it against production. Regenerate it after each migration; its header explains how to do that without Docker.
+- Schema changes go in a **new** `supabase/migrations/<timestamp>_<name>.sql`, applied with `supabase db push`. All 6 existing migrations are applied remotely. Migrations alone cannot rebuild the database yet, because there is no baseline migration (ROADMAP DB-01).
+- Commands that change production (`db push`, `migration repair`, `functions deploy`, `secrets set`) need explicit user approval. Read-only checks are fine: `npm run supabase:check`, `supabase migration list --remote`, `supabase functions list`, `supabase functions download --use-api`.
+- Docker is not installed. To run `supabase db dump`, use `--dry-run` and execute the generated script with `PATH=/opt/homebrew/opt/libpq/bin:$PATH`, because the default `pg_dump` is 15 and the server is Postgres 17.
+- All Edge Functions are versioned in `supabase/functions/<name>/index.ts` and run on Deno. Deploy one with `supabase functions deploy <name>`. They are all deployed with `verify_jwt: false`, so each function must authenticate its caller itself.
+- The `inactive-login-reminder.yml` workflow calls the `inactive-login-reminder` function on a daily cron.
+- `ROADMAP.md` tracks the audit findings and the prioritized backlog. Cite its IDs (e.g. `SEC-01`) in commits and changelog entries, and tick items there when fixed.
+
+**PWA.** `public/sw.js` (registered in `main.tsx`) handles `push` and `notificationclick`. It also posts a `user-notifications-updated` message to open tabs so they refresh their notification state.
+
+## Code conventions
+
+- Never define a React component inside another component's body ("Atomic Design" rule). Extract it to its own file, using `components/ui/` for reusable atoms and molecules.
+- Use arrow-function `const` components with explicitly typed props.
+- Do not use `any`; use `unknown` instead. Unused args must be prefixed with `_` (ESLint rule).
+- `types.ts` is the single source of truth for app types.
+- Use Tailwind classes. Avoid inline styles.

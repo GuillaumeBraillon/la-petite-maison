@@ -1,285 +1,445 @@
 # 🏡 La Petite Maison
 
-Application web de gestion des locations de la maison familiale "La Petite Maison".
+Application web de gestion de la maison familiale « La Petite Maison » : réservations, membres, finances et vie de la famille autour de la maison.
 
-WebApp responsive (desktop) et installable sur mobile (PWA).
+Elle est responsive sur ordinateur et installable sur mobile (PWA), avec une page de présentation publique sur `/presentation`.
 
-## 📋 Table des matières
+> 📌 Audit, priorités et suivi des évolutions : voir [`ROADMAP.md`](ROADMAP.md).
+> 📜 Historique des versions : [`CHANGELOG.md`](CHANGELOG.md) (technique) et [`WHATS_NEW.md`](WHATS_NEW.md) (utilisateurs).
 
+## 📋 Sommaire
+
+- [Fonctionnalités](#-fonctionnalités)
 - [Stack technique](#-stack-technique)
-- [Prérequis](#-prérequis)
+- [Architecture](#-architecture)
+  - [Vue d'ensemble](#vue-densemble)
+  - [Arborescence du front](#arborescence-du-front)
+  - [Flux de données](#flux-de-données)
+  - [Couche services](#couche-services)
+  - [Rôles, autorisations et permissions](#rôles-autorisations-et-permissions)
+  - [Notifications](#notifications)
+  - [Finances](#finances)
+- [Base de données](#-base-de-données)
+- [Edge Functions](#-edge-functions)
 - [Installation](#-installation)
 - [Configuration](#️-configuration)
-- [Scripts disponibles](#-scripts-disponibles)
-- [Architecture](#-architecture)
-- [Fonctionnalités principales](#-fonctionnalités-principales)
-- [Notifications Push](#-notifications-push)
-- [Authentification & Autorisation](#-authentification--autorisation)
-- [Base de données & RLS](#-base-de-données--rls)
-- [Déploiement](#-déploiement)
+- [Scripts npm](#-scripts-npm)
+- [Conventions de code](#-conventions-de-code)
+- [Release, CI/CD et déploiement](#-release-cicd-et-déploiement)
+- [Débogage](#-débogage)
 - [Licence](#-licence)
-
-## 🛠 Stack technique
-
-| Couche      | Technologie                            |
-| ----------- | -------------------------------------- |
-| Frontend    | React 18 + TypeScript (strict)         |
-| Styling     | Tailwind CSS                           |
-| Icônes      | lucide-react                           |
-| Backend     | Supabase (PostgreSQL + Auth + Storage) |
-| Auth        | Google OAuth via Supabase              |
-| Hébergement | Vercel                                 |
-| CI/CD       | GitHub Actions                         |
-| Linter      | ESLint                                 |
-
-## 📦 Prérequis
-
-- **Node.js** : v20 ou supérieur
-- **npm** : v9 ou supérieur
-- **Compte Supabase** : pour la base de données et l'authentification
-- **Compte Google Cloud** : pour OAuth (configuré via Supabase)
-
-## 🚀 Installation
-
-```bash
-# Cloner le repository
-git clone https://github.com/GuillaumeBraillon/la-petite-maison.git
-cd la-petite-maison
-
-# Installer les dépendances
-npm install
-
-# Lancer le serveur de développement
-npm run dev
-```
-
-L'application sera accessible sur `http://localhost:5173`
-
-## ⚙️ Configuration
-
-### Variables d'environnement
-
-Créer un fichier `.env` à la racine du projet :
-
-```env
-VITE_SUPABASE_URL=https://<project-id>.supabase.co
-VITE_SUPABASE_ANON_KEY=<anon-key-publique>
-VITE_VAPID_PUBLIC_KEY=<clé-publique-vapid>
-```
-
-### Base de données Supabase
-
-1. Créer un nouveau projet sur [Supabase](https://supabase.com)
-2. Exécuter le script SQL dans `supabase/schema.sql`
-3. Configurer Google OAuth dans les paramètres d'authentification
-4. Récupérer l'URL et la clé anonyme du projet
-5. (Notifications push) Configurer les secrets de la fonction Edge :
-
-```env
-VAPID_PUBLIC_KEY=<clé-publique-vapid>
-VAPID_PRIVATE_KEY=<clé-privée-vapid>
-VAPID_SUBJECT=mailto:notifications@lapetitemaison.guillaumebraillon.fr
-```
-
-## 📜 Scripts disponibles
-
-```bash
-# Développement
-npm run dev              # Démarre le serveur de développement
-
-# Build
-npm run build            # Compile TypeScript et build pour production
-npm run preview          # Prévisualise le build de production
-
-# Qualité du code
-npm run lint             # Lance ESLint
-npm run lint:fix         # Corrige automatiquement les erreurs ESLint
-npm run format           # Formate le code avec Prettier
-npm run format:check     # Vérifie le formatage sans modifier
-npm run tsc              # Vérifie les types TypeScript
-npm run fix              # Exécute format + lint:fix + tsc
-```
-
-## 🏗 Architecture
-
-```
-src/
-├── types.ts                    # Types TypeScript globaux (source de vérité)
-├── App.tsx                     # Point d'entrée, routing, gestion des vues
-├── main.tsx
-│
-├── services/
-│   ├── supabaseClient.ts       # Client Supabase
-│   ├── api.ts                  # Opérations READ
-│   ├── apiCrud.ts              # Opérations CREATE/UPDATE/DELETE
-│   ├── apiMappers.ts           # Conversions snake_case ↔ camelCase
-│   ├── dbTypes.ts              # Types PostgreSQL (snake_case)
-│   ├── rentalStatus.ts         # Référentiel statuts locations
-│   ├── messageCatalog.ts       # Textes toasts + notifications
-│   ├── pushNotifications.ts    # Souscription push navigateur
-│   └── rentalNotifications.ts  # Déclencheurs push métier
-│
-├── contexts/
-│   ├── ErrorContext.tsx        # State management global des erreurs
-│   └── ToastContext.tsx        # State management global des toasts
-│
-├── hooks/
-│   ├── useAuthorization.ts     # Hook d'autorisation
-│   ├── usePermissions.ts       # Règles de permissions UI
-│   ├── usePWAInstall.ts        # Gestion installation PWA
-│   ├── usePushNotifications.ts # État d'abonnement push
-│   ├── useRentalModals.ts      # Hook partagé pour gestion des modals
-│   └── useUserNotifications.ts # Centre notifications utilisateur
-│
-├── components/
-│   ├── ui/                     # Composants réutilisables (Atomic Design)
-│   ├── members/                # Gestion des membres
-│   ├── rentals/                # Gestion des locations
-│   ├── calendar/               # Vue calendrier
-│   └── dashboard/              # KPIs et statistiques
-│
-└── pages/                      # Pages principales
-    ├── DashboardPage.tsx
-    ├── MembersPage.tsx
-    ├── RentalsPage.tsx
-    └── CalendarPage.tsx
-```
-
-### Conventions de code
-
-- **Database (Supabase)** → `snake_case` (ex: `first_name`, `created_at`)
-- **TypeScript (App)** → `camelCase` (ex: `firstName`, `createdAt`)
-- **Conversions** → Uniquement dans `services/apiMappers.ts`
-- **Atomic Design** → Pas de sous-composants dans le corps d'un composant parent
-- **TypeScript strict** → Typage explicite, pas de `any`
-- **Messages UI** → Textes centralisés dans `services/messageCatalog.ts`
-- **Statuts location** → Centralisés dans `services/rentalStatus.ts`
-
-## ✨ Fonctionnalités principales
-
-### 📅 Calendrier des locations
-
-- Vue calendrier mensuelle avec navigation
-- Sélection de période : par défaut **dimanche midi → dimanche midi suivant**
-- Création rapide de location en cliquant sur un jour
-- Affichage : nom du locataire, avatar, libellé, tarif
-- En mobile, si un membre est renseigné : affichage **Membre (Owner)**
-- Vue détail complète au clic
-
-### 👤 Gestion des membres
-
-- Libellé personnalisable (ex: "Copine de Nicole")
-- Prénom, nom, email, adresse (optionnelle)
-- Rôles : `admin`, `owner`, `sub_member`
-- Statut : `family`, `friends`, `other`
-- Avatars depuis Google OAuth
-- Lien vers un propriétaire parent (pour `sub_member`)
-
-### 📋 Gestion des locations
-
-- Sélection du propriétaire et membre (autocomplete)
-- Création inline rapide d'un membre depuis le formulaire
-- Un `owner` (éditeur ou non) peut créer un membre inline lors d'une demande
-- Un `sub_member` ne peut pas créer de membre inline
-- Dans le mini-formulaire inline, le rôle est forcé à `sub_member`
-- Nombre de personnes et Tarif libre
-- Statut modifiable : `pending`, `confirmed`, `rejected`, `completed`
-- Notes et relevés électriques (début/fin)
-- Calcul automatique de la consommation
-
-### 📊 Tableau de bord
-
-- KPI cards : nombre de locations, revenus, taux d'occupation
-- Bloc global des statuts compact (4 statuts sur une ligne)
-- Détail par propriétaire avec KPI additionnelle **Sous location**
-- Vue synthétique du calendrier
-- Prochain séjour à venir
-
-### 👤 Carte utilisateur
-
-- Affichage du rôle (`Admin`, `Propriétaire`, `Membre`) et badge `Validateur` si applicable
-- Centre de notifications (liste, lecture, marquer lu, suppression)
-- Comptes Google OAuth : pas d'actions changement email/mot de passe
-- Comptes email/password : changement email + envoi de réinitialisation mot de passe
-
-## 🔔 Notifications Push
-
-- Basées sur **Web Push + VAPID** (sans Firebase)
-- Souscription navigateur persistée dans `push_subscriptions`
-- Edge Function `send-push` pour l'envoi et la purge auto des endpoints invalides
-- Historique utilisateur dans `user_notifications` (centre de notifications in-app)
-- Le Service Worker relaie l'événement `user-notifications-updated` aux onglets ouverts
-
-## 🔐 Authentification & Autorisation
-
-### Système d'autorisation
-
-L'application utilise un système d'autorisation en deux étapes :
-
-1. **Connexion Google OAuth** : authentification via Supabase
-2. **Autorisation admin** : l'administrateur doit approuver l'accès
-
-### Flux d'autorisation
-
-1. Première connexion Google → Création automatique d'un membre "en attente" (`is_allowed=false`)
-2. L'admin voit le nouveau membre dans la liste
-3. L'admin complète le profil (label, prénom, nom) si nécessaire
-4. L'admin clique sur "Autoriser"
-5. L'utilisateur peut maintenant accéder à l'application
-
-### Rôles et permissions
-
-| Rôle         | Description                    | Permissions                                           |
-| ------------ | ------------------------------ | ----------------------------------------------------- |
-| `admin`      | Administrateur                 | Tous les droits + gestion des autorisations           |
-| `owner`      | Propriétaire de la maison      | Voir locations, faire des demandes (validation admin) |
-| `sub_member` | Enfant/petit-enfant d'un owner | Voir dates + libellé + propriétaire uniquement        |
-
-## 🛡 Base de données & RLS
-
-- `members` et `rentals` : données métier principales
-- `push_subscriptions` : endpoints push techniques par utilisateur
-- `user_notifications` : notifications persistées (lecture côté app)
-- Policies RLS utilisateur sur notifications : lecture, mise à jour et suppression de ses propres notifications
-
-## 🚀 Déploiement
-
-### Vercel (recommandé)
-
-1. Connecter le repository GitHub à Vercel
-2. Configurer les variables d'environnement
-3. Le déploiement est automatique à chaque push sur `main`
-
-### Variables d'environnement Vercel
-
-```
-VITE_SUPABASE_URL=https://<project-id>.supabase.co
-VITE_SUPABASE_ANON_KEY=<anon-key-publique>
-VITE_VAPID_PUBLIC_KEY=<clé-publique-vapid>
-```
-
-### Déploiement de la fonction Edge push
-
-```bash
-supabase functions deploy send-push
-```
-
-### CI/CD
-
-GitHub Actions exécute automatiquement :
-
-- ✅ Vérification du formatage (Prettier)
-- ✅ Compilation TypeScript
-- ✅ Vérification ESLint
-- ✅ Tests unitaires (si présents)
-
-## 📄 Licence
-
-Ce projet est privé et destiné à un usage familial uniquement.
 
 ---
 
-**Version actuelle** : 0.3.9  
-**Dernière mise à jour** : 26 février 2026
+## ✨ Fonctionnalités
 
-Pour le détail des évolutions, voir `CHANGELOG.md`.
+| Module              | Ce qu'il permet                                                                                                                                                                                                                                 |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tableau de bord** | KPI (locations, revenus, taux d'occupation), statuts par propriétaire, prochain séjour, demandes en attente, raccourcis vers les locations filtrées                                                                                             |
+| **Calendrier**      | Vue mensuelle, séjours par défaut **du dimanche midi au dimanche midi suivant**, création rapide en cliquant sur un jour, vacances scolaires (zone A) et jours fériés                                                                           |
+| **Locations**       | Statuts `pending` / `confirmed` / `rejected` / `completed`, tarif automatique (5 € par nuit et par personne) ou libre, frais d'électricité, dates réelles du séjour, paiement, notes, ajout à l'agenda (`.ics` / Google Agenda)                 |
+| **Membres**         | Rôles `admin` / `owner` / `sub_member`, statut famille / amis / autre, rattachement d'un sub_member à son propriétaire, autorisation d'accès par un admin, création rapide d'un membre depuis le formulaire de location                         |
+| **Finances**        | Revenus et dépenses par catégorie, revenus de location créés automatiquement au paiement, échéanciers de versements des propriétaires (mensuel, trimestriel, annuel), récapitulatif annuel, locations « à venir ». Réservé aux admins et owners |
+| **Suggestions**     | Forum interne : messages par catégorie, réponses, votes                                                                                                                                                                                         |
+| **Page publique**   | Présentation de la maison sur `/presentation` (texte Markdown et galerie photos), modifiable par les admins et owners                                                                                                                           |
+| **Notifications**   | Centre de notifications dans l'app, notifications push (Web Push), emails transactionnels, préférences par utilisateur                                                                                                                          |
+| **Nouveautés**      | Modale affichée une fois par version, alimentée par `WHATS_NEW.md`                                                                                                                                                                              |
+| **Relances**        | Email automatique aux membres inactifs (cron quotidien)                                                                                                                                                                                         |
+| **Compte**          | Connexion Google ou email/mot de passe. Pour les comptes email : changement d'email et réinitialisation du mot de passe                                                                                                                         |
+
+---
+
+## 🛠 Stack technique
+
+| Couche           | Technologie                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| Front            | **React 18** + **TypeScript 5** (strict), sans routeur (vue pilotée par l'état)                         |
+| Build            | **Vite 5**                                                                                              |
+| Styles           | **Tailwind CSS 3**, icônes **lucide-react**                                                             |
+| Backend          | **Supabase** : PostgreSQL + Row Level Security, Auth, Storage, Edge Functions (Deno)                    |
+| Authentification | Supabase Auth : Google OAuth et email/mot de passe                                                      |
+| Push             | Web Push + VAPID (`web-push` dans l'Edge Function), service worker `public/sw.js`                       |
+| Email            | **Brevo**, appelé par l'API depuis l'Edge Function `send-email`                                         |
+| Données externes | API ouverte `data.education.gouv.fr` (vacances scolaires), jours fériés calculés localement             |
+| Hébergement      | **Vercel** (SPA, Analytics, Speed Insights)                                                             |
+| CI/CD            | **GitHub Actions** (qualité, release, notification de déploiement, cron de relance)                     |
+| Qualité          | ESLint 9 (flat config), Prettier 3, `tsc --noEmit`. Pas encore de tests automatisés (voir `ROADMAP.md`) |
+
+---
+
+## 🏗 Architecture
+
+### Vue d'ensemble
+
+```mermaid
+flowchart LR
+  subgraph Client["Navigateur / PWA"]
+    UI["React SPA<br/>(Vercel)"]
+    SW["Service worker<br/>public/sw.js"]
+  end
+
+  subgraph Supabase
+    AUTH["Auth<br/>(Google, email)"]
+    DB[("PostgreSQL<br/>+ RLS + triggers")]
+    ST[("Storage<br/>public-page-images")]
+    subgraph EF["Edge Functions (Deno)"]
+      PUSH["send-push"]
+      MAIL["send-email"]
+      ICS["calendar-ics"]
+      DEP["notify-deploy"]
+      REM["inactive-login-reminder"]
+    end
+  end
+
+  GH["GitHub Actions"]
+  BREVO["Brevo<br/>(email)"]
+  WP["Services Web Push<br/>(navigateurs)"]
+  EDU["data.education.gouv.fr<br/>(vacances scolaires)"]
+
+  UI -->|supabase-js| AUTH
+  UI -->|PostgREST| DB
+  UI --> ST
+  UI -->|functions.invoke| PUSH
+  UI -->|functions.invoke| MAIL
+  UI -->|lien .ics| ICS
+  UI --> EDU
+  PUSH --> DB
+  PUSH --> WP --> SW
+  MAIL --> DB
+  MAIL --> BREVO
+  GH -->|push sur main| DEP --> PUSH
+  GH -->|cron quotidien| REM --> BREVO
+```
+
+Points clés :
+
+- **Pas de serveur applicatif.** Le front parle directement à la base via `supabase-js` (PostgREST). **La sécurité repose sur les policies RLS** de PostgreSQL. Les droits affichés dans l'UI (`permissions.ts`) n'en sont que le reflet.
+- **Les Edge Functions** prennent en charge tout ce qui a besoin d'un secret : clé service-role, clés VAPID, clé Brevo.
+- **La logique financière** (création des revenus au paiement d'une location) est faite par **triggers SQL**. Les agrégats affichés sont calculés côté front.
+
+### Arborescence du front
+
+```
+src/
+├── main.tsx                 # Montage React + enregistrement du service worker
+├── App.tsx                  # Session, chargement des données, navigation, deep links, route /presentation
+├── types.ts                 # Types applicatifs (camelCase) : source de vérité
+├── index.css
+│
+├── pages/                   # Une page par vue : Dashboard, Calendar, Rentals, Members,
+│                            # Suggestions, Financials (lazy), PublicPage
+├── components/
+│   ├── app/                 # Coquille : layout + navigation, routeur de vues, bandeau d'impersonation
+│   ├── Auth/                # Connexion, réinitialisation du mot de passe, accès refusé
+│   ├── ui/                  # Composants réutilisables : Button, Modal, Combobox, toasts, carte utilisateur…
+│   ├── calendar/  rentals/  members/  dashboard/
+│   ├── finances/            # Mouvements, catégories, échéanciers, récapitulatif annuel
+│   ├── suggestions/         # Forum : messages, réponses, votes
+│   └── publicPage/          # Page publique : éditeur, Markdown, galerie, visionneuse
+│
+├── hooks/                   # useAuthorization, useFinancials, useRentalModals, usePushNotifications,
+│                            # useUserNotifications, useCalendarEvents, useWhatsNew, usePWAInstall…
+├── contexts/                # ErrorContext (erreurs bloquantes), ToastContext (retours d'action)
+├── services/                # Accès aux données, règles métier, notifications (voir ci-dessous)
+└── utils/                   # Dates, calendrier, jours fériés, locations, notifications
+```
+
+### Flux de données
+
+```mermaid
+flowchart TD
+  A["App.tsx (AppShell)<br/>refresh() : membre courant + membres + locations"] --> R["AppViewRouter<br/>(vue = état local, pas de routeur)"]
+  R --> P1["DashboardPage"]
+  R --> P2["CalendarPage"]
+  R --> P3["RentalsPage"]
+  R --> P4["MembersPage"]
+  R --> P5["SuggestionsPage<br/>(charge ses propres données)"]
+  R --> P6["FinancialsPage (lazy)<br/>useFinancials()"]
+  P3 -->|"mutation via apiCrud<br/>puis onRefresh()"| A
+```
+
+- `App.tsx` charge **une fois** le membre courant, la liste des membres et celle des locations, puis les transmet aux pages par props.
+- Après chaque création, modification ou suppression, la page appelle `onRefresh()`, qui recharge tout.
+- Les Finances (chargées à la demande) et les Suggestions ont leurs propres chargements.
+- **Navigation** : la vue courante est un état (`AppView`). Des liens profonds sont gérés au démarrage (`?view=rentals&status=pending`, `?view=calendar`…), notamment depuis les emails.
+- **Page publique** : si `location.pathname === "/presentation"`, `App.tsx` affiche `PublicPage` sans authentification. Vercel redirige toutes les routes vers `index.html` (`vercel.json`).
+
+### Couche services
+
+| Fichier(s)                                           | Rôle                                                                                      |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `supabaseClient.ts`                                  | Client Supabase unique                                                                    |
+| `api.ts`                                             | **Lectures** uniquement                                                                   |
+| `apiCrud.ts`                                         | **Écritures** (create / update / delete). Déclenche les notifications sans les attendre   |
+| `apiMappers.ts` + `dbTypes.ts`                       | **Seul endroit** de conversion entre la base (`snake_case`) et l'app (`camelCase`)        |
+| `permissions.ts`                                     | Droits affichés dans l'UI selon le rôle (`getPermissions`, `getRentalActionPermissions`…) |
+| `rentalStatus.ts`, `memberStatus.ts`                 | Libellés, couleurs et variantes des statuts                                               |
+| `messageCatalog.ts`, `emailTemplates.ts`             | Textes des toasts, des push et des emails                                                 |
+| `rentalNotifications.ts`, `emailNotifications.ts`    | Choix des destinataires et construction des messages pour chaque événement de location    |
+| `rentalActorsService.ts`, `rentalMessageBuilder.ts`  | Résolution des acteurs d'une location (propriétaire, membre, validateurs)                 |
+| `pushService.ts`, `emailService.ts`                  | Appels aux Edge Functions `send-push` et `send-email`                                     |
+| `pushNotifications.ts`                               | Abonnement Web Push du navigateur (`PushManager`)                                         |
+| `financialCalculations.ts`, `financialCategories.ts` | Montants en centimes, échéances attendues, résumés de période, récapitulatif annuel       |
+| `calendarEvent.ts`                                   | Liens Google Agenda et `.ics`                                                             |
+| `schoolHolidaysService.ts`                           | Vacances scolaires (zone A)                                                               |
+| `appError.ts`, `logger.ts`                           | Construction des erreurs affichées, logs conditionnels                                    |
+| `changelogParser.ts`, `whatsNewParser.ts`            | Lecture de `WHATS_NEW.md` pour la modale « Nouveautés »                                   |
+
+### Rôles, autorisations et permissions
+
+**Accès en deux étapes**
+
+1. Première connexion : une ligne `members` est créée **en attente** (`is_allowed = false`), et les admins et validateurs sont notifiés.
+2. Un admin complète le profil puis **autorise** l'accès. Le membre reçoit un email de bienvenue.
+
+| Rôle                                  | Description                      | Droits principaux                                                                                               |
+| ------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `admin`                               | Administrateur                   | Tous les droits, dont l'autorisation des nouveaux comptes                                                       |
+| `owner` + `isEditor` (« Validateur ») | Propriétaire éditeur             | Valide ou refuse les demandes, gère les locations, les membres (hors autorisation) et les finances              |
+| `owner`                               | Propriétaire                     | Crée des demandes (`pending`), modifie ses propres locations (champs limités), consulte les finances            |
+| `sub_member`                          | Famille & amis d'un propriétaire | Crée des demandes et modifie celles qui le concernent (champs limités). Pas d'accès aux Membres ni aux Finances |
+
+- **Côté UI** : `src/services/permissions.ts`, plus `requiredRoles` dans la navigation (`App.tsx`).
+- **Côté base** : les policies RLS de `supabase/schema.sql`, avec des fonctions de garde (`restricted_rental_*_is_safe`, `owner_editor_member_update_is_safe`…).
+- **Toute modification de droits doit être faite des deux côtés.**
+- Matrice détaillée champ par champ : [`.github/copilot-instructions.md`](.github/copilot-instructions.md).
+
+### Notifications
+
+```mermaid
+sequenceDiagram
+  participant U as Utilisateur (navigateur)
+  participant C as apiCrud.ts
+  participant N as rentalNotifications / emailNotifications
+  participant P as Edge Function send-push
+  participant M as Edge Function send-email
+  participant DB as PostgreSQL
+  participant SW as Service worker (destinataire)
+
+  U->>C: createRental / updateRental / deleteRental
+  C->>DB: écriture (RLS)
+  C-->>N: void notifyX(...) (sans attendre)
+  N->>DB: acteurs + audiences
+  N->>P: payload + destinataires
+  P->>DB: insère user_notifications, lit push_subscriptions
+  P->>SW: Web Push (VAPID)
+  SW-->>U: notification système + message "user-notifications-updated" aux onglets ouverts
+  N->>M: sujet + HTML + destinataires
+  M->>DB: filtre email_notifications_enabled
+  M->>M: envoi via Brevo
+```
+
+- **Trois canaux** : le centre de notifications dans l'app (`user_notifications`), le push (`push_subscriptions`) et l'email (préférence `email_notifications_enabled`).
+- Les envois sont **déclenchés par le navigateur** et ne bloquent jamais l'action. Ils sont désactivés en local selon `isLocalEnv()` et `VITE_DISABLE_PUSH_IN_DEV`.
+- `send-push` purge automatiquement les abonnements expirés (HTTP 404/410).
+- Voir `ROADMAP.md` (NOTIF-01) pour l'évolution prévue vers un envoi côté base.
+
+### Finances
+
+| Table                          | Contenu                                                                                                                                                           |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `financial_categories`         | Catégories de revenus et de dépenses. Certaines catégories système sont protégées                                                                                 |
+| `financial_transactions`       | Mouvements datés (`income` / `expense`) en `numeric(10,2)`. Source `manual` (saisie) ou `rental` (automatique). Jamais supprimés, seulement annulés (`voided_at`) |
+| `owner_contribution_schedules` | Échéanciers de versements des propriétaires (montant, fréquence, jour, période active)                                                                            |
+
+- **Paiement d'une location** : quand une location passe à `is_paid = true`, un trigger crée les transactions de revenu correspondantes, avec une part loyer et une part électricité. Il les annule quand le paiement est retiré.
+- **Calculs côté front** (`financialCalculations.ts`) :
+  - ils sont faits **en centimes entiers** ;
+  - ils produisent les échéances attendues, les résumés de période, le récapitulatif annuel et les locations « à venir ».
+
+---
+
+## 🗄 Base de données
+
+| Table                                                                            | Rôle                                                                                   |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `members`                                                                        | Membres, rôle, autorisation, lien avec le compte Auth, préférences, dernière connexion |
+| `rentals`                                                                        | Locations : dates prévues et réelles, invités, tarifs, électricité, statut, paiement   |
+| `push_subscriptions`                                                             | Abonnements Web Push par utilisateur Auth                                              |
+| `user_notifications`                                                             | Historique du centre de notifications                                                  |
+| `financial_categories`, `financial_transactions`, `owner_contribution_schedules` | Module Finances                                                                        |
+| `feedback_messages`, `feedback_votes`                                            | Forum de suggestions                                                                   |
+| `public_page`, `public_page_images`                                              | Contenu de la page publique (lisible sans connexion)                                   |
+| Bucket Storage `public-page-images`                                              | Photos de la page publique                                                             |
+
+**Fichiers SQL**
+
+| Fichier                     | Rôle                                                                                                                                                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `supabase/schema.sql`       | **Instantané de la production** (`supabase db dump --remote`) : tables, fonctions, triggers, policies RLS, plus le bucket Storage et ses policies. C'est la référence de l'état réel de la base |
+| `supabase/migrations/*.sql` | Historique des évolutions incrémentales (horodatées), toutes appliquées à la production                                                                                                         |
+
+> ⚠️ `schema.sql` ne contient aucun `DROP`, mais il est fait pour une base **vide** : ne l'exécutez pas sur la production. Toute évolution passe par une **nouvelle migration**, puis `schema.sql` est régénéré (procédure dans l'en-tête du fichier). Les migrations seules ne permettent pas encore de reconstruire la base, faute de migration « baseline » (voir `ROADMAP.md`, DB-01).
+
+**Workflow d'une évolution de base** :
+
+1. `npm run supabase:check` : vérifie que le dossier est lié au bon projet.
+2. Écrire `supabase/migrations/<AAAAMMJJHHMMSS>_<description>.sql`.
+3. `supabase db push` : applique les migrations manquantes à la production.
+4. `npm run supabase:migrations` : vérifie que local et distant sont alignés.
+5. Régénérer `supabase/schema.sql` à partir de la production.
+
+Projet Supabase lié : déclaré dans `package.json` (champ `supabase`), vérifiable avec `npm run supabase:check`.
+
+---
+
+## ⚡ Edge Functions
+
+Le code de toutes les fonctions est versionné dans `supabase/functions/<nom>/index.ts` ; il est identique au code déployé (vérifié le 09/12/2026).
+
+| Fonction                  | Rôle                                                                                                         | Appelée par                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `send-push`               | Résout les destinataires, enregistre `user_notifications`, envoie le Web Push, purge les abonnements expirés | Front (`pushService.ts`)                                               |
+| `send-email`              | Filtre les destinataires selon leurs préférences et envoie via Brevo                                         | Front (`emailService.ts`)                                              |
+| `calendar-ics`            | Génère un fichier `.ics` à partir des paramètres de l'URL                                                    | Liens « Ajouter à l'agenda »                                           |
+| `notify-deploy`           | Push « nouvelle version » à tous les abonnés                                                                 | `ci.yml` après un changement de version sur `main`                     |
+| `inactive-login-reminder` | Email de relance aux membres inactifs (seuil et délai entre relances configurables)                          | `inactive-login-reminder.yml` (cron 08:00 UTC, secret `x-cron-secret`) |
+
+> ⚠️ Toutes les fonctions sont actuellement déployées avec `verify_jwt: false` : chacune doit donc contrôler elle-même l'appelant. Plusieurs ne le font pas encore correctement (voir `ROADMAP.md`, SEC-01, SEC-05, SEC-06).
+
+```bash
+supabase functions list                          # état déployé (version, verify_jwt)
+supabase functions deploy <nom-de-la-fonction>   # déployer une fonction
+supabase functions download --use-api <nom>      # récupérer le code déployé (sans Docker)
+```
+
+---
+
+## 🚀 Installation
+
+**Prérequis** :
+
+- Node.js 20 ou plus et npm 9 ou plus ;
+- un projet Supabase ;
+- la [CLI Supabase](https://supabase.com/docs/guides/cli) pour les migrations et les fonctions.
+
+```bash
+git clone https://github.com/GuillaumeBraillon/la-petite-maison.git
+cd la-petite-maison
+npm install
+cp .env.example .env      # puis renseigner les valeurs
+npm run dev               # http://localhost:5173
+```
+
+> ⚠️ Il n'existe pas encore d'environnement de préproduction. Avec le `.env` standard, **le développement local lit et écrit dans la base de production.** Mettez `VITE_DISABLE_PUSH_IN_DEV=true` pour ne pas notifier la famille pendant vos tests.
+
+**Nouvelle base Supabase** :
+
+1. Exécuter `supabase/schema.sql` sur une base **vide**. Il intègre déjà toutes les migrations existantes : il n'y a pas à les rejouer.
+2. Marquer ces migrations comme appliquées (`supabase migration repair --status applied <version>`).
+3. Configurer les providers Auth (Google, email avec confirmation).
+4. Déployer les Edge Functions et renseigner leurs secrets.
+
+---
+
+## ⚙️ Configuration
+
+### Front (`.env`, variables Vite exposées au navigateur)
+
+| Variable                   | Obligatoire | Description                                                     |
+| -------------------------- | :---------: | --------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`        |     ✅      | URL du projet Supabase                                          |
+| `VITE_SUPABASE_ANON_KEY`   |     ✅      | Clé publique (anon) du projet                                   |
+| `VITE_VAPID_PUBLIC_KEY`    |     ✅      | Clé publique VAPID pour l'abonnement push                       |
+| `VITE_DISABLE_PUSH_IN_DEV` |             | `true` pour ne pas envoyer de notifications depuis le dev local |
+| `VITE_ENABLE_DEBUG_LOGS`   |             | `true` pour activer `logger.debug` en production                |
+
+### Secrets des Edge Functions (`supabase secrets set …`)
+
+| Secret                                                                                                                  | Utilisé par                   |
+| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`                                                                             | Toutes (fournis par Supabase) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`                                                                | `send-push`                   |
+| `BREVO_API_KEY`, `EMAIL_SENDER_ADDRESS`, `EMAIL_SENDER_NAME`, `APP_URL`                                                 | `send-email`, relances        |
+| `INACTIVE_REMINDER_CRON_SECRET`, `INACTIVE_REMINDER_DAYS`, `INACTIVE_REMINDER_COOLDOWN_DAYS`, `INACTIVE_REMINDER_LIMIT` | `inactive-login-reminder`     |
+
+Générer une paire de clés VAPID : `npx web-push generate-vapid-keys`.
+
+### Secrets GitHub Actions
+
+`SUPABASE_FUNCTIONS_URL`, `SUPABASE_ANON_KEY` (notification de déploiement) et `INACTIVE_REMINDER_CRON_SECRET` (relances).
+
+---
+
+## 📜 Scripts npm
+
+```bash
+npm run dev                  # Serveur de développement Vite
+npm run build                # tsc + build de production (dist/)
+npm run preview              # Prévisualise le build
+npm run tsc                  # Vérification des types
+npm run lint                 # ESLint (aucun avertissement toléré)
+npm run lint:fix             # ESLint avec correction automatique
+npm run format               # Prettier (écriture)
+npm run format:check         # Prettier (vérification, utilisé en CI)
+npm run fix                  # format + lint:fix + tsc (lancé par le hook pre-commit)
+npm run supabase:check       # Vérifie que le dossier est lié au bon projet Supabase
+npm run supabase:link        # Lie le dossier au projet déclaré dans package.json
+npm run supabase:migrations  # Vérifie la liaison puis liste les migrations distantes
+```
+
+---
+
+## 📐 Conventions de code
+
+- **Nommage** : `snake_case` en base, `camelCase` dans l'app. Conversion **uniquement** dans `services/apiMappers.ts`.
+- **Lectures et écritures** : `api.ts` pour les lectures, `apiCrud.ts` pour les écritures. Jamais de toast depuis ces deux fichiers.
+- **Composants** : jamais de sous-composant défini dans le corps d'un autre. Composants en `const` fléchées, props typées.
+- **TypeScript** strict : pas de `any` (utiliser `unknown`), paramètres inutilisés préfixés par `_`.
+- **Textes** : les textes affichés à l'utilisateur vont dans `messageCatalog.ts` / `emailTemplates.ts`, les libellés de statut dans `rentalStatus.ts`.
+- **Retours à l'utilisateur** :
+  - `ToastContext` pour les retours d'action ;
+  - `ErrorContext` pour les erreurs bloquantes ;
+  - `ConfirmDialog` pour les actions destructives (jamais `window.confirm`).
+- **Logs** : `logger` plutôt que `console.*`.
+- **Styles** : Tailwind, pas de style inline.
+- **Langue** : interface, commentaires, commits et changelogs en **français**.
+
+Référence détaillée : [`.github/copilot-instructions.md`](.github/copilot-instructions.md). Guide pour les assistants IA : [`CLAUDE.md`](CLAUDE.md).
+
+---
+
+## 🚢 Release, CI/CD et déploiement
+
+### Publier une version
+
+1. Ajouter l'entrée technique `## [X.Y.Z] - date` en tête de `CHANGELOG.md`.
+2. Ajouter l'entrée **utilisateur** avec le même numéro dans `WHATS_NEW.md`. Elle alimente la modale « Nouveautés ».
+3. Committer. **Ne pas modifier la version de `package.json` à la main.**
+
+### Hooks git locaux (`.git/hooks/`, non versionnés)
+
+- **pre-commit** :
+  - lance `npm run fix`, puis `git add -A` (**tous** les fichiers du dossier sont ajoutés au commit) ;
+  - recopie la version du CHANGELOG dans `package.json` ;
+  - **refuse le commit** si `WHATS_NEW.md` n'a pas d'entrée pour cette version.
+- **post-commit** : crée le tag local `vX.Y.Z`.
+
+### GitHub Actions
+
+| Workflow                      | Déclencheur             | Action                                                                                           |
+| ----------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `ci.yml`                      | push / PR sur `main`    | `format:check`, `tsc`, `lint`. Puis, sur `main`, appel de `notify-deploy` si la version a changé |
+| `release.yml`                 | push sur `main`         | Tag `vX.Y.Z` et GitHub Release avec les notes extraites du CHANGELOG                             |
+| `inactive-login-reminder.yml` | cron quotidien / manuel | Appel de `inactive-login-reminder` (mode dry-run disponible en manuel)                           |
+
+### Déploiement
+
+- **Front** : Vercel déploie automatiquement chaque push sur `main`. Variables à configurer : celles du tableau [Front](#front-env-variables-vite-exposées-au-navigateur).
+- **Base** : migrations à appliquer avec la CLI Supabase, après `npm run supabase:check`.
+- **Fonctions** : `supabase functions deploy <nom>`.
+
+---
+
+## 🐞 Débogage
+
+- **Impersonation (dev uniquement)** : en `npm run dev`, un admin peut voir l'app avec les droits d'un autre membre, via le bandeau `DebugImpersonationBanner`. Le choix est mémorisé dans `localStorage` (`debug_impersonation_member_id`).
+  - L'impersonation est **purement visuelle** : les requêtes partent avec la vraie session, donc la RLS s'applique toujours au compte réel.
+- **Logs** : `logger.log` et `logger.warn` ne s'affichent qu'en dev. `logger.debug` peut être activé en production avec `VITE_ENABLE_DEBUG_LOGS=true`. `logger.error` est toujours actif.
+- **Partage d'erreur** : les modales d'erreur proposent un bouton pour copier un rapport détaillé.
+
+---
+
+## 📄 Licence
+
+Projet privé, destiné à un usage familial uniquement.

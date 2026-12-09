@@ -27,10 +27,20 @@ dist-ssr
 # Architecture cleanup backups
 backup_*
 backup_manual
+
+# Supabase : on versionne la config, le schéma de référence, les migrations
+# et le code des Edge Functions. Le reste (.temp, .branches, .env…) reste local.
 supabase/*
 !supabase/config.toml
 !supabase/.gitignore
+!supabase/schema.sql
 !supabase/migrations/
 supabase/migrations/*
 !supabase/migrations/*.sql
+!supabase/functions/
+supabase/functions/*
+!supabase/functions/*/
+supabase/functions/*/*
+!supabase/functions/*/*.ts
+!supabase/functions/*/deno.json
 token.md

@@ -1,0 +1,657 @@
+# 🗺️ Feuille de route — Audit & suivi des évolutions
+
+> **Audit du 9 décembre 2026**, sur la version **0.3.59** (commit `b21666f`).
+> Audit réalisé en lecture seule, sur le code et le SQL du dépôt et sur les Edge Functions présentes localement. Les fichiers de secrets (`.env`, `token.md`) n'ont pas été lus. La configuration du projet Supabase hébergé n'a pas été vérifiée : les points concernés sont marqués _à vérifier_.
+>
+> Il remplace, pour le suivi, l'audit du 31 août 2026 ([`projects/audit-la-petite-maison.md`](projects/audit-la-petite-maison.md)), qui reste disponible pour l'historique. Le statut de chacun de ses points figure dans la section [Suivi de l'audit d'août 2026](#-suivi-de-laudit-daoût-2026).
+
+## Comment utiliser ce fichier
+
+- Chaque sujet porte un **identifiant** (`SEC-01`, `DATA-02`…). Citez-le dans les messages de commit, les PR et le `CHANGELOG.md`.
+- Une fois un sujet traité, cochez sa case et indiquez la version : `- [x] Corrigé en 0.3.61`.
+- Ajoutez une ligne dans le [Journal des évolutions](#-journal-des-évolutions).
+- Un nouveau problème ? Ajoutez une fiche dans la bonne priorité, avec l'identifiant suivant.
+
+| Priorité         | Signification                                                        |
+| ---------------- | -------------------------------------------------------------------- |
+| 🔴 **P0**        | Faille de sécurité exploitable : à traiter immédiatement             |
+| 🟠 **P1**        | Bug qui fausse ou perd des données                                   |
+| 🟡 **P2**        | Fiabilité, cohérence financière, base de données, outillage          |
+| 🟢 **P3**        | Qualité du code, performance, UX, accessibilité                      |
+| Effort **S/M/L** | Moins d'une demi-journée / 1 à 2 jours / plus de 2 jours (indicatif) |
+
+---
+
+## 📌 Résumé exécutif
+
+La base est saine :
+
+- TypeScript strict, aucun `any` ;
+- séparation claire `api.ts` / `apiCrud.ts` / `apiMappers.ts` ;
+- RLS activée sur toutes les tables ;
+- textes centralisés ;
+- CI format + types + lint.
+
+Points à traiter :
+
+1. **Trois failles exploitables** :
+   - avec la seule clé publique de l'app : la fonction `send-email` envoie des emails arbitraires (SEC-01) ;
+   - avec un simple compte membre : vol de session de l'admin via une notification piégée (SEC-02) ;
+   - avec un nouveau compte : usurpation d'identité à l'inscription (SEC-03).
+2. **Des bugs faussent les données** :
+   - paiements enregistrés à 0 € dans les Finances ;
+   - fiche location périmée qui réécrit l'ancien état et provoque des notifications en double ;
+   - champs vidés jamais enregistrés.
+3. **Une partie du backend n'était pas versionnée** : trois Edge Functions et les policies du forum n'existaient que sur le poste local, et `schema.sql` n'était plus synchronisé. ✅ _Resynchronisé le 09/12/2026 (SEC-08, DB-01)._
+4. **Aucun test automatisé, aucun environnement de préproduction** : le développement local pointe sur la base de production.
+
+## 🎯 Top 10 — à faire en premier
+
+| #   | ID                                        | Sujet                                                                   | Effort |
+| --- | ----------------------------------------- | ----------------------------------------------------------------------- | ------ |
+| 1   | [SEC-01](#sec-01)                         | Fermer le relais d'email ouvert `send-email`                            | M      |
+| 2   | [SEC-02](#sec-02)                         | Bloquer les URL arbitraires dans les notifications (XSS)                | M      |
+| 3   | [SEC-03](#sec-03)                         | Empêcher l'usurpation d'email à l'inscription                           | S      |
+| 4   | [SEC-05](#sec-05)                         | Protéger `notify-deploy` par un secret                                  | S      |
+| 5   | [SEC-08](#sec-08)                         | ✅ Versionner toutes les Edge Functions et le SQL du forum              | S      |
+| 6   | [DATA-01](#data-01)                       | Paiements enregistrés à 0 €                                             | M      |
+| 7   | [DATA-02](#data-02)                       | Fiche location périmée (doublons et écrasements)                        | S      |
+| 8   | [DATA-03](#data-03) / [DATA-04](#data-04) | `previousStatus` manquant et champs vidés non enregistrés               | S      |
+| 9   | [SEC-04](#sec-04)                         | Owner-éditeur : figer `email` / `auth_user_id` / `is_editor`            | S      |
+| 10  | [DB-01](#db-01)                           | 🟡 Resynchroniser `schema.sql` (fait) ; baseline des migrations (reste) | M      |
+
+---
+
+## 🔴 P0 — Sécurité
+
+### SEC-01
+
+**`send-email` est un relais d'email ouvert** · Effort M
+
+- [ ] À faire
+- **Constat** :
+  - La fonction vérifie seulement la _présence_ d'un en-tête `Authorization: Bearer …`. Elle ne valide pas le jeton.
+  - `directEmails` accepte n'importe quelle adresse, sans filtre.
+  - `subject` et `htmlContent` sont transmis tels quels à Brevo.
+- **Preuve** : `supabase/functions/send-email/index.ts:151-161` (contrôle Bearer), `:186-207` (`directEmails`), `:219-225` (payload Brevo).
+- **Aggravant (vérifié en production le 09/12/2026)** : les 5 Edge Functions sont déployées avec `verify_jwt: false` (`supabase functions list`). La passerelle Supabase ne vérifie donc aucun jeton : n'importe quel `Authorization: Bearer x` suffit, sans même la clé anon. Cela concerne aussi `notify-deploy` (SEC-05) et `send-push`. Il faudra déclarer `verify_jwt` par fonction dans `supabase/config.toml` (`[functions.<nom>]`), sauf pour `calendar-ics` et `inactive-login-reminder`, qui doivent rester appelables sans JWT.
+- **Impact** :
+  - La clé anon est publique, puisqu'elle est dans le bundle JS. N'importe qui peut donc envoyer du HTML arbitraire à n'importe quelle adresse depuis l'expéditeur de La Petite Maison : phishing, épuisement du quota Brevo, réputation du domaine.
+  - La réponse renvoie la liste `recipients`, ce qui permet de tester quels emails appartiennent à des membres.
+  - Tous les destinataires sont dans `to:`, donc chacun voit l'adresse des autres.
+- **Correctif** :
+  - valider le JWT et `members.is_allowed`, comme `getCallerContext` dans `send-push` ;
+  - n'accepter que des destinataires membres ;
+  - construire le sujet et le HTML **côté serveur** à partir d'un type d'événement et des templates ;
+  - un envoi par destinataire, ou en BCC ;
+  - ne plus renvoyer `recipients`.
+
+### SEC-02
+
+**XSS stockée via l'URL des notifications** · Effort M
+
+- [ ] À faire
+- **Constat** :
+  - `send-push` reprend tel quel le `payload` fourni par l'appelant, y compris `url`, et le persiste dans `user_notifications`.
+  - Le centre de notifications fait `window.location.assign(url)` sans contrôle.
+  - Le service worker ouvre `data.url` sans vérifier l'origine.
+  - Aucune Content Security Policy n'est définie.
+- **Preuve** : `supabase/functions/send-push/index.ts:146` (`if (request.payload) return request.payload;`), `:447` (persistance), `src/components/ui/UserInfoCard.tsx:110`, `public/sw.js:76-90`, `vercel.json` (aucun en-tête).
+- **Impact** : n'importe quel membre autorisé, `sub_member` compris, peut envoyer à tous (`topic: "all"`) une notification dont le lien exécute du JavaScript. Quand l'admin clique sur « Ouvrir », le jeton de session stocké en `localStorage` peut être volé et le compte admin pris. La variante push permet de rediriger vers un site de phishing.
+- **Correctif** :
+  - n'accepter que des **chemins relatifs de même origine** (`/…`) : à la fois dans `send-push`, dans `UserInfoCard` (`new URL(url, location.origin).origin === location.origin`) et dans `sw.js` ;
+  - réserver le payload libre et `topic: "all"` aux admins et éditeurs (voir SEC-06) ;
+  - ajouter une CSP dans `vercel.json`.
+
+### SEC-03
+
+**Usurpation d'identité à l'inscription** · Effort S
+
+- [ ] À faire
+- **Constat** : la policy d'insertion `members_insert_own_bootstrap_row` passe dès que `auth_user_id = auth.uid()`. La colonne `email` est alors libre (`is_current_user_member_row` fait un **OU** entre l'uid et l'email).
+- **Preuve** : `supabase/schema.sql` : fonction `is_current_user_member_row` et policy `members_insert_own_bootstrap_row`. `src/services/apiCrud.ts:68-80` : sur un conflit 23505, `createMember` réutilise la ligne existante, qui garde l'`auth_user_id` de l'attaquant.
+- **Impact** : un inconnu se connecte avec Google, insère une demande « Marie Dupont, marie@famille.fr », et l'admin l'autorise en croyant reconnaître un proche. L'attaquant obtient le rôle choisi par l'admin, jusqu'à `admin`.
+- **Correctif** :
+  - dans le `WITH CHECK` de l'insert, exiger `lower(email) = public.current_auth_email()` ;
+  - dans `createMember`, refuser de fusionner avec une ligne liée à un autre `auth_user_id`.
+
+### SEC-04
+
+**Un owner-éditeur peut réattribuer un membre autorisé** · Effort S
+
+- [ ] À faire
+- **Constat** : `owner_editor_member_update_is_safe` ne contrôle que le rôle `admin` et la valeur de `is_allowed`. `email`, `auth_user_id`, `is_editor` et `owner_id` restent modifiables.
+- **Preuve** : `supabase/schema.sql` : fonction `owner_editor_member_update_is_safe` et policy `members_owner_editor_update_non_admin`. L'UI permet déjà de modifier l'email (`MemberForm.tsx:140-142`).
+- **Impact** : un éditeur peut basculer un membre autorisé vers un second compte à lui. Cela contourne `authorizeUsers: false` (`src/services/permissions.ts:108`).
+- **Correctif** : figer `auth_user_id`, `is_editor` (et `email` une fois le compte lié) pour les non-admins, dans la fonction de garde.
+
+### SEC-05
+
+**`notify-deploy` n'authentifie pas l'appelant** · Effort S
+
+- [ ] À faire. _Déjà signalé en août 2026._
+- **Constat** : aucune vérification de l'appelant. La fonction crée un client service-role et diffuse un push à tous. Le paramètre `testUserId` permet de cibler un utilisateur précis.
+- **Preuve** : `supabase/functions/notify-deploy/index.ts:9-43`, `.github/workflows/ci.yml:53-57` (clé anon seule).
+- **Impact** : n'importe qui peut spammer tous les abonnés et remplir `user_notifications`.
+- **Correctif** :
+  - en-tête `x-deploy-secret` comparé à un secret de la fonction ;
+  - ajout de ce secret dans `ci.yml` ;
+  - supprimer `testUserId` ou le réserver au mode dry-run.
+
+### SEC-06
+
+**Durcir `send-push`** · Effort M
+
+- [ ] À faire
+- **Constats** :
+  - `topic: "all"`, `userIds` et `memberEmails` sont acceptés de **tout** membre autorisé (`send-push/index.ts:402-417`).
+  - Les destinataires de `topic: "all"` ne sont pas filtrés sur `is_allowed` (`:242-247`). _Déjà signalé en août._
+  - Les abonnements push des membres révoqués ou supprimés ne sont jamais purgés : la FK pointe vers `auth.users`, pas vers `members`.
+  - `unresolvedMemberEmails` dans la réponse permet de tester l'existence d'un compte.
+  - Un compte **non autorisé** peut déclencher sans limite des push `request_pending` vers les admins (`:370-420`).
+  - Chaque appel parcourt tous les comptes avec `auth.admin.listUsers` (`:204-226`).
+- **Correctif** :
+  - restreindre les topics et le payload libre par rôle ;
+  - joindre `members.is_allowed` aux destinataires ;
+  - trigger de purge de `push_subscriptions` à la révocation ;
+  - limiter les `request_pending` à un seul par compte ;
+  - résoudre les emails via `members.auth_user_id` plutôt que `listUsers`.
+
+### SEC-07
+
+**Vérifier que « Confirm email » est activé en production** · Effort S
+
+- [ ] À vérifier
+- **Constat** : toute l'identité repose sur le claim `email` du JWT. `useAuthorization.ts:124-197` retrouve le membre par email puis réécrit son `auth_user_id`.
+- **Impact** : si la confirmation d'email est désactivée sur le projet hébergé, un `signUp` avec l'email d'un membre existant (`LoginScreen.tsx:52`) permet de prendre son compte, admin compris. En local, `supabase/config.toml:228` a `enable_confirmations = false`.
+- **Action** : contrôler le réglage dans le dashboard Supabase (Auth → Providers → Email). Ensuite, ne rattacher par email que si `email_confirmed_at` est renseigné.
+
+### SEC-08
+
+**Une partie du backend n'est pas versionnée** · Effort S
+
+- [x] Fait le 09/12/2026 (non encore commité)
+- **Constat** : la règle `.gitignore` `supabase/*` exclut `functions/send-email`, `functions/calendar-ics`, `functions/inactive-login-reminder` et `supabase/feedback.sql`, qui contient les **seules** policies RLS du forum de suggestions. Seuls `send-push` et `notify-deploy` sont suivis, parce qu'ils ont été ajoutés avant la règle.
+- **Impact** : code non relu (SEC-01 y est invisible en revue), perdu si le poste disparaît, base non reproductible.
+- **Réalisé** :
+  - `.gitignore` versionne maintenant `supabase/functions/*/*.ts` (et `deno.json`) ainsi que `supabase/schema.sql`.
+  - Le code local des 5 fonctions a été comparé au code **déployé** (`supabase functions download --use-api`) : identique, au formatage Prettier près pour `notify-deploy`.
+  - Les policies du forum sont intégrées à `schema.sql` (DB-01). `supabase/feedback.sql` reste ignoré et devient redondant ; il peut être supprimé.
+
+### SEC-09
+
+**Points de sécurité secondaires** · Effort M (au total)
+
+- [ ] À faire
+- **Données personnelles** : un `sub_member` peut lire via l'API l'email, l'adresse, `last_login` et `auth_user_id` de **tous** les membres, alors que l'UI lui masque la page Membres. Voir `schema.sql` (policy `members_select_allowed_users`), `src/services/api.ts:42` (`select("*")`) et la [décision D5](#-décisions-métier-à-trancher).
+- **Fonctions `SECURITY DEFINER` exécutables par `anon`** : `restricted_rental_update_is_safe` (`schema.sql`) peut servir d'oracle sur une location dont on connaît l'UUID. Ajouter `revoke execute … from anon, public`.
+- **Bucket `public-page-images`** : aucune liste de types MIME ni taille maximale (section Storage de `schema.sql`).
+- **`calendar-ics`** : `attendees` n'est pas échappé et `\r` n'est pas filtré, ce qui permet d'injecter des lignes ICS. L'URL générée contient le tarif, les notes et l'email du propriétaire, et elle est envoyée par email (`src/services/calendarEvent.ts:97-108`, `:196-218`).
+- **Templates email** : les noms des membres sont insérés sans échappement HTML (`src/services/emailTemplates.ts:105,118,213`).
+
+---
+
+## 🟠 P1 — Bugs qui faussent les données
+
+### DATA-01
+
+**Paiements enregistrés à 0 € dans les Finances** · Effort M
+
+- [ ] À faire
+- **Constat** :
+  - Le trigger SQL qui crée les revenus calcule `total_amount := greatest(coalesce(new.total_price, 0), 0)`.
+  - Or `total_price` est souvent `NULL`. Il n'est calculé que lors d'une saisie dans le formulaire (`set()`), pas au passage à « Terminé » (`setValues`), et les créations restreintes envoient `totalPrice: undefined`.
+  - « Marquer comme payé » est proposé **quel que soit le statut** dans la fiche détail. La carte, elle, le limite aux locations terminées.
+- **Preuve** : `supabase/migrations/20261026103300_split_rental_income.sql:148` (fonction `sync_rental_financial_transaction` dans `schema.sql`), `src/components/rentals/RentalForm.tsx:91-100` et `:118-130`, `src/hooks/useRentalModals.ts:141`, `src/components/rentals/RentalDetail.tsx:131-142` vs `RentalCard.tsx:136`.
+- **Impact** : une location réellement payée apparaît comme « Aucun encaissement » ou « Geste commercial ».
+- **Correctif** :
+  - fallback `coalesce(total_price, price + coalesce(electricity_cost, 0))` dans le trigger ;
+  - calcul de `totalPrice` systématique dans le formulaire ;
+  - bouton de paiement limité aux locations terminées dans la fiche.
+  - Contrôle de l'existant : `select count(*) from rentals where is_paid and total_price is null;`
+
+### DATA-02
+
+**La fiche location reste périmée après une action** · Effort S
+
+- [ ] À faire
+- **Constat** : la location affichée (`selected`) n'est enregistrée qu'à l'ouverture de la fiche. Après un changement de statut ou de paiement, `onRefresh()` recharge la liste mais pas la fiche.
+- **Preuve** : `src/hooks/useRentalModals.ts:27`, `:87`, `:98`. `src/components/rentals/RentalDialogs.tsx:85-100`.
+- **Impact** :
+  - Le sélecteur de statut revient à l'ancienne valeur. Si l'utilisateur re-sélectionne, la mise à jour et les notifications partent en double.
+  - Le bouton « Marquer comme payé » garde son ancien libellé. Un second clic relance la mutation et le push.
+  - **« Modifier » depuis cette fiche réécrit l'ancien état en base** : statut et paiement annulés sans avertissement.
+  - C'est très probablement la vraie cause des « notifications en double » de l'audit d'août.
+- **Correctif** : mémoriser `selectedId` et dériver la fiche avec `rentals.find((r) => r.id === selectedId)`.
+
+### DATA-03
+
+**`handleStatusChange` ne transmet pas `previousStatus`** · Effort S
+
+- [ ] À faire. _Déjà signalé en août 2026._
+- **Preuve** : `src/hooks/useRentalModals.ts:241` : `await updateRental(rentalId, { status: newStatus });`. Dans `apiCrud.ts:140`, la condition `updates.status !== previousStatus` est donc toujours vraie.
+- **Impact** : la notification part même si le statut n'a pas changé. La garde ajoutée en 94d7732 dépend d'un état client qui peut être périmé.
+- **Correctif** :
+  - passer `targetRental.status` en 3e argument ;
+  - rendre l'update conditionnel (`.eq("status", previousStatus)`) et ne notifier que si une ligne a été modifiée.
+
+### DATA-04
+
+**Un champ vidé n'est jamais enregistré** · Effort S
+
+- [ ] À faire
+- **Constat** : `mapRentalToDb` ignore les valeurs `undefined`. Or le formulaire met `undefined` pour vider le membre (`subMemberId`) ou les notes.
+- **Preuve** : `src/services/apiMappers.ts:141-147`, `src/components/rentals/RentalForm.tsx:275`, `:303`, `:413`.
+- **Impact** : effacer des notes ou retirer le membre « Famille & Amis » n'a aucun effet. Au changement de propriétaire, l'ancien sub_member reste rattaché à la location.
+- **Correctif** : utiliser `null` explicite dans le formulaire, ou tester `"subMemberId" in rental` dans le mapper, comme c'est déjà fait pour `electricityCost`.
+
+### DATA-05
+
+**Un prix à 0 € est recalculé à l'édition** · Effort S
+
+- [ ] À faire
+- **Preuve** : `src/components/rentals/rentalFormUtils.ts:70`, `if (!initialValues?.price)` : 0 est traité comme une valeur absente.
+- **Impact** : modifier un séjour gratuit applique le tarif automatique.
+- **Correctif** : `if (initialValues?.price === undefined)`.
+
+### DATA-06
+
+**Double clic sur le paiement et le vote, push réels en local** · Effort S
+
+- [ ] À faire
+- **Constat** :
+  - Le bouton de paiement et le vote ne sont pas désactivés pendant la requête.
+  - `notifyPaymentToggled` est le seul déclencheur sans garde `isLocalEnv()`. Comme il n'existe qu'un projet Supabase (prod), un test local envoie de vrais push à la famille.
+  - Le vote fait un « lire puis écrire » non atomique.
+- **Preuve** : `src/components/rentals/RentalCard.tsx:139-148`, `RentalDetail.tsx:131-141`, `src/hooks/useRentalModals.ts:266-300` et `:277`, `src/pages/SuggestionsPage.tsx:132-144`, `src/services/apiCrud.ts:377-404`.
+- **Correctif** :
+  - état « en cours » sur ces boutons ;
+  - garde `isLocalEnv()` ;
+  - vote en `upsert` avec contrainte unique `(message_id, member_id)`, dont l'existence est à vérifier.
+
+### DATA-07
+
+**Écrasement concurrent du statut de paiement** · Effort M
+
+- [ ] À faire
+- **Constat** : l'enregistrement du formulaire envoie la ligne **entière**, `isPaid` compris tel qu'il était à l'ouverture, sans contrôle de version.
+- **Preuve** : `src/hooks/useRentalModals.ts:119`, `src/services/apiCrud.ts:133`.
+- **Impact** : A ouvre le formulaire, B marque la location payée, A enregistre. Le paiement est annulé et le trigger annule les transactions, sans notification.
+- **Correctif** :
+  - n'envoyer que les champs modifiés ;
+  - exclure `isPaid` du formulaire ;
+  - ou contrôle optimiste sur `updated_at`.
+
+### DATA-08
+
+**Le revenu reste après suppression ou rejet d'une location payée** · Effort M
+
+- [ ] À faire
+- **Constat** :
+  - La FK `rental_id … on delete set null` conserve la transaction active.
+  - Le trigger ne réagit pas au passage en `rejected`.
+  - La transaction orpheline n'est plus modifiable via l'API, car la policy est limitée à `source = 'manual'`.
+  - Un `sub_member` ou un owner non-éditeur peut supprimer sa location, même payée ou terminée.
+- **Preuve** : `supabase/migrations/20261026_add_financial_management.sql:72`, `schema.sql` : trigger `trg_sync_rental_financial_transaction` (insensible au champ `status`), policies `rentals_owner_delete_own_scope` et `rentals_sub_member_delete_own_scope`. `src/services/permissions.ts:185-186`.
+- **Correctif** :
+  - annuler (`voided_at`) les transactions liées à la suppression ou au rejet ;
+  - interdire la suppression d'une location payée ou terminée aux non-éditeurs (voir [décision D3](#-décisions-métier-à-trancher)).
+
+### DATA-09
+
+**Rien n'empêche deux réservations sur les mêmes dates** · Effort M
+
+- [ ] À trancher ([décision D1](#-décisions-métier-à-trancher))
+- **Constat** : aucune contrainte d'exclusion en base, aucun contrôle de chevauchement dans l'UI. La seule contrainte est `end_date > start_date`.
+- **Preuve** : `supabase/schema.sql`, contrainte `rentals_date_order_chk`.
+- **Correctif** (si le chevauchement est interdit) :
+  - extension `btree_gist` ;
+  - `exclude using gist (tstzrange(start_date, end_date) with &&) where (status in ('pending','confirmed'))` ;
+  - alerte dans le formulaire.
+
+### DATA-10
+
+**Les dates d'une location confirmée sont modifiables sans prévenir** · Effort S/M
+
+- [ ] À trancher ([décision D2](#-décisions-métier-à-trancher))
+- **Constat** : un `sub_member` ou un owner non-éditeur peut déplacer les dates d'une location **confirmée**, tant que le prix suit la formule automatique. Aucune notification n'est envoyée, puisque le statut ne change pas.
+- **Preuve** : `supabase/schema.sql` : fonction `restricted_rental_update_is_safe`, policies `rentals_owner_update_own_scope` et `rentals_sub_member_update_own_scope`. `src/components/rentals/RentalForm.tsx:210-212`. `src/services/apiCrud.ts:140`.
+- **Correctif** : repasser la location en `pending` lors d'un déplacement, ou notifier les validateurs.
+
+---
+
+## 🟡 P2 — Fiabilité, finances, base de données, outillage
+
+### FIN-01
+
+**Le montant d'une location est calculé de 4 façons** · Effort M
+
+- [ ] À faire
+- **Constat** : le même montant est calculé différemment selon l'endroit.
+
+  | Endroit                                                                   | Formule                                            |
+  | ------------------------------------------------------------------------- | -------------------------------------------------- |
+  | Trigger SQL                                                               | `total_price` sinon 0                              |
+  | `getProjectedRentals` (`financialCalculations.ts:135`)                    | `totalPrice ?? 0` (terminée) / `price` (confirmée) |
+  | Tableau de bord (`DashboardStats.tsx:226`)                                | `totalPrice ?? price`                              |
+  | Notifications (`rentalNotifications.ts:383`, `emailNotifications.ts:175`) | `totalPrice ?? price`                              |
+
+- Le tarif automatique est dupliqué en TS (`src/utils/rentalUtils.ts:171-176`) et en SQL (fonction `auto_rental_price` dans `schema.sql`, utilisée par la RLS). S'ils divergent, la RLS rejette les demandes.
+- Les catégories financières protégées sont identifiées **par leur nom**, à 4 endroits (`financialCategories.ts:3`, `FinancialsPage.tsx:178,452`, policies SQL).
+- **Correctif** :
+  - une seule fonction « montant dû » ;
+  - le tarif calculé côté SQL uniquement, ou des tests qui comparent les deux implémentations ;
+  - un identifiant stable (`code`) pour les catégories système.
+
+### FIN-02
+
+**Les colonnes du récapitulatif annuel ne s'additionnent pas au solde** · Effort M
+
+- [ ] À faire
+- **Constat** : « Versements reçus » est rattaché au mois de l'**échéance**, alors que le solde utilise la **date de la transaction**. Un versement lié à une échéance disparue n'apparaît dans aucune colonne de revenus, mais reste dans le solde.
+- **Preuve** : `src/services/financialCalculations.ts:148-164`, `src/components/finances/FinancialYearBreakdown.tsx:25-36`.
+
+### FIN-03
+
+**Modifier un échéancier déjà utilisé réécrit l'historique** · Effort M
+
+- [ ] À faire
+- **Constat** :
+  - « Modifier » reste disponible même quand des versements ont été reçus.
+  - Changer le jour, la date de début ou la fréquence casse le rapprochement, qui se fait sur la clé `scheduleId:dueDate`.
+  - Changer le montant modifie rétroactivement les montants attendus.
+  - Changer de propriétaire laisse les transactions sur l'ancien.
+- **Preuve** : `src/components/finances/OwnerContributionSection.tsx:172`, `src/services/financialCalculations.ts:91-92`, `:122`.
+- **Correctif** : versionner les échéanciers (désactiver l'ancien, créer un nouveau), ou bloquer en base la modification des champs structurants une fois des versements reçus.
+
+### FIN-04
+
+**La première échéance peut être perdue** · Effort S
+
+- [ ] À faire
+- **Constat** : la boucle commence au mois de `start_date` puis ignore les échéances antérieures. Par exemple, un échéancier annuel qui commence le 15/03 avec un versement le 1er ne génère **aucune** échéance la première année.
+- **Preuve** : `src/services/financialCalculations.ts:104-113`.
+
+### FIN-05
+
+**Les transactions importées sans date sont invisibles** · Effort S
+
+- [ ] À faire
+- **Constat** : la migration importe des paiements avec `transaction_date = NULL` et annonce qu'ils seront « signalés ». En réalité, ils sont exclus de la liste, du résumé et du cumul.
+- **Preuve** : `supabase/migrations/20261026_add_financial_management.sql:221-236`, `src/pages/FinancialsPage.tsx:73-77`, `financialCalculations.ts:149`, `:189`.
+- **Contrôle** : `select count(*) from financial_transactions where transaction_date is null and voided_at is null;`
+
+### FIN-06
+
+**Fuseau horaire, arrondis, volume** · Effort M
+
+- [ ] À faire
+- **Fuseau horaire** :
+  - `isInPeriod` tronque la date en UTC (`slice(0, 10)`) **avant** la conversion vers Europe/Paris, qui devient inatteignable. Une location qui commence entre minuit et 2 h le 1er du mois tombe dans le mauvais mois (`financialCalculations.ts:78`).
+  - Même problème dans `FinancialsPage.tsx:68-71` et dans le nom du fichier `.ics`.
+- **Arrondis** :
+  - `totalPrice = price + electricityCost` est une addition en flottants (`RentalForm.tsx:129`).
+  - `electricity_cost` est en `numeric` sans précision fixe.
+- **Volume** :
+  - aucune pagination, et `max_rows = 1000` (`supabase/config.toml:18`) : au-delà, les données sont **tronquées sans avertissement**. Concerne les transactions comme les locations.
+
+### NOTIF-01
+
+**Les notifications partent du navigateur, sans garantie** · Effort L
+
+- [ ] À faire
+- **Constat** :
+  - Après chaque écriture, le client enchaîne `getRentalActors`, `getNotificationAudiences`, `getSession` et `fetchCurrentMember`, **deux fois** (une pour le push, une pour l'email), puis jusqu'à 4 appels `send-push` et 4 appels `send-email`.
+  - Si l'onglet ou la PWA se ferme juste après « Enregistrer », les notifications sont perdues.
+  - La création d'une location coûte 10 à 11 requêtes.
+- **Preuve** : `src/services/apiCrud.ts:120-123`, `:141-151`, `:167-170`. `src/services/rentalNotifications.ts:156-159`. `src/services/rentalActorsService.ts:38`, `:82-87`.
+- **Cible** :
+  - trigger `AFTER INSERT/UPDATE/DELETE` qui écrit dans une table `notification_outbox` ;
+  - Database Webhook ou Edge Function qui traite l'outbox, avec déduplication et nouvelles tentatives ;
+  - supprime aussi le contournement `isLocalEnv()`.
+
+### NOTIF-02
+
+**Notifications redondantes ou incohérentes** · Effort M
+
+- [ ] À faire
+- **Constat** :
+  - Chaque destinataire reçoit sur 3 canaux : ligne in-app, push et email.
+  - L'auteur d'une action est notifié de sa propre action.
+  - Le push diffuse le passage en `pending`, pas l'email.
+  - Si la recherche des acteurs échoue, le nom affiché est « membre », et ce texte part dans les push et les emails.
+- **Preuve** : `src/services/rentalMessageBuilder.ts:55-56`, `src/services/emailNotifications.ts:138`, `src/services/rentalActorsService.ts:43`, `:66`.
+- **Voir** la [décision D4](#-décisions-métier-à-trancher).
+
+### DB-01
+
+**`schema.sql` désynchronisé et dangereux** · Effort M
+
+- [x] `schema.sql` resynchronisé le 09/12/2026 (non encore commité)
+- [ ] Reste : migration « baseline » pour rendre les migrations rejouables
+- **Constat initial** (ancien `schema.sql`) :
+  - la policy DELETE des échéanciers était absente (présente seulement dans `migrations/20261030120000…`) ;
+  - la garde de réactivation des échéanciers était obsolète ;
+  - les policies du forum étaient absentes (dans `feedback.sql`, non versionné) ;
+  - `sync_rental_financial_transaction` contenait une variante jamais déployée ;
+  - le fichier référençait une migration inexistante ;
+  - ⚠️ il **contenait des `drop table … cascade`** : l'exécuter sur la production aurait effacé les données.
+- **Réalisé** :
+  - État de la production relevé le 09/12/2026 : les 6 migrations locales sont toutes appliquées (`supabase migration list --remote`).
+  - `supabase/schema.sql` est désormais un **instantané fidèle de la production** (`supabase db dump --remote`, schéma seul), complété par la section Storage (bucket et 3 policies, relevées dans `pg_policies`). Il ne contient **aucun `DROP`**. L'en-tête du fichier explique comment le régénérer.
+  - Objets présents en production et découverts à cette occasion : 4 fonctions héritées `get_current_member_id` / `_role` / `_owner_id` / `_is_editor`, utilisées ni par l'app ni par les policies (à supprimer par une migration), et `rls_auto_enable` (gérée par la plateforme).
+- **Reste à faire** :
+  - Les migrations ne sont toujours pas rejouables : les tables de base (`members`, `rentals`…) n'existent dans aucune migration, et `seed.sql` (référencé dans `config.toml`) est absent. `supabase db reset` reste impossible.
+  - Correctif : créer `supabase/migrations/<horodatage>_baseline.sql` à partir de l'instantané, archiver les 6 migrations existantes, puis `supabase migration repair` sur la production pour marquer la baseline comme appliquée. Cette dernière étape **écrit dans l'historique des migrations de la prod** : à faire avec DB-02 (Docker ou projet de staging pour valider).
+
+### DB-02
+
+**Pas d'environnement de préproduction** · Effort M
+
+- [ ] À faire
+- **Constat** : un seul projet Supabase (`prod` dans `package.json`), utilisé aussi en développement local. Chaque test local écrit en production et peut notifier la famille (voir DATA-06).
+- **Correctif** : Supabase local (`supabase start`, une fois DB-01 traité) ou projet de staging, avec `"linkable": false` sur la prod dans `package.json`.
+
+### OPS-01
+
+**Aucun test automatisé** · Effort M
+
+- [ ] À faire. _Déjà signalé en août 2026._
+- **Cibles prioritaires** (fonctions pures, Vitest) :
+  - `src/services/financialCalculations.ts` (échéances, périodes, centimes) ;
+  - `src/utils/rentalUtils.ts` (tarif automatique, durées, dimanche midi) ;
+  - `src/services/permissions.ts` (matrice des rôles) ;
+  - `src/services/apiMappers.ts` (champs vidés, voir DATA-04) ;
+  - `src/services/changelogParser.ts`.
+- Ajouter `npm test` à la CI.
+
+### OPS-02
+
+**CI et release** · Effort S
+
+- [ ] À faire
+- La CI utilise Node 20 (fin de vie en avril 2026) : passer à Node 22 ou 24.
+- `npm ci --legacy-peer-deps` masque des conflits de dépendances.
+- `release.yml` crée le tag et la release **sans attendre la CI** (pas de `needs`).
+- Le tag est créé deux fois, par le hook post-commit local et par le workflow, d'où un conflit possible avec `git push --tags`.
+- Vérifier que Vercel ne déploie pas si la CI échoue.
+
+### OPS-03
+
+**Hook pre-commit trop large et non partagé** · Effort S
+
+- [ ] À faire
+- **Constat** : `.git/hooks/pre-commit` lance `npm run fix`, qui reformate **tout** le dépôt, puis `git add -A`. Les fichiers non suivis et les modifications volontairement non indexées partent dans le commit. Les hooks vivent dans `.git/hooks/`, donc ils ne sont ni versionnés ni partagés.
+- **Correctif** :
+  - déplacer les hooks dans `.githooks/` et lancer `git config core.hooksPath .githooks` (ou utiliser Husky) ;
+  - ne formater et ne restager que les fichiers déjà indexés (`git diff --cached --name-only`).
+
+### OPS-04
+
+**Le dernier commit n'a pas d'entrée de changelog** · Effort S
+
+- [x] Corrigé en 0.3.60 (entrée intégrée à la version 0.3.60)
+- `b21666f` (07/12, config Supabase) n'a d'entrée ni dans `CHANGELOG.md` ni dans `WHATS_NEW.md`. La dernière entrée est la 0.3.59 du 02/11.
+
+---
+
+## 🟢 P3 — Qualité du code, performance, UX, accessibilité
+
+### FE-01
+
+**La page Finances perd son état à chaque rafraîchissement** · Effort S
+
+- [ ] À faire
+- **Constat** :
+  - `useFinancials` repasse `loading` à `true` à chaque `refresh`, et la page affiche alors `<LoadingScreen />`, ce qui démonte toute la page.
+  - Résultats : saisie en ligne perdue, « Historique » refermé, flash après chaque action.
+  - Le rafraîchissement du jeton Supabase change l'identité de `currentMember` et déclenche le même effet.
+- **Preuve** : `src/hooks/useFinancials.ts:25-27`, `:50`. `src/pages/FinancialsPage.tsx:446`. `src/App.tsx:174-207`, `:385`.
+
+### FE-02
+
+**Le filtre « propriétaire » se réinitialise après chaque action** · Effort S
+
+- [ ] À faire
+- **Preuve** : `src/pages/RentalsPage.tsx:104-111`. L'effet dépend de `currentMember`, qui est recréé à chaque `refresh()` (`App.tsx:161`).
+
+### FE-03
+
+**Les erreurs s'affichent trois fois** · Effort S
+
+- [ ] À faire
+- **Constat** : un toast, `setError` sur le contexte global (qui ouvre la modale `ErrorModal`) et `<ErrorDisplay>` en ligne.
+- **Exemples** : `useRentalModals.ts:161-166`, `SuggestionsPage.tsx:71-76`, `MembersPage.tsx:96-103`, `FinancialsPage.tsx:183-192`.
+- **Correctif** : définir une règle unique, par exemple toast pour les échecs d'action et inline pour les erreurs de chargement.
+
+### FE-04
+
+**Écran d'erreur après un déploiement** · Effort S
+
+- [ ] À faire
+- **Constat** : un onglet ouvert avant un déploiement demande l'ancien chunk de la page Finances, qui renvoie 404. Il tombe sur l'`ErrorBoundary` racine, et « Réessayer » ne fait rien : `React.lazy` garde la promesse rejetée.
+- **Preuve** : `src/components/app/AppViewRouter.tsx:11-14`.
+- **Correctif** : recharger la page sur une erreur de chunk, et proposer « nouvelle version disponible » (voir PWA-01).
+
+### FE-05
+
+**Texte perdu en cas d'erreur dans les Suggestions** · Effort S
+
+- [ ] À faire
+- **Constat** : les handlers de la page interceptent l'erreur. Le composant enfant croit donc à un succès et vide sa saisie : nouveau message, réponse ou édition.
+- **Preuve** : `src/components/suggestions/SuggestionMessageForm.tsx:17-18`, `SuggestionMessageList.tsx:46-48`, `SuggestionMessageCard.tsx:68-70`.
+
+### FE-06
+
+**Composants et fichiers trop gros, prop drilling, refetch complet** · Effort L
+
+- [ ] À faire
+- **Composants à découper** :
+  - `FinancialsPage.tsx` (786 lignes) : hook `useFinancialMutations`, puis un composant par onglet.
+  - `FinancialTransactionList.tsx` (532 lignes) : vue desktop et vue mobile dupliquées.
+  - `App.tsx` (476 lignes) : hooks `useAppData`, `useAuthSession`, `useDeepLink`, `useDebugImpersonation`.
+  - `types.ts` (655 lignes) : environ 45 interfaces de props mélangées aux types métier, et un import inversé depuis `services/changelogParser`.
+- **Prop drilling** : AppShell → AppViewRouter (15 props) → pages → `RentalDialogs` (environ 20 props). Un contexte de données (membres, locations, membre courant, refresh) le supprimerait.
+- **Refetch complet** : chaque action recharge le membre courant, tous les membres et toutes les locations. Or `createRental` et `updateRental` renvoient déjà la ligne : il suffit de patcher l'état local.
+
+### FE-07
+
+**Code mort** · Effort S
+
+- [ ] À faire
+- **Fichiers et exports inutilisés** :
+  - `src/hooks/usePermissions.ts` (fichier entier) ;
+  - `parseChangelogForVersion`, seul utilisateur de l'import `CHANGELOG.md?raw` (82 Ko) ;
+  - `parseWhatsNewForVersion`, `getCurrentPushSubscriptionRecord`, `hasPermission`, `getMemberRoleLabel`, `MEMBER_ROLE_*_MAP`, le type `NotificationPayload`.
+- **Divers** :
+  - `CACHE_NAME` dans `public/sw.js` ;
+  - l'appel à `useRentalModals` dans `DashboardPage.tsx:23` ;
+  - `handleSignOut` défini deux fois dans `App.tsx`.
+
+### FE-08
+
+**Écarts aux conventions du projet** · Effort M
+
+- [ ] À faire
+- **snake_case hors des mappers** : `App.tsx:355-363`, `hooks/useAuthorization.ts`, `services/rentalActorsService.ts`, plusieurs fonctions d'`apiCrud.ts` (catégories, suggestions, page publique), `services/pushNotifications.ts:113`.
+- **Textes hors `messageCatalog`** : environ 21 textes de toast écrits en dur, surtout dans `useRentalModals.ts`.
+- **`console.error`** au lieu du logger : `apiCrud.ts:342`.
+- **`isLocalEnv()` dupliqué** avec un comportement différent : `apiCrud.ts:52-57` vs `emailNotifications.ts:294-297`. _Déjà signalé en août._
+- **Libellés de statut écrits en dur** dans `RentalDetail.tsx` et `RentalForm.tsx` au lieu de `rentalStatus.ts`.
+
+### PERF-01
+
+**Performance** · Effort M
+
+- [ ] À faire
+- **Lazy loading** : `PublicPage` (`/presentation`) n'est pas chargée à la demande. Un visiteur anonyme télécharge toute l'app.
+- **Bundle** : `import packageJson from "../package.json"` embarque le fichier entier, scripts et ref Supabase compris. Utiliser `import { version }`.
+- **`schoolHolidaysService.ts`** : il parcourt tout l'historique des vacances 100 lignes à la fois, de façon séquentielle, à chaque chargement, avec un cache en mémoire seulement. Le filtrer par plage de dates, le mettre en cache dans `localStorage` et partager la promesse en cours.
+- **Calculs sans `useMemo`** : `DashboardStats.tsx:207-226`, `CalendarView.tsx:23-37`, `RentalsPage.tsx:122`. Ils sont relancés à chaque toast, car la valeur de `ToastContext` n'est pas mémoïsée.
+- **Calendrier** : le lien Google et le data-URL `.ics` sont reconstruits pour chaque carte, à chaque rendu (`RentalCard.tsx:32-46`).
+
+### PWA-01
+
+**Service worker et manifest** · Effort S
+
+- [ ] À faire
+- **Requêtes** : le handler `fetch` de `sw.js` relaie chaque requête, Supabase comprise. Cela ajoute de la latence, sans apporter de mode hors-ligne. Le supprimer, ou mettre en cache l'app shell.
+- **Mises à jour** : pas de flux « nouvelle version disponible » (`skipWaiting` + `clients.claim`, sans rechargement).
+- **Clic sur une notification** : `client.navigate` peut échouer sans repli vers `openWindow`.
+- **Manifest** : icônes `"any maskable"` combinées (déconseillé), pas de `lang` ni de `scope`.
+
+### A11Y-01
+
+**Accessibilité** · Effort M
+
+- [ ] À faire
+- **`Modal`** : pas de piège de focus ni de restauration du focus. L'id `modal-title` est en dur, donc dupliqué quand deux modales sont empilées. Escape ferme toutes les modales d'un coup. Le verrou de scroll est relâché trop tôt.
+- **`Combobox`** : les options ne se sélectionnent qu'avec `onMouseDown`. **Impossible de choisir un membre au clavier.** Aucun rôle ARIA.
+- **Éléments cliquables uniquement à la souris** : `Card` cliquable (cartes de location) et `CalendarCell` (jours du calendrier desktop).
+- **Attributs ARIA manquants** : pas d'`aria-current` sur la navigation, pas d'`aria-pressed` sur les filtres à bascule.
+- **Toasts** : les toasts d'erreur sont en `role="status"` au lieu de `role="alert"`, et la zone live n'est montée que lorsqu'un toast existe.
+
+### UX-01
+
+**Pas de bouton de création sur mobile** · Effort S
+
+- [ ] À faire. _Déjà signalé en août 2026._
+- **Constat** : « Nouvelle location » est masqué sur mobile dans le calendrier (`CalendarView.tsx:106`, `hidden sm:flex`). Pour un sub_member, le seul chemin est de toucher un jour du calendrier.
+- **Correctif** : bouton flottant (FAB) sur mobile.
+
+---
+
+## 🔁 Suivi de l'audit d'août 2026
+
+| Point de l'audit du 31/08/2026                            | Statut au 09/12/2026                                                                           |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 🔴 Notifications en doublon / garde de soumission         | **Partiel** : le bouton du formulaire est désactivé, mais la vraie cause est DATA-02 + DATA-03 |
+| 🔴 Sécuriser `notify-deploy`                              | **Toujours présent** → SEC-05                                                                  |
+| 🟠 `app_updated` absent de `buildPayload`                 | **Fausse alerte** : le `payload` est transmis tel quel, le type contient `app_updated`         |
+| 🟠 `previousStatus` dans `handleStatusChange`             | **Toujours présent** → DATA-03                                                                 |
+| 🟡 `isLocalEnv()` dupliqué                                | **Toujours présent** → FE-08                                                                   |
+| 🟡 `getRentalDays` dupliqué dans `DashboardStats`         | ✅ **Corrigé**                                                                                 |
+| 🟡 `topic: "all"` sans filtre `is_allowed`                | **Toujours présent** → SEC-06                                                                  |
+| 🟢 Tests unitaires Vitest                                 | **Toujours absents** → OPS-01                                                                  |
+| 🟢 FAB mobile                                             | **Toujours présent** → UX-01                                                                   |
+| Fallback `ownerName: "membre"` dans `rentalActorsService` | **Toujours présent** → NOTIF-02                                                                |
+
+---
+
+## ❓ Décisions métier à trancher
+
+| ID  | Question                                                                                             | Impacte  |
+| --- | ---------------------------------------------------------------------------------------------------- | -------- |
+| D1  | Deux réservations peuvent-elles se chevaucher (demandes `pending` concurrentes, plusieurs groupes) ? | DATA-09  |
+| D2  | Un sub_member ou un owner non-éditeur peut-il déplacer une location **déjà confirmée** ?             | DATA-10  |
+| D3  | Qui peut supprimer une location **payée ou terminée** ?                                              | DATA-08  |
+| D4  | Faut-il notifier l'auteur de sa propre action ? Un seul canal par défaut (push **ou** email) ?       | NOTIF-02 |
+| D5  | Les sub_members doivent-ils voir les coordonnées (email, adresse) des autres membres ?               | SEC-09   |
+
+---
+
+## 📓 Journal des évolutions
+
+| Date       | Version | IDs traités                     | Commit / PR   | Notes                                                                                                                                                                                                        |
+| ---------- | ------- | ------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-09 | 0.3.60  | SEC-08, DB-01 (partiel), OPS-04 | _non commité_ | Synchronisation local ↔ Supabase : 5 Edge Functions versionnées (identiques au déployé), `schema.sql` remplacé par l'instantané de prod. Découverte : `verify_jwt: false` sur toutes les fonctions (SEC-01). |

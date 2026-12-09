@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.60] - 9 décembre 2026
+
+### Ce qui change pour vous
+
+- **Petites améliorations en coulisses** : rien ne change dans l'utilisation de l'application. Cette version prépare le terrain pour les prochaines améliorations de sécurité et de fiabilité.
+
 ## [0.3.59] - 2 novembre 2026
 
 ### Ce qui change pour vous
