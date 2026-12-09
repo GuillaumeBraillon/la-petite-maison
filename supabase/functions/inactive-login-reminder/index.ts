@@ -168,7 +168,9 @@ const buildResetLink = async (email: string): Promise<string | undefined> => {
 };
 
 const dispatchReminderEmail = async (email: string, template: EmailTemplate): Promise<void> => {
+  // En-tête explicite : send-email reconnaît l'appel interne à la clé service-role.
   const { error } = await supabase.functions.invoke("send-email", {
+    headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
     body: {
       memberEmails: [],
       directEmails: [email],

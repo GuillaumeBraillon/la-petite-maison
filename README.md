@@ -370,15 +370,15 @@ Projet Supabase lié : déclaré dans `package.json` (champ `supabase`), vérifi
 
 Le code de toutes les fonctions est versionné dans `supabase/functions/<nom>/index.ts` ; il est identique au code déployé (vérifié le 09/12/2026).
 
-| Fonction                  | Rôle                                                                                                         | Appelée par                                                            |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `send-push`               | Résout les destinataires, enregistre `user_notifications`, envoie le Web Push, purge les abonnements expirés | Front (`pushService.ts`)                                               |
-| `send-email`              | Filtre les destinataires selon leurs préférences et envoie via Brevo                                         | Front (`emailService.ts`)                                              |
-| `calendar-ics`            | Génère un fichier `.ics` à partir des paramètres de l'URL                                                    | Liens « Ajouter à l'agenda »                                           |
-| `notify-deploy`           | Push « nouvelle version » à tous les abonnés                                                                 | `ci.yml` après un changement de version sur `main`                     |
-| `inactive-login-reminder` | Email de relance aux membres inactifs (seuil et délai entre relances configurables)                          | `inactive-login-reminder.yml` (cron 08:00 UTC, secret `x-cron-secret`) |
+| Fonction                  | Rôle                                                                                                         | Appelée par                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `send-push`               | Résout les destinataires, enregistre `user_notifications`, envoie le Web Push, purge les abonnements expirés | Front (`pushService.ts`)                                                      |
+| `send-email`              | Filtre les destinataires selon leurs préférences et envoie via Brevo                                         | Front (`emailService.ts`)                                                     |
+| `calendar-ics`            | Génère un fichier `.ics` à partir des paramètres de l'URL                                                    | Liens « Ajouter à l'agenda »                                                  |
+| `notify-deploy`           | Push « nouvelle version » à tous les abonnés                                                                 | `ci.yml` après un changement de version sur `main` (secret `x-deploy-secret`) |
+| `inactive-login-reminder` | Email de relance aux membres inactifs (seuil et délai entre relances configurables)                          | `inactive-login-reminder.yml` (cron 08:00 UTC, secret `x-cron-secret`)        |
 
-> ⚠️ Toutes les fonctions sont actuellement déployées avec `verify_jwt: false` : chacune doit donc contrôler elle-même l'appelant. Plusieurs ne le font pas encore correctement (voir `ROADMAP.md`, SEC-01, SEC-05, SEC-06).
+> ⚠️ Toutes les fonctions sont actuellement déployées avec `verify_jwt: false` : chacune doit donc contrôler elle-même l'appelant. Les durcissements restants sont suivis dans `ROADMAP.md` (SEC-06 pour `send-push`).
 
 ```bash
 supabase functions list                          # état déployé (version, verify_jwt)
@@ -435,12 +435,13 @@ npm run dev               # http://localhost:5173
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`                                                                | `send-push`                   |
 | `BREVO_API_KEY`, `EMAIL_SENDER_ADDRESS`, `EMAIL_SENDER_NAME`, `APP_URL`                                                 | `send-email`, relances        |
 | `INACTIVE_REMINDER_CRON_SECRET`, `INACTIVE_REMINDER_DAYS`, `INACTIVE_REMINDER_COOLDOWN_DAYS`, `INACTIVE_REMINDER_LIMIT` | `inactive-login-reminder`     |
+| `NOTIFY_DEPLOY_SECRET` (même valeur que le secret GitHub)                                                               | `notify-deploy`               |
 
 Générer une paire de clés VAPID : `npx web-push generate-vapid-keys`.
 
 ### Secrets GitHub Actions
 
-`SUPABASE_FUNCTIONS_URL`, `SUPABASE_ANON_KEY` (notification de déploiement) et `INACTIVE_REMINDER_CRON_SECRET` (relances).
+`SUPABASE_FUNCTIONS_URL`, `SUPABASE_ANON_KEY` et `NOTIFY_DEPLOY_SECRET` (notification de déploiement), `INACTIVE_REMINDER_CRON_SECRET` (relances).
 
 ---
 

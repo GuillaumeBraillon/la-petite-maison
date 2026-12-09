@@ -5,6 +5,22 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.63] - 2026-12-10
+
+### Sécurité
+
+- **Notification de déploiement protégée par un secret** (ROADMAP SEC-05) :
+  - Edge Function `notify-deploy` : refuse tout appel sans l'en-tête `x-deploy-secret` correct (secret `NOTIFY_DEPLOY_SECRET`, comparaison en temps constant) ;
+  - `ci.yml` envoie ce secret (secret GitHub `NOTIFY_DEPLOY_SECRET`) et saute l'étape proprement s'il n'est pas configuré.
+
+### Corrigé
+
+- **Appels internes entre Edge Functions** : `notify-deploy` (vers `send-push`) et `inactive-login-reminder` (vers `send-email`) envoient désormais explicitement l'en-tête `Authorization` avec la clé service-role. `notify-deploy` utilisait `supabase-js@2` non figé : la version servie par esm.sh n'ajoutait plus cet en-tête, et `send-push` refusait l'appel. Version figée à `2.57.4`, comme les autres fonctions.
+
+### Documentation
+
+- **README** : secrets `NOTIFY_DEPLOY_SECRET` (Supabase et GitHub) ajoutés.
+
 ## [0.3.62] - 2026-12-09
 
 ### Sécurité

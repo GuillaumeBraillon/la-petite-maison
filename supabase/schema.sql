@@ -2,13 +2,13 @@
 -- La Petite Maison : schéma de référence (instantané de PRODUCTION)
 -- ============================================================
 --
--- Généré le 2026-12-09 depuis le projet Supabase "prod" (fhbnxlpsinlhtimmhvrh)
+-- Généré le 2026-12-09 (mis à jour le 2026-12-10) depuis le projet Supabase "prod" (fhbnxlpsinlhtimmhvrh)
 -- avec `supabase db dump --remote` (schéma uniquement, aucune donnée),
 -- puis complété par la section Storage en fin de fichier.
 -- Les schémas gérés par Supabase (auth, storage, realtime, extensions…) sont exclus.
 --
 -- Ce fichier décrit l'état RÉEL de la base de production. Il fait foi.
--- Il intègre les 6 migrations de supabase/migrations/ et les policies du forum
+-- Il intègre les migrations de supabase/migrations/ et les policies du forum
 -- (anciennement supabase/feedback.sql, jamais versionné).
 --
 -- Usage :
@@ -1457,7 +1457,7 @@ CREATE POLICY "members_admin_update" ON "public"."members" FOR UPDATE USING ("pu
 
 
 
-CREATE POLICY "members_insert_own_bootstrap_row" ON "public"."members" FOR INSERT WITH CHECK ((("auth"."role"() = 'authenticated'::"text") AND "public"."is_current_user_member_row"("auth_user_id", "email") AND ("is_allowed" = false) AND ("role" = 'sub_member'::"text") AND ("is_editor" = false) AND ("owner_id" IS NULL)));
+CREATE POLICY "members_insert_own_bootstrap_row" ON "public"."members" FOR INSERT WITH CHECK ((("auth"."role"() = 'authenticated'::"text") AND ("auth_user_id" = "auth"."uid"()) AND ("public"."current_auth_email"() IS NOT NULL) AND ("lower"("email") = "public"."current_auth_email"()) AND ("is_allowed" = false) AND ("role" = 'sub_member'::"text") AND ("is_editor" = false) AND ("owner_id" IS NULL)));
 
 
 

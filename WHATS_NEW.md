@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.63] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Alerte « nouvelle version » rétablie** : vous êtes de nouveau prévenu par une notification quand une mise à jour de l'application est disponible.
+
 ## [0.3.62] - 9 décembre 2026
 
 ### Ce qui change pour vous

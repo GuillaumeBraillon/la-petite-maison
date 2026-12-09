@@ -117,7 +117,7 @@ Points à traiter :
 
 **Usurpation d'identité à l'inscription** · Effort S
 
-- [x] Corrigé en 0.3.62 (migration `20261209130000_members_bootstrap_insert_requires_auth_email.sql` + garde dans `createMember`). **Migration à appliquer** (`npm run supabase:push`).
+- [x] Corrigé en 0.3.62 (migration `20261209130000_members_bootstrap_insert_requires_auth_email.sql` + garde dans `createMember`). Migration appliquée en prod le 10/12/2026 (policy vérifiée dans le dump, `schema.sql` mis à jour). Contrôle SQL des fiches dont l'email diffère du compte rattaché : 0.
 - **Constat** : la policy d'insertion `members_insert_own_bootstrap_row` passe dès que `auth_user_id = auth.uid()`. La colonne `email` est alors libre (`is_current_user_member_row` fait un **OU** entre l'uid et l'email).
 - **Preuve** : `supabase/schema.sql` : fonction `is_current_user_member_row` et policy `members_insert_own_bootstrap_row`. `src/services/apiCrud.ts:68-80` : sur un conflit 23505, `createMember` réutilise la ligne existante, qui garde l'`auth_user_id` de l'attaquant.
 - **Impact** : un inconnu se connecte avec Google, insère une demande « Marie Dupont, marie@famille.fr », et l'admin l'autorise en croyant reconnaître un proche. L'attaquant obtient le rôle choisi par l'admin, jusqu'à `admin`.
@@ -139,7 +139,7 @@ Points à traiter :
 
 **`notify-deploy` n'authentifie pas l'appelant** · Effort S
 
-- [ ] À faire. _Déjà signalé en août 2026._
+- [x] Corrigé en 0.3.63 dans le code (secret `x-deploy-secret` / `NOTIFY_DEPLOY_SECRET`, comparaison en temps constant ; `ci.yml` l'envoie). `notify-deploy` déployé le 10/12/2026 (version 11, identique au local) : secret `NOTIFY_DEPLOY_SECRET` créé côté Supabase (tableau de bord) et GitHub ; sans secret ou avec un faux secret → 401 (vérifié). Secret vérifié par un appel de test (`testUserId`), qui a révélé un appel interne `notify-deploy` → `send-push` sans en-tête `Authorization` (`supabase-js@2` non figé) : corrigé (en-tête explicite, version figée) et redéployé le 10/12 (`notify-deploy` v14, `inactive-login-reminder` v6, identiques au local). Envoi de bout en bout à confirmer : test `testUserId` ou log CI du prochain push.
 - **Constat** : aucune vérification de l'appelant. La fonction crée un client service-role et diffuse un push à tous. Le paramètre `testUserId` permet de cibler un utilisateur précis.
 - **Preuve** : `supabase/functions/notify-deploy/index.ts:9-43`, `.github/workflows/ci.yml:53-57` (clé anon seule).
 - **Impact** : n'importe qui peut spammer tous les abonnés et remplir `user_notifications`.
@@ -171,7 +171,7 @@ Points à traiter :
 
 **Vérifier que « Confirm email » est activé en production** · Effort S
 
-- [ ] À vérifier
+- [x] Vérifié le 10/12/2026 : la confirmation d'email est activée en production (`/auth/v1/settings` → `mailer_autoconfirm: false`). Un compte email/mot de passe non confirmé n'obtient pas de session, donc pas de JWT pour se rattacher à une fiche. Le réglage local de `config.toml` (`enable_confirmations = false`) ne concerne que la pile Docker locale.
 - **Constat** : toute l'identité repose sur le claim `email` du JWT. `useAuthorization.ts:124-197` retrouve le membre par email puis réécrit son `auth_user_id`.
 - **Impact** : si la confirmation d'email est désactivée sur le projet hébergé, un `signUp` avec l'email d'un membre existant (`LoginScreen.tsx:52`) permet de prendre son compte, admin compris. En local, `supabase/config.toml:228` a `enable_confirmations = false`.
 - **Action** : contrôler le réglage dans le dashboard Supabase (Auth → Providers → Email). Ensuite, ne rattacher par email que si `email_confirmed_at` est renseigné.
@@ -662,10 +662,12 @@ Points à traiter :
 
 ## 📓 Journal des évolutions
 
-| Date       | Version | IDs traités                     | Commit / PR   | Notes                                                                                                                                                                                                        |
-| ---------- | ------- | ------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-09 | 0.3.62  | SEC-03                          | _non commité_ | Policy d'insertion de la demande d'accès : identifiant ET email de session. `createMember` ne fusionne qu'avec une demande en attente. Migration à appliquer.                                                |
-| 2026-12-09 | 0.3.62  | SEC-02                          | _non commité_ | URL des notifications limitées aux chemins internes (`send-push`, app, service worker) + validation du payload. CSP reportée. `send-push` déployé (v17), base saine (0 lien externe).                        |
-| 2026-12-09 | 0.3.61  | SEC-01 (phase 1)                | `a8635e8`     | `send-email` : authentification, destinataires limités aux membres, un envoi par destinataire, validation. Déployé (v9), tests de refus OK.                                                                  |
-| 2026-12-09 | 0.3.61  | —                               | `34446b2`     | Emails activés par défaut (opt-out) : migration + formulaires. Demande métier (public de retraités). Migration appliquée en prod le 09/12 (vérifiée : défaut `true`, `schema.sql` identique au dump).        |
-| 2026-12-09 | 0.3.60  | SEC-08, DB-01 (partiel), OPS-04 | `b41a795`     | Synchronisation local ↔ Supabase : 5 Edge Functions versionnées (identiques au déployé), `schema.sql` remplacé par l'instantané de prod. Découverte : `verify_jwt: false` sur toutes les fonctions (SEC-01). |
+| Date       | Version | IDs traités                     | Commit / PR   | Notes                                                                                                                                                                                                         |
+| ---------- | ------- | ------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-10 | 0.3.63  | SEC-07                          | —             | Vérification : confirmation d'email activée en production (`mailer_autoconfirm: false`). Aucun changement de code.                                                                                            |
+| 2026-12-10 | 0.3.63  | SEC-05                          | _non commité_ | `notify-deploy` protégé par un secret partagé avec la CI. Fonction déployée (v11), secrets en place, refus vérifiés (401).                                                                                    |
+| 2026-12-09 | 0.3.62  | SEC-03                          | `1ab53f3`     | Policy d'insertion de la demande d'accès : identifiant ET email de session. `createMember` ne fusionne qu'avec une demande en attente. Migration appliquée le 10/12 (vérifiée), aucune fiche usurpée en base. |
+| 2026-12-09 | 0.3.62  | SEC-02                          | `1ab53f3`     | URL des notifications limitées aux chemins internes (`send-push`, app, service worker) + validation du payload. CSP reportée. `send-push` déployé (v17), base saine (0 lien externe).                         |
+| 2026-12-09 | 0.3.61  | SEC-01 (phase 1)                | `a8635e8`     | `send-email` : authentification, destinataires limités aux membres, un envoi par destinataire, validation. Déployé (v9), tests de refus OK.                                                                   |
+| 2026-12-09 | 0.3.61  | —                               | `34446b2`     | Emails activés par défaut (opt-out) : migration + formulaires. Demande métier (public de retraités). Migration appliquée en prod le 09/12 (vérifiée : défaut `true`, `schema.sql` identique au dump).         |
+| 2026-12-09 | 0.3.60  | SEC-08, DB-01 (partiel), OPS-04 | `b41a795`     | Synchronisation local ↔ Supabase : 5 Edge Functions versionnées (identiques au déployé), `schema.sql` remplacé par l'instantané de prod. Découverte : `verify_jwt: false` sur toutes les fonctions (SEC-01).  |
