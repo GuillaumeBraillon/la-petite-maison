@@ -416,3 +416,29 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
+
+# ------------------------------------------------------------
+# Edge Functions : vérification du JWT par la passerelle Supabase
+# ------------------------------------------------------------
+# Toutes les fonctions sont déployées SANS vérification par la passerelle
+# (état constaté en production le 2026-12-09). L'authentification est faite
+# DANS chaque fonction :
+#   - send-email, send-push : session d'un membre autorisé ou clé service-role ;
+#   - inactive-login-reminder : en-tête x-cron-secret (appel GitHub Actions) ;
+#   - calendar-ics : public par conception (liens « Ajouter à l'agenda ») ;
+#   - notify-deploy : à sécuriser (ROADMAP SEC-05).
+# Déclaré ici pour que `supabase functions deploy` ne change pas ce réglage.
+[functions.send-email]
+verify_jwt = false
+
+[functions.send-push]
+verify_jwt = false
+
+[functions.notify-deploy]
+verify_jwt = false
+
+[functions.calendar-ics]
+verify_jwt = false
+
+[functions.inactive-login-reminder]
+verify_jwt = false

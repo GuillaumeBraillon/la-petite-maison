@@ -5,6 +5,22 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.61] - 2026-12-09
+
+### Sécurité
+
+- **Envoi d'emails renforcé** (Edge Function `send-email`, ROADMAP SEC-01) :
+  - l'appelant doit être un membre autorisé (session valide) ou un appel interne service-role ;
+  - les destinataires sont limités aux membres autorisés de la base ;
+  - l'envoi sans tenir compte des préférences (bienvenue, relance) est réservé aux admins ;
+  - un email distinct est envoyé à chaque destinataire ;
+  - les requêtes sont validées (types, tailles, 50 destinataires au maximum) ;
+  - la réponse ne renvoie plus que des compteurs.
+
+### Technique
+
+- **`supabase/config.toml`** : réglage `verify_jwt` déclaré explicitement pour chaque Edge Function, pour que les déploiements via la CLI conservent le comportement actuel.
+
 ## [0.3.60] - 2026-12-09
 
 ### Technique

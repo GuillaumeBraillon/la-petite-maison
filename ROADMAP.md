@@ -68,7 +68,8 @@ Points à traiter :
 
 **`send-email` est un relais d'email ouvert** · Effort M
 
-- [ ] À faire
+- [x] Corrigé en 0.3.61, déployé le 09/12/2026 (version 9 de la fonction, refus vérifiés : sans jeton et avec un jeton forgé → 401)
+- [ ] Reste (phase 2) : générer le contenu des emails côté serveur
 - **Constat** :
   - La fonction vérifie seulement la _présence_ d'un en-tête `Authorization: Bearer …`. Elle ne valide pas le jeton.
   - `directEmails` accepte n'importe quelle adresse, sans filtre.
@@ -85,6 +86,14 @@ Points à traiter :
   - construire le sujet et le HTML **côté serveur** à partir d'un type d'événement et des templates ;
   - un envoi par destinataire, ou en BCC ;
   - ne plus renvoyer `recipients`.
+- **Réalisé en 0.3.61** (`supabase/functions/send-email/index.ts`) :
+  - authentification : session d'un membre `is_allowed` vérifiée avec `auth.getUser`, ou clé service-role. La clé anon et les jetons invalides sont refusés (401/403) ;
+  - destinataires limités aux membres autorisés. `directEmails` est réservé aux admins et au service-role ;
+  - un envoi Brevo par destinataire ;
+  - validation de la requête (types, longueurs, sujet sans retour à la ligne, 50 destinataires au maximum) ;
+  - la réponse ne renvoie plus que `{ sent, failed }` ;
+  - `verify_jwt` déclaré explicitement dans `supabase/config.toml`.
+- **Risque résiduel (phase 2)** : un membre autorisé peut encore choisir le sujet et le HTML d'un email envoyé à d'autres membres. Correctif : passer un type d'événement et un `rentalId`, puis générer le contenu côté serveur à partir des templates (`src/services/emailTemplates.ts` à déplacer dans la fonction).
 
 ### SEC-02
 
@@ -654,4 +663,5 @@ Points à traiter :
 
 | Date       | Version | IDs traités                     | Commit / PR   | Notes                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-09 | 0.3.60  | SEC-08, DB-01 (partiel), OPS-04 | _non commité_ | Synchronisation local ↔ Supabase : 5 Edge Functions versionnées (identiques au déployé), `schema.sql` remplacé par l'instantané de prod. Découverte : `verify_jwt: false` sur toutes les fonctions (SEC-01). |
+| 2026-12-09 | 0.3.61  | SEC-01 (phase 1)                | _non commité_ | `send-email` : authentification, destinataires limités aux membres, un envoi par destinataire, validation. Déployé (v9), tests de refus OK.                                                                  |
+| 2026-12-09 | 0.3.60  | SEC-08, DB-01 (partiel), OPS-04 | `b41a795`     | Synchronisation local ↔ Supabase : 5 Edge Functions versionnées (identiques au déployé), `schema.sql` remplacé par l'instantané de prod. Découverte : `verify_jwt: false` sur toutes les fonctions (SEC-01). |

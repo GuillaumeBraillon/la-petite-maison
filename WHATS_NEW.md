@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.61] - 9 décembre 2026
+
+### Ce qui change pour vous
+
+- **Emails plus sûrs** : les emails de La Petite Maison ne peuvent plus être envoyés que par l'application elle-même, et uniquement aux membres. Chaque email vous est adressé personnellement : les adresses des autres destinataires n'apparaissent plus.
+
 ## [0.3.60] - 9 décembre 2026
 
 ### Ce qui change pour vous
