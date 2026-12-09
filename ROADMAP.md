@@ -209,7 +209,7 @@ Points à traiter :
 
 **Paiements enregistrés à 0 € dans les Finances** · Effort M
 
-- [ ] À faire
+- [x] Corrigé en 0.3.66 : repli `price + electricity_cost` dans le trigger (migration `20261210120000_rental_payment_amount_fallback.sql`), total final calculé à l'enregistrement d'une location terminée, bouton « Marquer comme payé » limité aux locations terminées dans la fiche. Une location gratuite (0 €) est légitime (travaux) et reste à 0 €. Migration appliquée le 10/12/2026 (vérifiée dans le dump, `schema.sql` régénéré). Contrôle de l'existant : aucune location payée sans total final, aucun rattrapage nécessaire.
 - **Constat** :
   - Le trigger SQL qui crée les revenus calcule `total_amount := greatest(coalesce(new.total_price, 0), 0)`.
   - Or `total_price` est souvent `NULL`. Il n'est calculé que lors d'une saisie dans le formulaire (`set()`), pas au passage à « Terminé » (`setValues`), et les créations restreintes envoient `totalPrice: undefined`.
@@ -261,7 +261,7 @@ Points à traiter :
 
 **Un prix à 0 € est recalculé à l'édition** · Effort S
 
-- [ ] À faire
+- [x] Corrigé en 0.3.66 : tarif automatique seulement si aucun tarif n'est fourni (`rentalFormUtils.ts`). Les locations gratuites sont légitimes (travaux).
 - **Preuve** : `src/components/rentals/rentalFormUtils.ts:70`, `if (!initialValues?.price)` : 0 est traité comme une valeur absente.
 - **Impact** : modifier un séjour gratuit applique le tarif automatique.
 - **Correctif** : `if (initialValues?.price === undefined)`.
@@ -665,14 +665,15 @@ Points à traiter :
 
 ## 📓 Journal des évolutions
 
-| Date       | Version | IDs traités                     | Commit / PR   | Notes                                                                                                                                                                                                         |
-| ---------- | ------- | ------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-10 | 0.3.65  | SEC-06                          | _non commité_ | `send-push` : destinataires autorisés uniquement, ciblage par ID et envoi à tous restreints, plus d'oracle d'emails, anti-spam des demandes d'accès. Déployé (v20) et vérifié.                                |
-| 2026-12-10 | 0.3.64  | SEC-04                          | `cc549cb`     | Validateur : `auth_user_id` et email d'un membre autorisé figés (garde RLS + formulaire). Promotion de rôle conservée (D6). Migration appliquée et vérifiée le 10/12.                                         |
-| 2026-12-10 | 0.3.63  | SEC-07                          | `3a43b07`     | Vérification : confirmation d'email activée en production (`mailer_autoconfirm: false`). Aucun changement de code.                                                                                            |
-| 2026-12-10 | 0.3.63  | SEC-05                          | `3a43b07`     | `notify-deploy` protégé par un secret partagé avec la CI. Secrets en place, refus vérifiés (401), envoi CI confirmé (10/10).                                                                                  |
-| 2026-12-09 | 0.3.62  | SEC-03                          | `1ab53f3`     | Policy d'insertion de la demande d'accès : identifiant ET email de session. `createMember` ne fusionne qu'avec une demande en attente. Migration appliquée le 10/12 (vérifiée), aucune fiche usurpée en base. |
-| 2026-12-09 | 0.3.62  | SEC-02                          | `1ab53f3`     | URL des notifications limitées aux chemins internes (`send-push`, app, service worker) + validation du payload. CSP reportée. `send-push` déployé (v17), base saine (0 lien externe).                         |
-| 2026-12-09 | 0.3.61  | SEC-01 (phase 1)                | `a8635e8`     | `send-email` : authentification, destinataires limités aux membres, un envoi par destinataire, validation. Déployé (v9), tests de refus OK.                                                                   |
-| 2026-12-09 | 0.3.61  | —                               | `34446b2`     | Emails activés par défaut (opt-out) : migration + formulaires. Demande métier (public de retraités). Migration appliquée en prod le 09/12 (vérifiée : défaut `true`, `schema.sql` identique au dump).         |
-| 2026-12-09 | 0.3.60  | SEC-08, DB-01 (partiel), OPS-04 | `b41a795`     | Synchronisation local ↔ Supabase : 5 Edge Functions versionnées (identiques au déployé), `schema.sql` remplacé par l'instantané de prod. Découverte : `verify_jwt: false` sur toutes les fonctions (SEC-01).  |
+| Date       | Version | IDs traités                     | Commit / PR   | Notes                                                                                                                                                                                                                               |
+| ---------- | ------- | ------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-10 | 0.3.66  | DATA-01, DATA-05                | _non commité_ | Paiement : repli tarif + électricité dans le trigger, total final à l'enregistrement, bouton limité aux locations terminées. Tarif 0 € conservé à l'édition. Migration appliquée et vérifiée ; aucun paiement existant à rattraper. |
+| 2026-12-10 | 0.3.65  | SEC-06                          | `870cff8`     | `send-push` : destinataires autorisés uniquement, ciblage par ID et envoi à tous restreints, plus d'oracle d'emails, anti-spam des demandes d'accès. Déployé (v20) et vérifié.                                                      |
+| 2026-12-10 | 0.3.64  | SEC-04                          | `cc549cb`     | Validateur : `auth_user_id` et email d'un membre autorisé figés (garde RLS + formulaire). Promotion de rôle conservée (D6). Migration appliquée et vérifiée le 10/12.                                                               |
+| 2026-12-10 | 0.3.63  | SEC-07                          | `3a43b07`     | Vérification : confirmation d'email activée en production (`mailer_autoconfirm: false`). Aucun changement de code.                                                                                                                  |
+| 2026-12-10 | 0.3.63  | SEC-05                          | `3a43b07`     | `notify-deploy` protégé par un secret partagé avec la CI. Secrets en place, refus vérifiés (401), envoi CI confirmé (10/10).                                                                                                        |
+| 2026-12-09 | 0.3.62  | SEC-03                          | `1ab53f3`     | Policy d'insertion de la demande d'accès : identifiant ET email de session. `createMember` ne fusionne qu'avec une demande en attente. Migration appliquée le 10/12 (vérifiée), aucune fiche usurpée en base.                       |
+| 2026-12-09 | 0.3.62  | SEC-02                          | `1ab53f3`     | URL des notifications limitées aux chemins internes (`send-push`, app, service worker) + validation du payload. CSP reportée. `send-push` déployé (v17), base saine (0 lien externe).                                               |
+| 2026-12-09 | 0.3.61  | SEC-01 (phase 1)                | `a8635e8`     | `send-email` : authentification, destinataires limités aux membres, un envoi par destinataire, validation. Déployé (v9), tests de refus OK.                                                                                         |
+| 2026-12-09 | 0.3.61  | —                               | `34446b2`     | Emails activés par défaut (opt-out) : migration + formulaires. Demande métier (public de retraités). Migration appliquée en prod le 09/12 (vérifiée : défaut `true`, `schema.sql` identique au dump).                               |
+| 2026-12-09 | 0.3.60  | SEC-08, DB-01 (partiel), OPS-04 | `b41a795`     | Synchronisation local ↔ Supabase : 5 Edge Functions versionnées (identiques au déployé), `schema.sql` remplacé par l'instantané de prod. Découverte : `verify_jwt: false` sur toutes les fonctions (SEC-01).                        |

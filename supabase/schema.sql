@@ -638,7 +638,11 @@ begin
     create_payment := not old.is_paid;
   end if;
 
-  total_amount := greatest(coalesce(new.total_price, 0), 0);
+  -- ROADMAP DATA-01 : total_price n'est pas toujours renseigné (création restreinte,
+  -- passage à « Terminé » sans retoucher les montants). Sans total, on reprend le
+  -- tarif + l'électricité au lieu de compter 0 €. Une location gratuite (tarif 0,
+  -- sans électricité) reste bien à 0 €.
+  total_amount := greatest(coalesce(new.total_price, new.price + coalesce(new.electricity_cost, 0), 0), 0);
   electricity_amount := least(total_amount, greatest(round(coalesce(new.electricity_cost, 0), 2), 0));
   rental_amount := total_amount - electricity_amount;
 

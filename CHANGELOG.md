@@ -5,6 +5,16 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.66] - 2026-12-10
+
+### Corrigé
+
+- **Paiements de location enregistrés à 0 €** (ROADMAP DATA-01) :
+  - migration `20261210120000_rental_payment_amount_fallback.sql` : quand le total final n'est pas renseigné, le trigger `sync_rental_financial_transaction` reprend le tarif + l'électricité au lieu de 0 € ; une location gratuite (tarif à 0 €) reste à 0 € ;
+  - formulaire de location : une location terminée est enregistrée avec son total final (tarif + électricité) même si les montants n'ont pas été retouchés ;
+  - fiche de location : « Marquer comme payé » n'est proposé que pour une location terminée, comme sur la carte ; « Annuler le paiement » reste toujours disponible.
+- **Tarif à 0 € recalculé à la modification** (ROADMAP DATA-05) : une location gratuite (travaux, séjour offert) garde son tarif de 0 € quand on la modifie ; le tarif automatique n'est appliqué que si aucun tarif n'est fourni.
+
 ## [0.3.65] - 2026-12-10
 
 ### Sécurité

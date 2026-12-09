@@ -3,6 +3,14 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.66] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Paiements bien comptés dans les finances** : quand une location est marquée payée, son montant (tarif + électricité) apparaît désormais toujours dans les finances, même si le total final n'avait pas été saisi.
+- **Locations gratuites respectées** : une location à 0 € (travaux, séjour offert) garde son tarif à 0 € quand on la modifie.
+- **Paiement depuis la fiche** : le bouton « Marquer comme payé » n'apparaît plus que pour les locations terminées, comme sur la liste.
+
 ## [0.3.65] - 10 décembre 2026
 
 ### Ce qui change pour vous

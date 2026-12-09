@@ -68,7 +68,9 @@ export const buildInitialRentalFormValues = (
     base.actualEndDate = undefined;
   }
 
-  if (!initialValues?.price) {
+  // ROADMAP DATA-05 : un tarif à 0 € est légitime (location gratuite, travaux…) ;
+  // on ne calcule le tarif automatique que si aucun tarif n'est fourni.
+  if (initialValues?.price === undefined) {
     base.price = getAutoRentalPrice(base.startDate, base.endDate, base.guestCount);
   }
 

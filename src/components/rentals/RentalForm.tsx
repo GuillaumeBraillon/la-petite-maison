@@ -156,7 +156,13 @@ export const RentalForm = ({
     setLoading(true);
     try {
       // En création restreinte, le statut reste forcément "pending".
-      const submittedValues: RentalFormValues = isRestricted && !isEditing ? { ...values, status: "pending" } : values;
+      let submittedValues: RentalFormValues = isRestricted && !isEditing ? { ...values, status: "pending" } : values;
+      // ROADMAP DATA-01 : une location terminée doit avoir un total final, même si les
+      // montants n'ont pas été retouchés (le total n'est recalculé qu'à la saisie).
+      // Réservé aux profils non restreints : la RLS interdit aux autres de modifier ce champ.
+      if (!isRestricted && submittedValues.status === "completed" && submittedValues.totalPrice === undefined) {
+        submittedValues = { ...submittedValues, totalPrice: submittedValues.price + (submittedValues.electricityCost ?? 0) };
+      }
       await onSubmit(submittedValues);
     } finally {
       setLoading(false);

@@ -128,7 +128,9 @@ export const RentalDetail = ({
             {rental.isPaid ? "✓ Payé" : "💳 Non payé"}
           </span>
         </div>
-        {canTogglePayment && (
+        {/* ROADMAP DATA-01 : on marque payée une location terminée (comme sur la carte) ;
+            l'annulation reste possible à tout moment pour corriger une erreur. */}
+        {canTogglePayment && (rental.isPaid || rental.status === "completed") && (
           <button
             type="button"
             onClick={() => onTogglePayment?.(rental)}
