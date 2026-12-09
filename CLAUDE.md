@@ -19,6 +19,8 @@ npm run format:check   # prettier check (printWidth 160, double quotes)
 npm run fix            # format + lint:fix + tsc (what the pre-commit hook runs)
 npm run supabase:check # verify the local folder is linked to the prod Supabase project
 npm run supabase:migrations  # check link, then list remote migrations
+npm run supabase:push:dry    # check link, then preview pending migrations on production (read-only)
+npm run supabase:push        # check link, then apply pending migrations to production (asks for confirmation)
 ```
 
 There is no test runner. CI (`.github/workflows/ci.yml`) runs `format:check`, `tsc` and `lint` on Node 20. All three must pass.
@@ -52,8 +54,8 @@ There is no test runner. CI (`.github/workflows/ci.yml`) runs `format:check`, `t
 
 - There is a single Supabase project, `prod`, and local dev points at it. Production is the source of truth.
 - `supabase/schema.sql` is a **snapshot of production** (`supabase db dump --remote`, schema only) plus a hand-built Storage section at the end. Read it to know the real tables, functions, triggers and RLS policies. Never run it against production. Regenerate it after each migration; its header explains how to do that without Docker.
-- Schema changes go in a **new** `supabase/migrations/<timestamp>_<name>.sql`, applied with `supabase db push`. All 6 existing migrations are applied remotely. Migrations alone cannot rebuild the database yet, because there is no baseline migration (ROADMAP DB-01).
-- Commands that change production (`db push`, `migration repair`, `functions deploy`, `secrets set`) need explicit user approval. Read-only checks are fine: `npm run supabase:check`, `supabase migration list --remote`, `supabase functions list`, `supabase functions download --use-api`.
+- Schema changes go in a **new** `supabase/migrations/<timestamp>_<name>.sql`, previewed with `npm run supabase:push:dry` and applied with `npm run supabase:push`. Both run `supabase db push --remote`, because CLI v3 targets the local Docker stack without `--remote`. Every migration up to `20261030123000` is applied remotely. Migrations alone cannot rebuild the database yet, because there is no baseline migration (ROADMAP DB-01).
+- Commands that change production (`db push`, `migration repair`, `functions deploy`, `secrets set`) need explicit user approval. Read-only checks are fine: `npm run supabase:check`, `npm run supabase:migrations`, `npm run supabase:push:dry`, `supabase functions list`, `supabase functions download --use-api`.
 - Docker is not installed. To run `supabase db dump`, use `--dry-run` and execute the generated script with `PATH=/opt/homebrew/opt/libpq/bin:$PATH`, because the default `pg_dump` is 15 and the server is Postgres 17.
 - All Edge Functions are versioned in `supabase/functions/<name>/index.ts` and run on Deno. Deploy one with `supabase functions deploy <name>`. They are all deployed with `verify_jwt: false`, so each function must authenticate its caller itself.
 - The `inactive-login-reminder.yml` workflow calls the `inactive-login-reminder` function on a daily cron.

@@ -866,7 +866,7 @@ CREATE TABLE IF NOT EXISTS "public"."members" (
     "last_login" timestamp with time zone,
     "auth_user_id" "uuid",
     "auth_provider" "text",
-    "email_notifications_enabled" boolean DEFAULT false NOT NULL,
+    "email_notifications_enabled" boolean DEFAULT true NOT NULL,
     "last_inactive_reminder_at" timestamp with time zone,
     CONSTRAINT "members_allow_requires_profile_chk" CHECK ((("is_allowed" = false) OR (("length"(TRIM(BOTH FROM "label")) > 0) AND ("length"(TRIM(BOTH FROM "first_name")) > 0) AND ("length"(TRIM(BOTH FROM "last_name")) > 0)))),
     CONSTRAINT "members_role_check" CHECK (("role" = ANY (ARRAY['admin'::"text", 'owner'::"text", 'sub_member'::"text"])))
@@ -880,7 +880,7 @@ COMMENT ON COLUMN "public"."members"."is_editor" IS 'For role=owner: true = can 
 
 
 
-COMMENT ON COLUMN "public"."members"."email_notifications_enabled" IS 'Préférence utilisateur : true = recevoir les notifications par email (Brevo).';
+COMMENT ON COLUMN "public"."members"."email_notifications_enabled" IS 'Préférence utilisateur : true = recevoir les notifications par email (Brevo). Activé par défaut (opt-out).';
 
 
 

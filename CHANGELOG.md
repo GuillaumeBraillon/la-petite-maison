@@ -17,8 +17,20 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
   - les requêtes sont validées (types, tailles, 50 destinataires au maximum) ;
   - la réponse ne renvoie plus que des compteurs.
 
+### Modifié
+
+- **Notifications par email activées par défaut** (opt-out) :
+  - migration `20261209120000_email_notifications_enabled_by_default.sql` : défaut de `members.email_notifications_enabled` passé à `true`, et activation pour les membres en attente ou révoqués qui l'avaient à `false` ;
+  - les formulaires de création de membre (`MemberForm`, création rapide d'un membre « Famille & amis ») créent désormais les membres avec les emails activés ;
+  - chaque membre peut toujours les désactiver depuis son profil.
+
+### Documentation
+
+- **README** : nouvelle section « Emails : quand, par qui, pour qui », avec les cas d'envoi, les déclencheurs, les destinataires, les conditions et comment vérifier un envoi.
+
 ### Technique
 
+- **Scripts npm** : `supabase:push:dry` (simulation) et `supabase:push` (application) vérifient le projet lié, puis lancent `supabase db push --remote`.
 - **`supabase/config.toml`** : réglage `verify_jwt` déclaré explicitement pour chaque Edge Function, pour que les déploiements via la CLI conservent le comportement actuel.
 
 ## [0.3.60] - 2026-12-09

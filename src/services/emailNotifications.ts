@@ -286,8 +286,8 @@ export const notifyEmailDeletedRental = async (rental: Rental): Promise<void> =>
 
 /**
  * Envoie un email de bienvenue à un membre dont l'accès vient d'être autorisé.
- * Bypass le filtre `email_notifications_enabled` via `directEmails` (le membre
- * n'a pas encore pu activer les notifs puisqu'il ne s'est pas encore connecté).
+ * Bypass le filtre `email_notifications_enabled` via `directEmails` : l'email de
+ * bienvenue est envoyé même si la préférence a été désactivée.
  */
 export const notifyEmailMemberAuthorized = (member: { email?: string | null; firstName: string; lastName: string; ownerName?: string }): void => {
   if (!member.email) return;

@@ -15,7 +15,9 @@
     "tsc": "tsc --noEmit",
     "supabase:check": "node scripts/supabase-project.cjs check",
     "supabase:link": "node scripts/supabase-project.cjs link",
-    "supabase:migrations": "node scripts/supabase-project.cjs check && supabase migration list --remote"
+    "supabase:migrations": "node scripts/supabase-project.cjs check && supabase migration list --remote",
+    "supabase:push:dry": "node scripts/supabase-project.cjs check && supabase db push --remote --dry-run",
+    "supabase:push": "node scripts/supabase-project.cjs check && supabase db push --remote"
   },
   "supabase": {
     "default": "prod",

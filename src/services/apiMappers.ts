@@ -62,7 +62,7 @@ export const mapMemberFromDb = (db: DbMember): Member => ({
   address: db.address ?? undefined,
   ownerId: db.owner_id ?? undefined,
   isEditor: db.is_editor ?? false,
-  emailNotificationsEnabled: db.email_notifications_enabled ?? false,
+  emailNotificationsEnabled: db.email_notifications_enabled ?? true,
   createdAt: db.created_at,
   updatedAt: db.updated_at,
 });

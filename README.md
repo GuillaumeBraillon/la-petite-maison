@@ -18,6 +18,7 @@ Elle est responsive sur ordinateur et installable sur mobile (PWA), avec une pag
   - [Couche services](#couche-services)
   - [Rôles, autorisations et permissions](#rôles-autorisations-et-permissions)
   - [Notifications](#notifications)
+  - [Emails : quand, par qui, pour qui](#emails--quand-par-qui-pour-qui)
   - [Finances](#finances)
 - [Base de données](#-base-de-données)
 - [Edge Functions](#-edge-functions)
@@ -234,6 +235,88 @@ sequenceDiagram
 - `send-push` purge automatiquement les abonnements expirés (HTTP 404/410).
 - Voir `ROADMAP.md` (NOTIF-01) pour l'évolution prévue vers un envoi côté base.
 
+### Emails : quand, par qui, pour qui
+
+**Conditions pour recevoir un email de location**
+
+Un membre ne reçoit les emails de locations que si les 3 conditions suivantes sont réunies :
+
+1. il a une adresse email ;
+2. son accès est autorisé (`is_allowed`) ;
+3. il n'a **pas désactivé « Notifications par email »**. L'option est **activée par défaut** pour tout nouveau membre.
+   - Pour la désactiver : menu utilisateur (clic sur son nom, en haut) → icône enveloppe.
+   - Pour la réactiver : une icône enveloppe avec une croix apparaît dans la barre de navigation tant que les emails sont désactivés.
+
+**Règles générales**
+
+- **Ce qui ne déclenche pas d'email :** les actions faites depuis `localhost` ou en mode développement, et le paiement d'une location (push uniquement).
+- **Dédoublonnage :** chaque personne ne reçoit qu'un seul email par événement, dans sa version la plus personnelle (propriétaire, membre, validateur ou observateur). Chaque email est adressé individuellement, sans les adresses des autres destinataires.
+- **Autres canaux :** chaque événement de location crée aussi une notification dans l'app et un push. Ce tableau ne concerne que les emails.
+
+**Vocabulaire**
+
+| Terme                           | Définition                                                           |
+| ------------------------------- | -------------------------------------------------------------------- |
+| **Propriétaire de la location** | L'`owner` choisi dans la location                                    |
+| **Membre de la location**       | Le membre « Famille & amis » (`sub_member`) rattaché, s'il y en a un |
+| **Validateurs**                 | Les admins et les propriétaires éditeurs (`isEditor`)                |
+| **Autres propriétaires**        | Les `owner` qui ne sont pas validateurs                              |
+
+**Emails liés aux locations** (Brevo, via `send-email`, déclenchés par `src/services/emailNotifications.ts`)
+
+| Événement                           | Qui peut le déclencher                                                    |         Propriétaire de la location          | Membre de la location |  Validateurs   | Autres propriétaires |
+| ----------------------------------- | ------------------------------------------------------------------------- | :------------------------------------------: | :-------------------: | :------------: | :------------------: |
+| Nouvelle demande / location         | Tout membre autorisé (admin, propriétaire, famille & amis)                |                      ✅                      |          ✅           | ✅ (à valider) |    ✅ (pour info)    |
+| Location **confirmée**              | Validateurs (changement de statut)                                        |     ✅ avec liens « Ajouter à l'agenda »     | ✅ avec liens agenda  |       ✅       |          ✅          |
+| Location **refusée**                | Validateurs                                                               |                      ✅                      |          ✅           |       ✅       |          ✅          |
+| Location **remise en attente**      | Validateurs                                                               |                      ✅                      |          ✅           |       —        |          —           |
+| Location **terminée**               | Validateurs (statut « Terminé » dans le formulaire)                       | ✅ récapitulatif : durée, électricité, total |   ✅ récapitulatif    |       ✅       |          ✅          |
+| Location **supprimée**              | Admin et validateurs ; propriétaire et membre sur leurs propres locations |                      ✅                      |          ✅           |       ✅       |          ✅          |
+| Location marquée payée ou non payée | Validateurs                                                               |             — (push uniquement)              |           —           |       —        |          —           |
+
+**Emails liés aux comptes**
+
+| Email                                | Déclencheur                                                                                                                                  | Destinataire                                                                                                                                                                         | Préférence email respectée ? | Envoyé par                                       |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | ------------------------------------------------ |
+| **Bienvenue**                        | Un **admin** autorise un membre (page Membres)                                                                                               | Le membre autorisé                                                                                                                                                                   | Non, toujours envoyé         | `send-email` (Brevo)                             |
+| **Relance d'inactivité**             | Automatique, chaque jour à 08:00 UTC (GitHub Actions)                                                                                        | Membres autorisés avec un email, sans connexion depuis **30 jours** et pas relancés depuis **7 jours**. Les comptes email/mot de passe reçoivent en plus un lien de réinitialisation | Non                          | `inactive-login-reminder` → `send-email` (Brevo) |
+| **Confirmation d'inscription**       | Création d'un compte email/mot de passe sur l'écran de connexion                                                                             | La personne qui s'inscrit                                                                                                                                                            | —                            | Supabase Auth                                    |
+| **Réinitialisation du mot de passe** | « Mot de passe oublié » (connexion), carte utilisateur, ou un validateur depuis la fiche d'un membre (comptes email/mot de passe uniquement) | Le compte concerné                                                                                                                                                                   | —                            | Supabase Auth                                    |
+| **Changement d'email**               | Carte utilisateur (comptes email/mot de passe uniquement)                                                                                    | La nouvelle adresse (et l'ancienne selon le réglage Supabase)                                                                                                                        | —                            | Supabase Auth                                    |
+
+Les emails Supabase Auth utilisent les modèles et le serveur d'envoi configurés dans le dashboard Supabase (Authentication → Emails). Les seuils de la relance (30 et 7 jours) sont modifiables par les secrets `INACTIVE_REMINDER_*` ou lors d'un lancement manuel du workflow.
+
+**Vérifier qu'un email est bien parti**
+
+- **Logs de `send-email`** : dashboard Supabase → Edge Functions → `send-email` → Logs.
+  - `completed` indique le nombre d'emails envoyés (`sent`) et en échec (`failed`) ;
+  - `no_recipients` signifie qu'aucun destinataire n'avait activé les emails ;
+  - `rejected` indique un appel refusé.
+- **Historique Brevo** : dashboard Brevo → Transactionnel → Logs.
+- **Qui reçoit les emails de location ?** Pour savoir combien de membres ont gardé les emails activés, lancez dans le dashboard Supabase (SQL Editor) :
+
+  ```sql
+  select role, is_editor, count(*) as autorises,
+         count(*) filter (where email_notifications_enabled) as emails_actives
+  from public.members
+  where is_allowed
+  group by role, is_editor
+  order by role;
+  ```
+
+- **Tester sans déranger la famille** :
+  - **Emails de location (`send-email`, Brevo)** : activez les emails sur votre compte, créez une demande de test dont vous êtes le propriétaire, vérifiez l'email reçu, puis supprimez la demande.
+    - Si la requête ci-dessus montre que vous êtes seul à avoir activé les emails, personne d'autre ne reçoit d'email.
+    - Les validateurs et propriétaires recevront quand même une **notification push et dans l'app**, pour la création comme pour la suppression.
+    - Sinon, observez simplement la prochaine action réelle dans les logs.
+  - **Emails Supabase Auth** : « Mot de passe oublié » sur l'écran de connexion, avec votre propre adresse.
+
+Comportements connus, suivis dans `ROADMAP.md` :
+
+- re-sélectionner le même statut peut renvoyer les emails (DATA-02, DATA-03) ;
+- tous les propriétaires reçoivent le récapitulatif de clôture (NOTIF-02) ;
+- les noms insérés dans les emails ne sont pas échappés (SEC-09).
+
 ### Finances
 
 | Table                          | Contenu                                                                                                                                                           |
@@ -275,7 +358,7 @@ sequenceDiagram
 
 1. `npm run supabase:check` : vérifie que le dossier est lié au bon projet.
 2. Écrire `supabase/migrations/<AAAAMMJJHHMMSS>_<description>.sql`.
-3. `supabase db push` : applique les migrations manquantes à la production.
+3. `npm run supabase:push:dry` pour voir ce qui sera appliqué, puis `npm run supabase:push` pour appliquer les migrations manquantes à la production. La CLI demande une confirmation avant d'appliquer. Ces scripts ajoutent `--remote` : sans lui, la CLI v3 vise une base locale (Docker).
 4. `npm run supabase:migrations` : vérifie que local et distant sont alignés.
 5. Régénérer `supabase/schema.sql` à partir de la production.
 
@@ -376,6 +459,8 @@ npm run fix                  # format + lint:fix + tsc (lancé par le hook pre-c
 npm run supabase:check       # Vérifie que le dossier est lié au bon projet Supabase
 npm run supabase:link        # Lie le dossier au projet déclaré dans package.json
 npm run supabase:migrations  # Vérifie la liaison puis liste les migrations distantes
+npm run supabase:push:dry    # Vérifie la liaison puis simule l'application des migrations en production
+npm run supabase:push        # Vérifie la liaison puis applique les migrations en production (avec confirmation)
 ```
 
 ---

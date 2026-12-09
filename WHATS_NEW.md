@@ -8,6 +8,7 @@ Rédigé en langage simple, sans jargon technique.
 ### Ce qui change pour vous
 
 - **Emails plus sûrs** : les emails de La Petite Maison ne peuvent plus être envoyés que par l'application elle-même, et uniquement aux membres. Chaque email vous est adressé personnellement : les adresses des autres destinataires n'apparaissent plus.
+- **Emails activés d'office pour les nouveaux membres** : les nouveaux membres reçoivent automatiquement les emails de La Petite Maison (demandes, confirmations, récapitulatifs). Pour ne plus les recevoir, ouvrez votre menu en haut de l'écran (votre nom) et touchez l'icône enveloppe. Vous pouvez les réactiver à tout moment de la même façon.
 
 ## [0.3.60] - 9 décembre 2026
 
