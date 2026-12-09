@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.64] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Comptes mieux protégés** : seul un administrateur peut changer l'adresse email d'un membre déjà autorisé. Pour les validateurs, ce champ est désormais grisé dans la fiche du membre.
+
 ## [0.3.63] - 10 décembre 2026
 
 ### Ce qui change pour vous

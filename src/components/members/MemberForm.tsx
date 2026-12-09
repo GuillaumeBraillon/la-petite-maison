@@ -43,6 +43,8 @@ export const MemberForm = ({
     ...initialValues,
   });
   const [loading, setLoading] = useState(false);
+  // ROADMAP SEC-04 : l'email d'un membre autorisé est réservé aux admins (garde RLS identique).
+  const isEmailLocked = !canToggleAuth && initialValues?.isAllowed === true;
   const [isAuthorizing, setIsAuthorizing] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof MemberFormValues, string>>>({});
 
@@ -141,7 +143,8 @@ export const MemberForm = ({
         value={values.email}
         onChange={(e) => set("email", e.target.value)}
         error={errors.email}
-        disabled={!canEdit}
+        disabled={!canEdit || isEmailLocked}
+        hint={isEmailLocked ? "Seul un administrateur peut modifier l'email d'un membre autorisé." : undefined}
         placeholder="Optionnel"
       />
 

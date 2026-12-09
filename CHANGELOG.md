@@ -5,6 +5,14 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.64] - 2026-12-10
+
+### Sécurité
+
+- **Identité des membres réservée aux admins** (ROADMAP SEC-04) :
+  - migration `20261210100000_owner_editor_cannot_change_member_identity.sql` : la garde `owner_editor_member_update_is_safe` refuse désormais qu'un validateur modifie le compte de connexion lié (`auth_user_id`) d'un membre, ou l'email d'un membre déjà autorisé ; la fonction n'est plus exécutable par `anon` ;
+  - formulaire membre : le champ email d'un membre autorisé est grisé pour les non-admins, avec une explication.
+
 ## [0.3.63] - 2026-12-10
 
 ### Sécurité

@@ -129,7 +129,8 @@ Points à traiter :
 
 **Un owner-éditeur peut réattribuer un membre autorisé** · Effort S
 
-- [ ] À faire
+- [x] Corrigé en 0.3.64 : un validateur ne peut plus modifier `auth_user_id`, ni l'email d'un membre autorisé (migration `20261210100000_owner_editor_cannot_change_member_identity.sql`, champ grisé dans `MemberForm`). Migration appliquée le 10/12/2026 : dump de prod vérifié (nouvelle garde à 5 arguments, policy à jour, ancienne signature supprimée, plus d'`EXECUTE` pour `anon`), `schema.sql` régénéré. Le formulaire part au prochain push git.
+- [ ] Reste : la promotion par un validateur (`sub_member` → `owner`, case « Validateur ») est conservée, car l'interface la propose explicitement → décision D6.
 - **Constat** : `owner_editor_member_update_is_safe` ne contrôle que le rôle `admin` et la valeur de `is_allowed`. `email`, `auth_user_id`, `is_editor` et `owner_id` restent modifiables.
 - **Preuve** : `supabase/schema.sql` : fonction `owner_editor_member_update_is_safe` et policy `members_owner_editor_update_non_admin`. L'UI permet déjà de modifier l'email (`MemberForm.tsx:140-142`).
 - **Impact** : un éditeur peut basculer un membre autorisé vers un second compte à lui. Cela contourne `authorizeUsers: false` (`src/services/permissions.ts:108`).
@@ -139,7 +140,7 @@ Points à traiter :
 
 **`notify-deploy` n'authentifie pas l'appelant** · Effort S
 
-- [x] Corrigé en 0.3.63 dans le code (secret `x-deploy-secret` / `NOTIFY_DEPLOY_SECRET`, comparaison en temps constant ; `ci.yml` l'envoie). `notify-deploy` déployé le 10/12/2026 (version 11, identique au local) : secret `NOTIFY_DEPLOY_SECRET` créé côté Supabase (tableau de bord) et GitHub ; sans secret ou avec un faux secret → 401 (vérifié). Secret vérifié par un appel de test (`testUserId`), qui a révélé un appel interne `notify-deploy` → `send-push` sans en-tête `Authorization` (`supabase-js@2` non figé) : corrigé (en-tête explicite, version figée) et redéployé le 10/12 (`notify-deploy` v14, `inactive-login-reminder` v6, identiques au local). Envoi de bout en bout à confirmer : test `testUserId` ou log CI du prochain push.
+- [x] Corrigé en 0.3.63 dans le code (secret `x-deploy-secret` / `NOTIFY_DEPLOY_SECRET`, comparaison en temps constant ; `ci.yml` l'envoie). `notify-deploy` déployé le 10/12/2026 (version 11, identique au local) : secret `NOTIFY_DEPLOY_SECRET` créé côté Supabase (tableau de bord) et GitHub ; sans secret ou avec un faux secret → 401 (vérifié). Secret vérifié par un appel de test (`testUserId`), qui a révélé un appel interne `notify-deploy` → `send-push` sans en-tête `Authorization` (`supabase-js@2` non figé) : corrigé (en-tête explicite, version figée) et redéployé le 10/12 (`notify-deploy` v14, `inactive-login-reminder` v6, identiques au local). Bout en bout confirmé au push de la 0.3.63 (CI : `{"success":true}` ; `send-push` : 5 destinataires, 10 abonnements, 10 envois, 0 échec).
 - **Constat** : aucune vérification de l'appelant. La fonction crée un client service-role et diffuse un push à tous. Le paramètre `testUserId` permet de cibler un utilisateur précis.
 - **Preuve** : `supabase/functions/notify-deploy/index.ts:9-43`, `.github/workflows/ci.yml:53-57` (clé anon seule).
 - **Impact** : n'importe qui peut spammer tous les abonnés et remplir `user_notifications`.
@@ -650,13 +651,14 @@ Points à traiter :
 
 ## ❓ Décisions métier à trancher
 
-| ID  | Question                                                                                             | Impacte  |
-| --- | ---------------------------------------------------------------------------------------------------- | -------- |
-| D1  | Deux réservations peuvent-elles se chevaucher (demandes `pending` concurrentes, plusieurs groupes) ? | DATA-09  |
-| D2  | Un sub_member ou un owner non-éditeur peut-il déplacer une location **déjà confirmée** ?             | DATA-10  |
-| D3  | Qui peut supprimer une location **payée ou terminée** ?                                              | DATA-08  |
-| D4  | Faut-il notifier l'auteur de sa propre action ? Un seul canal par défaut (push **ou** email) ?       | NOTIF-02 |
-| D5  | Les sub_members doivent-ils voir les coordonnées (email, adresse) des autres membres ?               | SEC-09   |
+| ID  | Question                                                                                                               | Impacte  |
+| --- | ---------------------------------------------------------------------------------------------------------------------- | -------- |
+| D1  | Deux réservations peuvent-elles se chevaucher (demandes `pending` concurrentes, plusieurs groupes) ?                   | DATA-09  |
+| D2  | Un sub_member ou un owner non-éditeur peut-il déplacer une location **déjà confirmée** ?                               | DATA-10  |
+| D3  | Qui peut supprimer une location **payée ou terminée** ?                                                                | DATA-08  |
+| D4  | Faut-il notifier l'auteur de sa propre action ? Un seul canal par défaut (push **ou** email) ?                         | NOTIF-02 |
+| D5  | Les sub_members doivent-ils voir les coordonnées (email, adresse) des autres membres ?                                 | SEC-09   |
+| D6  | Un validateur peut-il promouvoir un membre (`sub_member` → `owner`, ou donner le statut Validateur) ? Aujourd'hui oui. | SEC-04   |
 
 ---
 
@@ -664,8 +666,9 @@ Points à traiter :
 
 | Date       | Version | IDs traités                     | Commit / PR   | Notes                                                                                                                                                                                                         |
 | ---------- | ------- | ------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-10 | 0.3.64  | SEC-04                          | _non commité_ | Validateur : `auth_user_id` et email d'un membre autorisé figés (garde RLS + formulaire). Promotion de rôle conservée (D6). Migration appliquée et vérifiée le 10/12.                                         |
 | 2026-12-10 | 0.3.63  | SEC-07                          | —             | Vérification : confirmation d'email activée en production (`mailer_autoconfirm: false`). Aucun changement de code.                                                                                            |
-| 2026-12-10 | 0.3.63  | SEC-05                          | _non commité_ | `notify-deploy` protégé par un secret partagé avec la CI. Fonction déployée (v11), secrets en place, refus vérifiés (401).                                                                                    |
+| 2026-12-10 | 0.3.63  | SEC-05                          | `3a43b07`     | `notify-deploy` protégé par un secret partagé avec la CI. Secrets en place, refus vérifiés (401), envoi CI confirmé (10/10).                                                                                  |
 | 2026-12-09 | 0.3.62  | SEC-03                          | `1ab53f3`     | Policy d'insertion de la demande d'accès : identifiant ET email de session. `createMember` ne fusionne qu'avec une demande en attente. Migration appliquée le 10/12 (vérifiée), aucune fiche usurpée en base. |
 | 2026-12-09 | 0.3.62  | SEC-02                          | `1ab53f3`     | URL des notifications limitées aux chemins internes (`send-push`, app, service worker) + validation du payload. CSP reportée. `send-push` déployé (v17), base saine (0 lien externe).                         |
 | 2026-12-09 | 0.3.61  | SEC-01 (phase 1)                | `a8635e8`     | `send-email` : authentification, destinataires limités aux membres, un envoi par destinataire, validation. Déployé (v9), tests de refus OK.                                                                   |
