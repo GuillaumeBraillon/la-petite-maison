@@ -587,12 +587,13 @@ Points à traiter :
 
 **Écarts aux conventions du projet** · Effort M
 
-- [ ] À faire
+- [x] En partie en 0.3.71 et 0.3.77 : `isLocalEnv` centralisé, textes de toast dans `messageCatalog`, statuts depuis `rentalStatus.ts`, `logger` au lieu de `console.error`.
+- [ ] Reste : snake_case hors des mappers.
 - **snake_case hors des mappers** : `App.tsx:355-363`, `hooks/useAuthorization.ts`, `services/rentalActorsService.ts`, plusieurs fonctions d'`apiCrud.ts` (catégories, suggestions, page publique), `services/pushNotifications.ts:113`.
-- **Textes hors `messageCatalog`** : environ 21 textes de toast écrits en dur, surtout dans `useRentalModals.ts`.
-- **`console.error`** au lieu du logger : `apiCrud.ts:342`.
+- ~~**Textes hors `messageCatalog`**~~ (0.3.77) : environ 21 textes de toast écrits en dur, surtout dans `useRentalModals.ts`.
+- ~~**`console.error`**~~ (0.3.77) au lieu du logger : `apiCrud.ts:342`.
 - ~~**`isLocalEnv()` dupliqué** avec un comportement différent~~ : centralisé dans `src/utils/env.ts` (0.3.71).
-- **Libellés de statut écrits en dur** dans `RentalDetail.tsx` et `RentalForm.tsx` au lieu de `rentalStatus.ts`.
+- ~~**Libellés de statut écrits en dur**~~ (0.3.77) dans `RentalDetail.tsx` et `RentalForm.tsx` au lieu de `rentalStatus.ts`.
 
 ### PERF-01
 
@@ -671,6 +672,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.77  | FE-08 (partiel)                             | _à pousser_ | Textes de toast centralisés dans `messageCatalog`, statuts lus depuis `rentalStatus.ts`, `logger` au lieu de `console.error`. Reste : snake_case hors mappers.                                                                                               |
 | 2026-12-10 | 0.3.76  | FE-07                                       | _à pousser_ | Suppression du code mort listé (hook, exports, constante du service worker, appel de hook inutile, doublon `handleSignOut`).                                                                                                                                 |
 | 2026-12-10 | 0.3.75  | FE-05                                       | _à pousser_ | Les formulaires des Suggestions ne vident la saisie qu'en cas de succès (handlers qui renvoient un booléen).                                                                                                                                                 |
 | 2026-12-10 | 0.3.74  | FE-01, FE-02, FE-04                         | _à pousser_ | Finances : chargement plein écran au premier chargement seulement ; filtre propriétaire stable ; `importWithReload` pour le chunk Finances.                                                                                                                  |

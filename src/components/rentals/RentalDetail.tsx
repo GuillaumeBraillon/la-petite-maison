@@ -7,6 +7,10 @@ import { Card } from "../ui/Card";
 import { Select } from "../ui/Select";
 import { getDurationDays, formatDateLong, getActualDateDiffLabel } from "../../utils/rentalUtils";
 import { Avatar } from "../ui/Avatar";
+import { RENTAL_STATUS_BADGE_VARIANT_MAP, RENTAL_STATUS_LABEL_MAP } from "../../services/rentalStatus";
+
+/** Statuts proposés dans la fiche : « Terminé » se choisit depuis le formulaire (dates réelles, électricité). */
+const DETAIL_STATUS_OPTIONS: RentalStatus[] = ["pending", "confirmed", "rejected"];
 
 // ------------------------------------------------------------
 // Sub-components (définis hors du composant parent — règle Atomic Design)
@@ -67,21 +71,14 @@ export const RentalDetail = ({
               disabled={updating}
               className="text-sm w-full sm:w-auto"
             >
-              <option value="pending">En attente</option>
-              <option value="confirmed">Confirmé</option>
-              <option value="rejected">Rejeté</option>
+              {DETAIL_STATUS_OPTIONS.map((status) => (
+                <option key={status} value={status}>
+                  {RENTAL_STATUS_LABEL_MAP[status]}
+                </option>
+              ))}
             </Select>
           ) : (
-            <Badge
-              variant={
-                rental.status === "confirmed" ? "success" : rental.status === "rejected" ? "danger" : rental.status === "completed" ? "default" : "warning"
-              }
-            >
-              {rental.status === "pending" && "En attente"}
-              {rental.status === "confirmed" && "Confirmé"}
-              {rental.status === "rejected" && "Rejeté"}
-              {rental.status === "completed" && "Terminé"}
-            </Badge>
+            <Badge variant={RENTAL_STATUS_BADGE_VARIANT_MAP[rental.status]}>{RENTAL_STATUS_LABEL_MAP[rental.status]}</Badge>
           )}
         </div>
         {canEditStatusInDetail && (

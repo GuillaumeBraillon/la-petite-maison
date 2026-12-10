@@ -197,7 +197,7 @@ export const MembersPage = ({ members, currentMember, onRefresh }: MembersPageSh
       showToast({
         variant: "error",
         title: TOAST_MESSAGES.member.passwordResetError.title,
-        message: "Ce membre n'a pas d'email renseigné.",
+        message: TOAST_MESSAGES.member.passwordResetNoEmail,
       });
       return;
     }

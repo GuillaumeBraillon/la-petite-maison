@@ -5,6 +5,15 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.77] - 2026-12-10
+
+### Modifié
+
+- **Conventions du projet** (ROADMAP FE-08, partiel) :
+  - plus aucun texte de toast écrit en dur : les refus d'action, le paiement (`useRentalModals`), la réactivation d'un échéancier (`FinancialsPage`), le membre sans email (`MembersPage`) et l'erreur des notifications email passent par `messageCatalog.ts` (`TOAST_MESSAGES.rental.denied`, `paymentConfirmed`, `paymentCancelled`, `paymentError`, `financial.scheduleReactivated`, `member.passwordResetNoEmail`) ;
+  - libellés et couleurs de statut de `RentalDetail` et `RentalForm` lus depuis `rentalStatus.ts` au lieu d'être écrits en dur ;
+  - `deletePublicPageImage` utilise `logger.error` au lieu de `console.error`.
+
 ## [0.3.76] - 2026-12-10
 
 ### Supprimé

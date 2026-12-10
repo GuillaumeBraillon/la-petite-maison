@@ -2,6 +2,7 @@ import { Mail, MailX } from "lucide-react";
 import { useEmailNotifications } from "../../../hooks/useEmailNotifications";
 import { useToast } from "../../../contexts/ToastContext";
 import type { Member } from "../../../types";
+import { TOAST_MESSAGES } from "../../../services/messageCatalog";
 
 interface UserEmailNotificationsToggleProps {
   currentMember: Member | null | undefined;
@@ -32,7 +33,7 @@ export const UserEmailNotificationsToggle = ({ currentMember, showWhen, onToggle
   const handleClick = async (): Promise<void> => {
     await toggle();
     if (error) {
-      showToast({ variant: "error", title: "Erreur", message: error });
+      showToast({ variant: "error", title: TOAST_MESSAGES.common.errorTitle, message: error });
     }
   };
 

@@ -50,6 +50,7 @@ import { notifyNewRental, notifyStatusChange, notifyCompleted, notifyDeletedRent
 import { notifyEmailNewRental, notifyEmailStatusChange, notifyEmailCompleted, notifyEmailDeletedRental } from "./emailNotifications";
 import { SERVICE_ERROR_MESSAGES } from "./messageCatalog";
 import { isLocalEnv } from "../utils/env";
+import { logger } from "./logger";
 
 // ------------------------------------------------------------
 // Member CRUD
@@ -356,7 +357,7 @@ export const deletePublicPageImage = async (image: PublicPageImage): Promise<voi
   const { error: storageError } = await supabase.storage.from("public-page-images").remove([image.storagePath]);
 
   if (storageError) {
-    console.error("Échec suppression image du storage:", storageError);
+    logger.error("Échec suppression image du storage:", storageError);
   }
 };
 

@@ -56,6 +56,27 @@ export const TOAST_MESSAGES = {
       title: "Location repassée en attente",
       message: "Les dates ont changé : un validateur doit valider à nouveau cette location. Il vient d'être prévenu.",
     },
+    paymentConfirmed: {
+      title: "Paiement confirmé",
+      message: "La location est marquée comme payée.",
+    },
+    paymentCancelled: {
+      title: "Paiement annulé",
+      message: "La location est marquée comme non payée.",
+    },
+    paymentError: {
+      title: "Erreur paiement",
+      message: "Impossible de modifier l'état du paiement.",
+    },
+    /** Actions refusées par `getRentalActionPermissions` (titre du toast + message par action). */
+    denied: {
+      title: "Action non autorisée",
+      create: "Vous n'avez pas les droits pour créer une location.",
+      edit: "Vous n'avez pas les droits pour modifier cette location.",
+      status: "Vous n'avez pas les droits pour modifier le statut de cette location.",
+      delete: "Vous n'avez pas les droits pour supprimer cette location.",
+      payment: "Vous n'avez pas les droits pour modifier le paiement de cette location.",
+    },
   },
   member: {
     updated: {
@@ -114,6 +135,7 @@ export const TOAST_MESSAGES = {
       title: "Erreur",
       message: "Impossible d'envoyer le lien de réinitialisation.",
     },
+    passwordResetNoEmail: "Ce membre n'a pas d'email renseigné.",
   },
   notification: {
     /**
@@ -163,6 +185,10 @@ export const TOAST_MESSAGES = {
     },
   },
   financial: {
+    scheduleReactivated: {
+      title: "Configuration réactivée",
+      message: "Les échéances prévues sont de nouveau actives.",
+    },
     transactionCreated: {
       title: "Mouvement ajouté",
       message: "Le mouvement financier a été enregistré.",

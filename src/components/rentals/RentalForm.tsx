@@ -13,6 +13,7 @@ import {
   computeRentalTotal,
 } from "../../utils/rentalUtils";
 import { RentalOverlapWarning } from "./RentalOverlapWarning";
+import { RENTAL_STATUS_LABEL_MAP } from "../../services/rentalStatus";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
@@ -27,6 +28,7 @@ import { buildDefaultRentalFormValues, buildInitialRentalFormValues, createSubMe
 // ------------------------------------------------------------
 
 const NO_RENTALS: Rental[] = [];
+const FORM_STATUS_OPTIONS: RentalStatus[] = ["pending", "confirmed", "rejected", "completed"];
 
 export const RentalForm = ({
   initialValues,
@@ -421,10 +423,11 @@ export const RentalForm = ({
       ) : (
         <div className="flex flex-col gap-1">
           <Select label="Statut" value={values.status} onChange={(e) => set("status", e.target.value as RentalStatus)} disabled={!canEditStatus} required>
-            <option value="pending">En attente</option>
-            <option value="confirmed">Confirmé</option>
-            <option value="rejected">Rejeté</option>
-            <option value="completed">Terminé</option>
+            {FORM_STATUS_OPTIONS.map((status) => (
+              <option key={status} value={status}>
+                {RENTAL_STATUS_LABEL_MAP[status]}
+              </option>
+            ))}
           </Select>
         </div>
       )}

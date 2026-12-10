@@ -43,7 +43,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
     (context: string, message: string) => {
       showToast({
         variant: "error",
-        title: "Action non autorisée",
+        title: TOAST_MESSAGES.rental.denied.title,
         message,
       });
       setError({
@@ -57,7 +57,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
   const openCreate = useCallback(
     (initialValues?: Partial<Omit<Rental, "id" | "createdAt" | "updatedAt">>) => {
       if (!getPermissions(currentMember).createLocations) {
-        denyAction("Création de la location", "Vous n'avez pas les droits pour créer une location.");
+        denyAction("Création de la location", TOAST_MESSAGES.rental.denied.create);
         return;
       }
 
@@ -80,7 +80,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
   const openEdit = useCallback(
     (rental: Rental) => {
       if (!getRentalActionPermissions(currentMember, rental).canEdit) {
-        denyAction("Modification de la location", "Vous n'avez pas les droits pour modifier cette location.");
+        denyAction("Modification de la location", TOAST_MESSAGES.rental.denied.edit);
         return;
       }
 
@@ -114,11 +114,11 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
         if (editing && editing.id) {
           const actions = getRentalActionPermissions(currentMember, editing);
           if (!actions.canEdit) {
-            denyAction("Modification de la location", "Vous n'avez pas les droits pour modifier cette location.");
+            denyAction("Modification de la location", TOAST_MESSAGES.rental.denied.edit);
             return;
           }
           if (values.status !== editing.status && !actions.canEditStatus) {
-            denyAction("Modification du statut", "Vous n'avez pas les droits pour modifier le statut de cette location.");
+            denyAction("Modification du statut", TOAST_MESSAGES.rental.denied.status);
             return;
           }
           // Décision D2 : un profil qui ne valide pas et qui déplace une location
@@ -142,7 +142,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
         } else {
           const permissions = getPermissions(currentMember);
           if (!permissions.createLocations) {
-            denyAction("Création de la location", "Vous n'avez pas les droits pour créer une location.");
+            denyAction("Création de la location", TOAST_MESSAGES.rental.denied.create);
             return;
           }
 
@@ -200,7 +200,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
 
     try {
       if (!getRentalActionPermissions(currentMember, rentalToDelete).canDelete) {
-        denyAction("Suppression de la location", "Vous n'avez pas les droits pour supprimer cette location.");
+        denyAction("Suppression de la location", TOAST_MESSAGES.rental.denied.delete);
         setRentalToDelete(null);
         return;
       }
@@ -236,7 +236,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
   const handleDelete = useCallback(
     async (rental: Rental) => {
       if (!getRentalActionPermissions(currentMember, rental).canDelete) {
-        denyAction("Suppression de la location", "Vous n'avez pas les droits pour supprimer cette location.");
+        denyAction("Suppression de la location", TOAST_MESSAGES.rental.denied.delete);
         return;
       }
 
@@ -252,7 +252,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
         const targetRental = findRentalById(rentals, rentalId);
 
         if (!targetRental || !getRentalActionPermissions(currentMember, targetRental).canEditStatus) {
-          denyAction("Modification du statut", "Vous n'avez pas les droits pour modifier le statut de cette location.");
+          denyAction("Modification du statut", TOAST_MESSAGES.rental.denied.status);
           return;
         }
 
@@ -296,7 +296,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
       const rental = findRentalById(rentals, clickedRental.id) ?? clickedRental;
       try {
         if (!getRentalActionPermissions(currentMember, rental).canTogglePayment) {
-          denyAction("Modification du paiement", "Vous n'avez pas les droits pour modifier le paiement de cette location.");
+          denyAction("Modification du paiement", TOAST_MESSAGES.rental.denied.payment);
           return;
         }
         if (pendingActionsRef.current.has(rental.id)) return;
@@ -311,8 +311,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
         await onRefresh();
         showToast({
           variant: "success",
-          title: rental.isPaid ? "Paiement annulé" : "Paiement confirmé",
-          message: rental.isPaid ? "La location est marquée comme non payée." : "La location est marquée comme payée.",
+          ...(rental.isPaid ? TOAST_MESSAGES.rental.paymentCancelled : TOAST_MESSAGES.rental.paymentConfirmed),
         });
       } catch (err) {
         const appError = buildAppError({
@@ -323,8 +322,8 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
         });
         showToast({
           variant: "error",
-          title: "Erreur paiement",
-          message: buildToastErrorMessage("Impossible de modifier l'état du paiement.", err),
+          title: TOAST_MESSAGES.rental.paymentError.title,
+          message: buildToastErrorMessage(TOAST_MESSAGES.rental.paymentError.message, err),
         });
         setError(appError);
       } finally {

@@ -381,7 +381,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
     if (!canManage) return;
     try {
       await setOwnerContributionScheduleActive(schedule.id, true);
-      showToast({ variant: "success", title: "Configuration réactivée", message: "Les échéances prévues sont de nouveau actives." });
+      showToast({ variant: "success", ...TOAST_MESSAGES.financial.scheduleReactivated });
       await refresh();
     } catch (scheduleError) {
       reportError(

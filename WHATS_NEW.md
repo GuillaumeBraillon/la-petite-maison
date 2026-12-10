@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.77] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Textes harmonisés** : les messages et les noms de statut sont désormais écrits à un seul endroit, pour rester identiques partout dans l'application.
+
 ## [0.3.76] - 10 décembre 2026
 
 ### Ce qui change pour vous
