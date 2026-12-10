@@ -1064,7 +1064,7 @@ CREATE TABLE IF NOT EXISTS "public"."user_notifications" (
     "url" "text",
     "is_read" boolean DEFAULT false NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    CONSTRAINT "user_notifications_type_check" CHECK (("type" = ANY (ARRAY['rental_created'::"text", 'rental_confirmed'::"text", 'rental_rejected'::"text", 'rental_reminder'::"text", 'rental_completed'::"text", 'rental_deleted'::"text", 'rental_paid'::"text", 'request_pending'::"text", 'app_updated'::"text"])))
+    CONSTRAINT "user_notifications_type_check" CHECK (("type" = ANY (ARRAY['rental_created'::"text", 'rental_confirmed'::"text", 'rental_rejected'::"text", 'rental_reminder'::"text", 'rental_completed'::"text", 'rental_deleted'::"text", 'rental_paid'::"text", 'request_pending'::"text", 'app_updated'::"text", 'suggestion_posted'::"text"])))
 );
 
 
