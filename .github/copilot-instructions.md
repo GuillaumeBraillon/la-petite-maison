@@ -718,7 +718,7 @@ Déployée sur Supabase (Deno runtime). Utilise `npm:web-push@3.6.7`.
 **Déploiement** :
 
 ```bash
-supabase functions deploy send-push
+npm run supabase:deploy -- send-push
 ```
 
 ### Déclencheurs métier (`rentalNotifications.ts`)

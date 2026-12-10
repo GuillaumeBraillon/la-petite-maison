@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.92] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Maintenance** : pas de changement visible, seulement des outils pour mettre à jour l'application plus sûrement.
+
 ## [0.3.91] - 10 décembre 2026
 
 ### Ce qui change pour vous

@@ -382,7 +382,7 @@ Le code de toutes les fonctions est versionné dans `supabase/functions/<nom>/in
 
 ```bash
 supabase functions list                          # état déployé (version, verify_jwt)
-supabase functions deploy <nom-de-la-fonction>   # déployer une fonction
+npm run supabase:deploy -- <nom-de-la-fonction>  # vérifier la liaison puis déployer une fonction
 supabase functions download --use-api <nom>      # récupérer le code déployé (sans Docker)
 ```
 
@@ -464,6 +464,7 @@ npm run supabase:link        # Lie le dossier au projet déclaré dans package.j
 npm run supabase:migrations  # Vérifie la liaison puis liste les migrations distantes
 npm run supabase:push:dry    # Vérifie la liaison puis simule l'application des migrations en production
 npm run supabase:push        # Vérifie la liaison puis applique les migrations en production (avec confirmation)
+npm run supabase:deploy -- calendar-ics  # Vérifie la liaison puis déploie une Edge Function en production
 ```
 
 ---
@@ -517,7 +518,7 @@ Les hooks sont versionnés dans `.githooks/`. Pour que git les utilise, lancer u
 
 - **Front** : Vercel déploie automatiquement chaque push sur `main`. Variables à configurer : celles du tableau [Front](#front-env-variables-vite-exposées-au-navigateur).
 - **Base** : migrations à appliquer avec la CLI Supabase, après `npm run supabase:check`.
-- **Fonctions** : `supabase functions deploy <nom>`.
+- **Fonctions** : `npm run supabase:deploy -- <nom>` (ex. `npm run supabase:deploy -- calendar-ics`). Sans nom, **toutes** les fonctions sont redéployées.
 
 ---
 

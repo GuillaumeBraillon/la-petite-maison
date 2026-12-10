@@ -5,6 +5,16 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.92] - 2026-12-10
+
+### Ajouté
+
+- **Script `npm run supabase:deploy`** : vérifie que le dossier est lié au bon projet Supabase, puis lance `supabase functions deploy`. Usage : `npm run supabase:deploy -- calendar-ics` (sans nom, toutes les fonctions sont redéployées). README, `CLAUDE.md` et `.github/copilot-instructions.md` mis à jour.
+
+### Documentation
+
+- `supabase/schema.sql` régénéré depuis la production après la migration `20261210180000` (ROADMAP SEC-09 terminé : migration appliquée, `calendar-ics` déployée et testée en ligne).
+
 ## [0.3.91] - 2026-12-10
 
 ### Sécurité

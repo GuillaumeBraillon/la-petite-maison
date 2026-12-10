@@ -24,6 +24,7 @@ npm run supabase:check # verify the local folder is linked to the prod Supabase 
 npm run supabase:migrations  # check link, then list remote migrations
 npm run supabase:push:dry    # check link, then preview pending migrations on production (read-only)
 npm run supabase:push        # check link, then apply pending migrations to production (asks for confirmation)
+npm run supabase:deploy -- send-push  # check link, then deploy one Edge Function to production (no name = all of them)
 ```
 
 Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris`). They cover pure logic only: calculations, permissions, mappers, form helpers, and `apiCrud` with a mocked Supabase client (see `apiCrud.test.ts`). Test files sit next to the code (`*.test.ts`); data builders live in `src/test/factories.ts`. There is no browser/component testing yet. CI (`.github/workflows/ci.yml`) runs `format:check`, `tsc`, `lint` and `npm test` on Node 22. All four must pass.
@@ -60,7 +61,7 @@ Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris
 - Schema changes go in a **new** `supabase/migrations/<timestamp>_<name>.sql`, previewed with `npm run supabase:push:dry` and applied with `npm run supabase:push`. Both run `supabase db push --remote`, because CLI v3 targets the local Docker stack without `--remote`. Every migration up to `20261210160000` is applied remotely. Migrations alone cannot rebuild the database yet, because there is no baseline migration (ROADMAP DB-01).
 - Commands that change production (`db push`, `migration repair`, `functions deploy`, `secrets set`) need explicit user approval. Read-only checks are fine: `npm run supabase:check`, `npm run supabase:migrations`, `npm run supabase:push:dry`, `supabase functions list`, `supabase functions download --use-api`.
 - Docker is not installed. To run `supabase db dump`, use `--dry-run` and execute the generated script with `PATH=/opt/homebrew/opt/libpq/bin:$PATH`, because the default `pg_dump` is 15 and the server is Postgres 17.
-- All Edge Functions are versioned in `supabase/functions/<name>/index.ts` and run on Deno. Deploy one with `supabase functions deploy <name>`. They are all deployed with `verify_jwt: false`, so each function must authenticate its caller itself.
+- All Edge Functions are versioned in `supabase/functions/<name>/index.ts` and run on Deno. Deploy one with `npm run supabase:deploy -- <name>` (checks the link first; `verify_jwt = false` comes from `supabase/config.toml`). They are all deployed with `verify_jwt: false`, so each function must authenticate its caller itself.
 - The `inactive-login-reminder.yml` workflow calls the `inactive-login-reminder` function on a daily cron.
 - `ROADMAP.md` tracks the audit findings and the prioritized backlog. Cite its IDs (e.g. `SEC-01`) in commits and changelog entries, and tick items there when fixed.
 

@@ -409,6 +409,11 @@ CREATE OR REPLACE FUNCTION "public"."owner_editor_member_update_is_safe"("target
 declare
   current_row public.members;
 begin
+  -- Seul un validateur peut s'en servir (la policy l'exige déjà).
+  if not coalesce(public.current_member_is_owner_editor(), false) then
+    return false;
+  end if;
+
   select *
   into current_row
   from public.members
@@ -496,6 +501,11 @@ declare
   current_row public.rentals;
   expected_price numeric;
 begin
+  -- Seul un membre autorisé peut s'en servir (les policies l'exigent déjà).
+  if not coalesce(public.current_member_is_allowed(), false) then
+    return false;
+  end if;
+
   select *
   into current_row
   from public.rentals
@@ -1940,7 +1950,7 @@ GRANT ALL ON FUNCTION "public"."is_current_user_member_row"("target_auth_user_id
 
 
 
-GRANT ALL ON FUNCTION "public"."member_self_metadata_update_is_safe"("target_id" "uuid", "new_auth_user_id" "uuid", "new_email" "text", "new_is_allowed" boolean, "new_label" "text", "new_first_name" "text", "new_last_name" "text", "new_role" "text", "new_owner_id" "uuid", "new_is_editor" boolean, "new_address" "text") TO "anon";
+REVOKE ALL ON FUNCTION "public"."member_self_metadata_update_is_safe"("target_id" "uuid", "new_auth_user_id" "uuid", "new_email" "text", "new_is_allowed" boolean, "new_label" "text", "new_first_name" "text", "new_last_name" "text", "new_role" "text", "new_owner_id" "uuid", "new_is_editor" boolean, "new_address" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."member_self_metadata_update_is_safe"("target_id" "uuid", "new_auth_user_id" "uuid", "new_email" "text", "new_is_allowed" boolean, "new_label" "text", "new_first_name" "text", "new_last_name" "text", "new_role" "text", "new_owner_id" "uuid", "new_is_editor" boolean, "new_address" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."member_self_metadata_update_is_safe"("target_id" "uuid", "new_auth_user_id" "uuid", "new_email" "text", "new_is_allowed" boolean, "new_label" "text", "new_first_name" "text", "new_last_name" "text", "new_role" "text", "new_owner_id" "uuid", "new_is_editor" boolean, "new_address" "text") TO "service_role";
 
@@ -1964,7 +1974,7 @@ GRANT ALL ON FUNCTION "public"."restricted_rental_insert_is_safe"("new_start_dat
 
 
 
-GRANT ALL ON FUNCTION "public"."restricted_rental_update_is_safe"("target_id" "uuid", "new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_owner_id" "uuid", "new_sub_member_id" "uuid", "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) TO "anon";
+REVOKE ALL ON FUNCTION "public"."restricted_rental_update_is_safe"("target_id" "uuid", "new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_owner_id" "uuid", "new_sub_member_id" "uuid", "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."restricted_rental_update_is_safe"("target_id" "uuid", "new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_owner_id" "uuid", "new_sub_member_id" "uuid", "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."restricted_rental_update_is_safe"("target_id" "uuid", "new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_owner_id" "uuid", "new_sub_member_id" "uuid", "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) TO "service_role";
 
@@ -2111,40 +2121,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "anon";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 -- ============================================================
 -- Storage : bucket et policies de la page publique

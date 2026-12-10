@@ -1,7 +1,7 @@
 {
   "name": "la-petite-maison",
   "private": true,
-  "version": "0.3.91",
+  "version": "0.3.92",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -20,7 +20,8 @@
     "supabase:link": "node scripts/supabase-project.cjs link",
     "supabase:migrations": "node scripts/supabase-project.cjs check && supabase migration list --remote",
     "supabase:push:dry": "node scripts/supabase-project.cjs check && supabase db push --remote --dry-run",
-    "supabase:push": "node scripts/supabase-project.cjs check && supabase db push --remote"
+    "supabase:push": "node scripts/supabase-project.cjs check && supabase db push --remote",
+    "supabase:deploy": "node scripts/supabase-project.cjs check && supabase functions deploy"
   },
   "supabase": {
     "default": "prod",
