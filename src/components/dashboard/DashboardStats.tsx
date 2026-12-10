@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Euro, Clock, Zap } from "lucide-react";
 import type { Rental, Member, RentalStatus, RentalPaymentFilter, DashboardStatsProps } from "../../types";
 import { KpiCard } from "./KpiCard";
@@ -205,9 +206,13 @@ const buildCurrentStaySummary = (currentStays: CurrentStay[], nextRentalTimestam
 };
 
 export const DashboardStats = ({ rentals, members: _members, currentMember: _currentMember, onStatusCardClick, onPaymentCardClick }: DashboardStatsProps) => {
-  const stats = computeStats(rentals);
-  const ownerStats = computeOwnerStats(rentals, _members, stats.currentYear, stats.now, stats.daysInYear);
-  const currentStays = computeCurrentStays(rentals, _members, stats.now);
+  // ROADMAP PERF-01 : statistiques recalculées seulement quand les locations ou les membres changent.
+  const stats = useMemo(() => computeStats(rentals), [rentals]);
+  const ownerStats = useMemo(
+    () => computeOwnerStats(rentals, _members, stats.currentYear, stats.now, stats.daysInYear),
+    [rentals, _members, stats.currentYear, stats.now, stats.daysInYear]
+  );
+  const currentStays = useMemo(() => computeCurrentStays(rentals, _members, stats.now), [rentals, _members, stats.now]);
   const currentStaySummary = buildCurrentStaySummary(currentStays, stats.nextRentalTimestamp);
 
   const nextSubMember = stats.nextSubMemberId ? _members.find((member) => member.id === stats.nextSubMemberId) : null;

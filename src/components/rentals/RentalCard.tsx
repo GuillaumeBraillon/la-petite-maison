@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { CalendarDays, Users, Euro, Pencil, Trash2, Zap, FileText, CalendarPlus } from "lucide-react";
 import type { RentalCardProps } from "../../types";
 import { Card } from "../ui/Card";
@@ -29,21 +30,15 @@ export const RentalCard = ({
   const datesChanged = hasActualDates && (rental.actualStartDate !== rental.startDate || rental.actualEndDate !== rental.endDate);
   const actualDurationDays = hasActualDates ? getDurationDays(rental.actualStartDate ?? rental.startDate, rental.actualEndDate ?? rental.endDate) : null;
   const actualDateDiffCompact = getActualDateDiffCompactLabel(rental);
-  const addToCalendarUrl = buildRentalGoogleCalendarLink({
-    rental,
-    owner,
-    subMember,
-  });
-  const addToOtherCalendarsUrl = buildRentalIcsDataUrl({
-    rental,
-    owner,
-    subMember,
-  });
-  const icsFilename = buildRentalIcsFilename({
-    rental,
-    owner,
-    subMember,
-  });
+  // ROADMAP PERF-01 : liens calendrier (dont le contenu .ics encodé) recalculés seulement si la location change.
+  const { addToCalendarUrl, addToOtherCalendarsUrl, icsFilename } = useMemo(
+    () => ({
+      addToCalendarUrl: buildRentalGoogleCalendarLink({ rental, owner, subMember }),
+      addToOtherCalendarsUrl: buildRentalIcsDataUrl({ rental, owner, subMember }),
+      icsFilename: buildRentalIcsFilename({ rental, owner, subMember }),
+    }),
+    [rental, owner, subMember]
+  );
 
   return (
     <Card hover={!!onClick} onClick={() => onClick?.(rental)} padding="sm" className="flex flex-col gap-2 h-full">

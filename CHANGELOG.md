@@ -5,6 +5,16 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.86] - 2026-12-10
+
+### Performance
+
+- **Calculs mémoïsés** (ROADMAP PERF-01) : `useMemo` sur la grille et l'index des locations du calendrier (`CalendarView`), les statistiques du tableau de bord (`DashboardStats`) et les liens « Ajouter au calendrier » de chaque carte (`RentalCard`, dont le contenu `.ics` encodé), recalculés seulement quand leurs données changent.
+
+### Documentation
+
+- ROADMAP : tableau de suivi de l'audit d'août mis à jour (7 points corrigés depuis).
+
 ## [0.3.85] - 2026-12-10
 
 ### Modifié

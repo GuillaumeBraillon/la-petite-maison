@@ -604,7 +604,7 @@ Points à traiter :
 
 - [x] En partie en 0.3.78 : `PublicPage` chargée à la demande (le reste de l'app reste dans le bundle principal, y compris pour un visiteur de `/presentation`) ; contexte des toasts scindé, donc plus de re-rendu global à chaque toast ; import nommé de la version.
 - [x] `schoolHolidaysService` en 0.3.79 : une requête `group_by`, cache `localStorage` de 7 jours, promesse partagée.
-- [ ] Reste : `useMemo` des calculs lourds, liens calendrier par carte.
+- [x] `useMemo` des calculs lourds et des liens calendrier par carte en 0.3.86.
 - [ ] **À vérifier** : la date de début des vacances est tronquée en UTC (`2017-10-20T22:00Z` → 20/10). Le calendrier colorie donc le vendredi précédent, alors que les vacances commencent le samedi 21/10 à Paris. Corriger avec `toParisDateString` décalerait l'affichage d'un jour : à valider visuellement avant de changer.
 - **Lazy loading** : `PublicPage` (`/presentation`) n'est pas chargée à la demande. Un visiteur anonyme télécharge toute l'app.
 - **Bundle** : `import packageJson from "../package.json"` embarque le fichier entier, scripts et ref Supabase compris. Utiliser `import { version }`.
@@ -645,18 +645,18 @@ Points à traiter :
 
 ## 🔁 Suivi de l'audit d'août 2026
 
-| Point de l'audit du 31/08/2026                            | Statut au 09/12/2026                                                                           |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| 🔴 Notifications en doublon / garde de soumission         | **Partiel** : le bouton du formulaire est désactivé, mais la vraie cause est DATA-02 + DATA-03 |
-| 🔴 Sécuriser `notify-deploy`                              | **Toujours présent** → SEC-05                                                                  |
-| 🟠 `app_updated` absent de `buildPayload`                 | **Fausse alerte** : le `payload` est transmis tel quel, le type contient `app_updated`         |
-| 🟠 `previousStatus` dans `handleStatusChange`             | **Toujours présent** → DATA-03                                                                 |
-| 🟡 `isLocalEnv()` dupliqué                                | **Toujours présent** → FE-08                                                                   |
-| 🟡 `getRentalDays` dupliqué dans `DashboardStats`         | ✅ **Corrigé**                                                                                 |
-| 🟡 `topic: "all"` sans filtre `is_allowed`                | **Toujours présent** → SEC-06                                                                  |
-| 🟢 Tests unitaires Vitest                                 | **Toujours absents** → OPS-01                                                                  |
-| 🟢 FAB mobile                                             | **Toujours présent** → UX-01                                                                   |
-| Fallback `ownerName: "membre"` dans `rentalActorsService` | **Toujours présent** → NOTIF-02                                                                |
+| Point de l'audit du 31/08/2026                            | Statut au 10/12/2026                                                                   |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 🔴 Notifications en doublon / garde de soumission         | ✅ **Corrigé** en 0.3.67 (DATA-02 + DATA-03) et 0.3.71 (DATA-06)                       |
+| 🔴 Sécuriser `notify-deploy`                              | ✅ **Corrigé** en 0.3.63 → SEC-05                                                      |
+| 🟠 `app_updated` absent de `buildPayload`                 | **Fausse alerte** : le `payload` est transmis tel quel, le type contient `app_updated` |
+| 🟠 `previousStatus` dans `handleStatusChange`             | ✅ **Corrigé** en 0.3.67 → DATA-03                                                     |
+| 🟡 `isLocalEnv()` dupliqué                                | ✅ **Corrigé** en 0.3.71 → FE-08                                                       |
+| 🟡 `getRentalDays` dupliqué dans `DashboardStats`         | ✅ **Corrigé**                                                                         |
+| 🟡 `topic: "all"` sans filtre `is_allowed`                | ✅ **Corrigé** en 0.3.65 → SEC-06                                                      |
+| 🟢 Tests unitaires Vitest                                 | ✅ **En place** depuis 0.3.67 → OPS-01                                                 |
+| 🟢 FAB mobile                                             | ✅ **Corrigé** en 0.3.83 → UX-01                                                       |
+| Fallback `ownerName: "membre"` dans `rentalActorsService` | **Toujours présent** → NOTIF-02                                                        |
 
 ---
 
@@ -678,6 +678,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.86  | PERF-01                                     | _à pousser_ | `useMemo` sur le calendrier, les statistiques et les liens calendrier des cartes ; suivi de l'audit d'août mis à jour.                                                                                                                                       |
 | 2026-12-10 | 0.3.85  | OPS-03 (partiel)                            | _à pousser_ | Hooks copiés dans `.githooks/` + `npm run hooks:install` ; correctif `pipefail` du workflow de release.                                                                                                                                                      |
 | 2026-12-10 | 0.3.84  | OPS-02                                      | _à pousser_ | CI sur Node 22 sans `--legacy-peer-deps` ; release après CI verte (`workflow_run`), une release par version manquante.                                                                                                                                       |
 | 2026-12-10 | 0.3.83  | UX-01                                       | _à pousser_ | Bouton flottant « Nouvelle location » dans le calendrier sur mobile (`FloatingActionButton`).                                                                                                                                                                |

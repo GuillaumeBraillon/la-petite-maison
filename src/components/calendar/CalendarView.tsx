@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, PlusCircle } from "lucide-react";
 import type { CalendarViewProps } from "../../types";
 import { CalendarCell } from "./CalendarCell";
@@ -22,8 +22,9 @@ export const CalendarView = ({ rentals, members, onRentalClick, onCreateClick, o
   const [showHolidays, setShowHolidays] = useState(true);
   const [showVacations, setShowVacations] = useState(true);
 
-  const days = buildCalendarDays(year, month);
-  const rentalsByDay = buildRentalsByDay(days, rentals);
+  // ROADMAP PERF-01 : grille et index recalculés seulement quand le mois ou les données changent.
+  const days = useMemo(() => buildCalendarDays(year, month), [year, month]);
+  const rentalsByDay = useMemo(() => buildRentalsByDay(days, rentals), [days, rentals]);
   const calendarEvents = useCalendarEvents(year);
 
   const getFilteredEvents = (day: Date) => {
@@ -35,7 +36,7 @@ export const CalendarView = ({ rentals, members, onRentalClick, onCreateClick, o
   for (let i = 0; i < days.length; i += 7) {
     weeks.push(days.slice(i, i + 7));
   }
-  const memberIndex = new Map(members.map((m) => [m.id, m]));
+  const memberIndex = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
   const getDayRentals = (day: Date) => rentalsByDay.get(getDayKey(day)) ?? [];
 
   const prevMonth = () => {

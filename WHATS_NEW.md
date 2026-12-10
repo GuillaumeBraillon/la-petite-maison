@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.86] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Pages plus réactives** : le calendrier, le tableau de bord et la liste des locations recalculent moins souvent leur contenu.
+
 ## [0.3.85] - 10 décembre 2026
 
 ### Ce qui change pour vous
