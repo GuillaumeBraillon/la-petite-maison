@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.107] - 2026-12-10
+
+### Modifié
+
+- **Catégories système identifiées par un code fixe** (ROADMAP FIN-01) : « Locations » et « Versements des propriétaires » portent désormais un `code` (`rentals`, `owner_contributions`) au lieu d'être retrouvées par leur nom. Le trigger de paiement des locations, les policies des catégories et des mouvements, et la page Finances (`findFinancialCategoryByCode`, `isProtectedFinancialCategory`, testés) s'appuient sur ce code. Le code ne peut plus être modifié (trigger `trg_financial_categories_guard_identity`). Migration `20261212000000_financial_category_codes.sql` : **à appliquer avec `npm run supabase:push` avant de pousser ce commit**.
+
 ## [0.3.106] - 2026-12-10
 
 ### Modifié

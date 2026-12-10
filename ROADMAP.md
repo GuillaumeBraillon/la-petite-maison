@@ -347,7 +347,7 @@ Points à traiter :
 **Le montant d'une location est calculé de 4 façons** · Effort M
 
 - [x] En partie en 0.3.81 : une seule fonction « montant dû » (`getRentalAmountDue`, règle du trigger) utilisée par le tableau de bord, les notifications et les Finances ; test de parité entre `getAutoRentalPrice` et `auto_rental_price` (écart sur « 0 personne » corrigé côté TS).
-- [ ] Reste : identifiant stable (`code`) des catégories système, ce qui demande une migration.
+- [x] Terminé en 0.3.107 : code fixe (`rentals`, `owner_contributions`) des catégories système, utilisé par le trigger de paiement, les policies et l'application (migration `20261212000000_financial_category_codes.sql`).
 - **Constat** : le même montant est calculé différemment selon l'endroit.
 
   | Endroit                                                                   | Formule                                            |
@@ -715,6 +715,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.107 | FIN-01                                      | _à pousser_ | Code fixe des catégories système (trigger, policies, app) ; migration à appliquer avant le push.                                                                                                                                                             |
 | 2026-12-10 | 0.3.106 | FE-08                                       | _à pousser_ | Conversions snake_case regroupées dans les mappers (connexion, notifications, push, finances, page publique).                                                                                                                                                |
 | 2026-12-10 | 0.3.105 | FIN-03                                      | _à pousser_ | Échéanciers verrouillés après un versement reçu (app + trigger) ; migration à appliquer.                                                                                                                                                                     |
 | 2026-12-10 | 0.3.104 | FIN-06                                      | _à pousser_ | Électricité au centime (contrainte + arrondi) et lecture paginée ; migration à appliquer.                                                                                                                                                                    |

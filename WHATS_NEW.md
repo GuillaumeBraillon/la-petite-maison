@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.107] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Finances** : rien ne change à l'écran. Les catégories « Locations » et « Versements des propriétaires » sont mieux protégées en interne.
+
 ## [0.3.106] - 10 décembre 2026
 
 ### Ce qui change pour vous

@@ -56,6 +56,7 @@ export interface DbFinancialCategory {
   id: string;
   transaction_type: string;
   name: string;
+  code: string | null;
   is_system: boolean;
   is_active: boolean;
   created_by_member_id: string | null;

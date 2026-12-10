@@ -33,6 +33,7 @@ import {
   getProjectedRentals,
 } from "../services/financialCalculations";
 import { getPermissions } from "../services/permissions";
+import { findFinancialCategoryByCode } from "../services/financialCategories";
 import { buildAppError } from "../services/appError";
 import { logger } from "../services/logger";
 import { TOAST_MESSAGES } from "../services/messageCatalog";
@@ -182,13 +183,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
   const latestReceivedDueDates = useMemo(() => getLatestReceivedDueDates(transactions), [transactions]);
   const owners = useMemo(() => members.filter((member) => member.role === "owner" && member.isAllowed), [members]);
   const transactionOwners = useMemo(() => members.filter((member) => member.role === "owner"), [members]);
-  const contributionCategoryId = useMemo(
-    () =>
-      categories.find(
-        (category) => category.type === "income" && category.name.toLocaleLowerCase("fr-FR") === "versements des propriétaires".toLocaleLowerCase("fr-FR")
-      )?.id,
-    [categories]
-  );
+  const contributionCategoryId = useMemo(() => findFinancialCategoryByCode(categories, "owner_contributions")?.id, [categories]);
 
   // ROADMAP FE-03 : un échec d'action s'affiche dans la seule fenêtre d'erreur (avec « Envoyer l'erreur »).
   const reportError = (error: unknown, context: string): void => {
@@ -404,9 +399,8 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
   const periodLabel = getPeriodLabel(year, month, mode);
   const isCurrentPeriod = year === Number(today.slice(0, 4)) && (mode === "year" || month === Number(today.slice(5, 7)));
   const activeCategories = categories.filter((category) => category.isActive);
-  const manualCategories = activeCategories.filter(
-    (category) => !(category.type === "income" && category.name.trim().toLocaleLowerCase("fr-FR") === "locations")
-  );
+  // Les paiements de location sont créés par le trigger, jamais saisis à la main.
+  const manualCategories = activeCategories.filter((category) => category.code !== "rentals");
   const transactionDefaultCategory = contributionToRecord ? contributionCategoryId : undefined;
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number): void => {
     let nextIndex = currentIndex;

@@ -1,6 +1,11 @@
-import type { FinancialCategory } from "../types";
+import type { FinancialCategory, FinancialCategoryCode } from "../types";
 
-const PROTECTED_INCOME_CATEGORY_NAMES = new Set(["locations", "versements des propriétaires"]);
+/**
+ * Catégories identifiées par un code fixe (ROADMAP FIN-01) : « Locations » reçoit les paiements
+ * des locations (trigger SQL) et « Versements des propriétaires » les versements des échéanciers.
+ * Elles ne se renomment pas, ne se désactivent pas et ne se suppriment pas (RLS).
+ */
+export const isProtectedFinancialCategory = (category: Pick<FinancialCategory, "code">): boolean => category.code !== undefined;
 
-export const isProtectedFinancialCategory = (category: Pick<FinancialCategory, "type" | "name">): boolean =>
-  category.type === "income" && PROTECTED_INCOME_CATEGORY_NAMES.has(category.name.trim().toLocaleLowerCase("fr-FR"));
+export const findFinancialCategoryByCode = (categories: FinancialCategory[], code: FinancialCategoryCode): FinancialCategory | undefined =>
+  categories.find((category) => category.code === code);

@@ -131,10 +131,15 @@ export interface MemberContact {
   isEditor: boolean;
 }
 
+/** Code fixe des catégories dont le code dépend (ROADMAP FIN-01) : leur nom peut changer, pas leur code. */
+export type FinancialCategoryCode = "rentals" | "owner_contributions";
+
 export interface FinancialCategory {
   id: string;
   type: FinancialTransactionType;
   name: string;
+  /** Présent seulement pour « Locations » et « Versements des propriétaires ». */
+  code?: FinancialCategoryCode;
   isSystem: boolean;
   isActive: boolean;
   createdByMemberId?: string;
