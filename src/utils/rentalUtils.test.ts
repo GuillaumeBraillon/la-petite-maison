@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeRental } from "../test/factories";
 import {
   buildRentalChanges,
+  computeRentalTotal,
   findOverlappingRentals,
   findRentalById,
   getAutoRentalPrice,
@@ -154,5 +155,17 @@ describe("buildRentalChanges (ROADMAP DATA-07)", () => {
 
   it("ignore les champs absents (mise à jour partielle)", () => {
     expect(buildRentalChanges(previous, { price: previous.price + 50 })).toEqual({ price: previous.price + 50 });
+  });
+});
+
+describe("computeRentalTotal (ROADMAP FIN-06)", () => {
+  it("arrondit au centime l'addition tarif + électricité", () => {
+    expect(computeRentalTotal(70.1, 12.2)).toBe(82.3);
+    expect(computeRentalTotal(0.1, 0.2)).toBe(0.3);
+  });
+
+  it("traite l'électricité absente comme 0", () => {
+    expect(computeRentalTotal(70)).toBe(70);
+    expect(computeRentalTotal(70, null)).toBe(70);
   });
 });

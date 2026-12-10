@@ -39,6 +39,12 @@ export const findOverlappingRentals = (rentals: Rental[], candidate: { id?: stri
 export const requiresRevalidation = (previous: Pick<Rental, "status" | "startDate" | "endDate">, next: { startDate: string; endDate: string }): boolean =>
   previous.status === "confirmed" && (toTime(previous.startDate) !== toTime(next.startDate) || toTime(previous.endDate) !== toTime(next.endDate));
 
+/**
+ * Total d'une location (tarif + électricité), arrondi au centime (ROADMAP FIN-06) :
+ * l'addition de flottants donnerait par exemple 70.1 + 12.2 = 82.30000000000001.
+ */
+export const computeRentalTotal = (price: number, electricityCost?: number | null): number => Math.round((price + (electricityCost ?? 0)) * 100) / 100;
+
 /** Champs que le formulaire de location peut modifier. Le paiement n'en fait pas partie : il a son propre bouton. */
 const RENTAL_FORM_FIELDS = [
   "startDate",

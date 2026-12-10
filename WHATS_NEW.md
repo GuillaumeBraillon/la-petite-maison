@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.72] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Finances plus justes** : un séjour qui commence le 1er du mois juste après minuit est bien compté dans ce mois. Les totaux tarif + électricité sont arrondis au centime.
+
 ## [0.3.71] - 10 décembre 2026
 
 ### Ce qui change pour vous

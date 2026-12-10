@@ -10,6 +10,7 @@ import {
   getActualDateDiffLabel,
   findOverlappingRentals,
   requiresRevalidation,
+  computeRentalTotal,
 } from "../../utils/rentalUtils";
 import { RentalOverlapWarning } from "./RentalOverlapWarning";
 import { Input } from "../ui/Input";
@@ -133,7 +134,7 @@ export const RentalForm = ({
           key === "guestCount")
       ) {
         const basePrice = key === "price" ? (value as number) : next.price;
-        next.totalPrice = basePrice + (next.electricityCost ?? 0);
+        next.totalPrice = computeRentalTotal(basePrice, next.electricityCost);
       }
       return next;
     });
@@ -168,7 +169,7 @@ export const RentalForm = ({
       // montants n'ont pas été retouchés (le total n'est recalculé qu'à la saisie).
       // Réservé aux profils non restreints : la RLS interdit aux autres de modifier ce champ.
       if (!isRestricted && submittedValues.status === "completed" && submittedValues.totalPrice === undefined) {
-        submittedValues = { ...submittedValues, totalPrice: submittedValues.price + (submittedValues.electricityCost ?? 0) };
+        submittedValues = { ...submittedValues, totalPrice: computeRentalTotal(submittedValues.price, submittedValues.electricityCost) };
       }
       await onSubmit(submittedValues);
     } finally {
@@ -242,7 +243,7 @@ export const RentalForm = ({
   const isSubMemberEditingOwnRental = !!currentMember && currentMember.role === "sub_member" && currentMember.id === values.subMemberId;
   const canEditRentalDetails = canEdit || isOwnerEditingOwnRental || isSubMemberEditingOwnRental;
   const canEditPrice = canEdit && !isRestricted;
-  const computedTotalPrice = values.price + (values.electricityCost ?? 0);
+  const computedTotalPrice = computeRentalTotal(values.price, values.electricityCost);
   // Le statut n'est modifiable que par un admin ou un owner éditeur
   const canEditStatus = canEdit && (!currentMember || currentMember.role === "admin" || (currentMember.role === "owner" && !!currentMember.isEditor));
   const isSubmitDisabled = loading || !values.ownerId;

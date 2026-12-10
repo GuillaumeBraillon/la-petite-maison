@@ -381,7 +381,7 @@ Points à traiter :
 
 **La première échéance peut être perdue** · Effort S
 
-- [ ] À faire
+- [ ] En attente de la décision D7. Corriger le calcul change les dates d'échéance des échéanciers trimestriels ou annuels dont le jour de versement précède le jour de début : les versements déjà reçus, rattachés par `scheduleId:dueDate`, seraient détachés (voir FIN-03). Pour un échéancier mensuel, rien ne change.
 - **Constat** : la boucle commence au mois de `start_date` puis ignore les échéances antérieures. Par exemple, un échéancier annuel qui commence le 15/03 avec un versement le 1er ne génère **aucune** échéance la première année.
 - **Preuve** : `src/services/financialCalculations.ts:104-113`.
 
@@ -398,7 +398,8 @@ Points à traiter :
 
 **Fuseau horaire, arrondis, volume** · Effort M
 
-- [ ] À faire
+- [x] En partie en 0.3.72 : `isInPeriod`, la date « Retiré le » et le nom du fichier `.ics` utilisent le jour à Paris (`toParisDateString`, testé) ; le total est arrondi au centime (`computeRentalTotal`).
+- [ ] Reste : précision de `electricity_cost` en base (migration `numeric(12,2)`), pagination et avertissement au-delà de `max_rows = 1000`.
 - **Fuseau horaire** :
   - `isInPeriod` tronque la date en UTC (`slice(0, 10)`) **avant** la conversion vers Europe/Paris, qui devient inatteignable. Une location qui commence entre minuit et 2 h le 1er du mois tombe dans le mauvais mois (`financialCalculations.ts:78`).
   - Même problème dans `FinancialsPage.tsx:68-71` et dans le nom du fichier `.ics`.
@@ -654,14 +655,15 @@ Points à traiter :
 
 ## ❓ Décisions métier à trancher
 
-| ID  | Question                                                                                                                                                       | Impacte  |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| D1  | Deux réservations peuvent-elles se chevaucher (demandes `pending` concurrentes, plusieurs groupes) ? **Tranché le 10/12 : oui, avec un avertissement.**        | DATA-09  |
-| D2  | Un sub_member ou un owner non-éditeur peut-il déplacer une location **déjà confirmée** ? **Tranché le 10/12 : oui, elle repasse en attente.**                  | DATA-10  |
-| D3  | Qui peut supprimer une location **payée ou terminée** ? **Tranché le 10/12 : admins et validateurs uniquement ; un membre peut annuler sa demande non payée.** | DATA-08  |
-| D4  | Faut-il notifier l'auteur de sa propre action ? Un seul canal par défaut (push **ou** email) ?                                                                 | NOTIF-02 |
-| D5  | Les sub_members doivent-ils voir les coordonnées (email, adresse) des autres membres ?                                                                         | SEC-09   |
-| D6  | Un validateur peut-il promouvoir un membre (`sub_member` → `owner`, ou donner le statut Validateur) ? Aujourd'hui oui.                                         | SEC-04   |
+| ID  | Question                                                                                                                                                                                                            | Impacte  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| D1  | Deux réservations peuvent-elles se chevaucher (demandes `pending` concurrentes, plusieurs groupes) ? **Tranché le 10/12 : oui, avec un avertissement.**                                                             | DATA-09  |
+| D2  | Un sub_member ou un owner non-éditeur peut-il déplacer une location **déjà confirmée** ? **Tranché le 10/12 : oui, elle repasse en attente.**                                                                       | DATA-10  |
+| D3  | Qui peut supprimer une location **payée ou terminée** ? **Tranché le 10/12 : admins et validateurs uniquement ; un membre peut annuler sa demande non payée.**                                                      | DATA-08  |
+| D4  | Faut-il notifier l'auteur de sa propre action ? Un seul canal par défaut (push **ou** email) ?                                                                                                                      | NOTIF-02 |
+| D5  | Les sub_members doivent-ils voir les coordonnées (email, adresse) des autres membres ?                                                                                                                              | SEC-09   |
+| D7  | Échéancier dont le jour de versement précède le jour de début (ex. annuel, début le 15/03, versement le 1er) : première échéance le 01/04 de la même année, ou le 01/03 de l'année suivante (comportement actuel) ? | FIN-04   |
+| D6  | Un validateur peut-il promouvoir un membre (`sub_member` → `owner`, ou donner le statut Validateur) ? Aujourd'hui oui.                                                                                              | SEC-04   |
 
 ---
 
@@ -669,6 +671,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.72  | FIN-06 (partiel)                            | _à pousser_ | `isInPeriod` et dates « Retiré le » / nom du `.ics` à l'heure de Paris (`toParisDateString`) ; total arrondi au centime (`computeRentalTotal`). FIN-04 → décision D7.                                                                                        |
 | 2026-12-10 | 0.3.71  | DATA-06, FE-08 (partiel)                    | _à pousser_ | Garde `isLocalEnv()` sur la notification de paiement ; garde double clic sur le vote ; `isLocalEnv` centralisé dans `utils/env.ts`.                                                                                                                          |
 | 2026-12-10 | 0.3.70  | DATA-07                                     | _à pousser_ | Le formulaire n'envoie que les champs modifiés, jamais le paiement (`buildRentalChanges`) ; aucun appel si rien n'a changé.                                                                                                                                  |
 | 2026-12-10 | 0.3.69  | DATA-08                                     | `d2be164`   | Revenus annulés à la suppression ou au refus d'une location payée ; suppression d'une location payée ou terminée réservée aux validateurs (D3). Migration appliquée.                                                                                         |

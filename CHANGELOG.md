@@ -5,6 +5,20 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.72] - 2026-12-10
+
+### Corrigé
+
+- **Jour calculé en UTC au lieu de l'heure de Paris** (ROADMAP FIN-06, partiel) :
+  - `isInPeriod` (`financialCalculations.ts`) ne tronque plus l'horodatage avec `slice(0, 10)` avant la conversion à Paris : un séjour qui commence le 1er entre minuit et 2 h tombait dans le mois précédent (Finances, locations à venir) ;
+  - nouvelle fonction `toParisDateString` (`src/utils/parisDate.ts`), utilisée pour la date « Retiré le » des mouvements annulés et pour le nom du fichier `.ics` ;
+  - tests ajoutés (heure d'été, heure d'hiver, passage d'année).
+- **Total d'une location calculé en flottants** (ROADMAP FIN-06) : nouvelle fonction `computeRentalTotal` (`rentalUtils.ts`), arrondie au centime, utilisée partout dans `RentalForm` (par exemple 70,10 + 12,20 donnait 82,30000000000001).
+
+### Documentation
+
+- ROADMAP : FIN-04 mis en attente d'une décision (D7), car le corriger déplacerait les dates d'échéance d'échéanciers existants et détacherait les versements déjà reçus.
+
 ## [0.3.71] - 2026-12-10
 
 ### Corrigé

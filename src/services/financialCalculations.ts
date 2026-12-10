@@ -74,8 +74,10 @@ const makeDateString = (year: number, month: number, day: number): string => `${
 
 const getDaysInMonth = (year: number, month: number): number => new Date(Date.UTC(year, month, 0)).getUTCDate();
 
-const isInPeriod = (dateString: string, year: number, month?: number): boolean => {
-  const parts = toDateParts(dateString.slice(0, 10));
+// ROADMAP FIN-06 : pas de `slice(0, 10)` ici, qui donnerait le jour UTC. `toDateParts`
+// convertit un horodatage à l'heure de Paris (location qui commence le 1er à 0 h 30).
+export const isInPeriod = (dateString: string, year: number, month?: number): boolean => {
+  const parts = toDateParts(dateString);
   return parts !== null && parts.year === year && (month === undefined || parts.month === month);
 };
 

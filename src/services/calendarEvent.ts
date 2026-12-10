@@ -1,5 +1,6 @@
 import type { Member, Rental } from "../types";
 import { getRentalStatusLabel } from "./rentalStatus";
+import { toParisDateString } from "../utils/parisDate";
 
 const DEFAULT_APP_URL = "https://lapetitemaison.guillaumebraillon.fr";
 const HOUSE_ADDRESS = "235 Rte Patrick Zedda, 83500 La Seyne-sur-Mer";
@@ -181,7 +182,7 @@ export const buildRentalGoogleCalendarLink = (input: BuildRentalCalendarEventInp
 
 export const buildRentalIcsFilename = (input: BuildRentalCalendarEventInput): string => {
   const event = buildRentalCalendarEvent(input);
-  const start = new Date(event.startDate).toISOString().slice(0, 10);
+  const start = toParisDateString(event.startDate) ?? "date";
   const title = slugifyForFilename(event.title) || "reservation";
   return `${title}-${start}.ics`;
 };

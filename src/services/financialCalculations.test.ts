@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeRental, makeSchedule, makeTransaction } from "../test/factories";
-import { calculateFinancialSummary, fromCents, getExpectedContributions, getProjectedRentals, toCents } from "./financialCalculations";
+import { calculateFinancialSummary, fromCents, getExpectedContributions, getProjectedRentals, toCents, isInPeriod } from "./financialCalculations";
 
 describe("toCents / fromCents", () => {
   it("évite les erreurs d'arrondi des flottants", () => {
@@ -86,5 +86,23 @@ describe("calculateFinancialSummary", () => {
   it("calcule le solde cumulé jusqu'à la fin de la période", () => {
     expect(calculateFinancialSummary(transactions, [], [], 2026, 3).cumulativeBalanceCents).toBe(15950);
     expect(calculateFinancialSummary(transactions, [], [], 2026, 2).cumulativeBalanceCents).toBe(10000);
+  });
+});
+
+describe("isInPeriod (ROADMAP FIN-06)", () => {
+  it("range un séjour qui commence le 1er à 0 h 30 (heure de Paris) dans le bon mois", () => {
+    // 2026-07-31T22:30Z = 1er août 0 h 30 à Paris
+    expect(isInPeriod("2026-07-31T22:30:00+00:00", 2026, 8)).toBe(true);
+    expect(isInPeriod("2026-07-31T22:30:00+00:00", 2026, 7)).toBe(false);
+  });
+
+  it("range le passage à la nouvelle année à Paris", () => {
+    expect(isInPeriod("2026-12-31T23:30:00Z", 2027)).toBe(true);
+    expect(isInPeriod("2026-12-31T23:30:00Z", 2026)).toBe(false);
+  });
+
+  it("accepte une date seule (transactions)", () => {
+    expect(isInPeriod("2026-03-15", 2026, 3)).toBe(true);
+    expect(isInPeriod("2026-03-15", 2026, 4)).toBe(false);
   });
 });

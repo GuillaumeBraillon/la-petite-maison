@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FinancialCategory, FinancialTransaction, FinancialTransactionType, Member, Rental } from "../../types";
 import { formatCents, formatFinancialAmount, toCents } from "../../services/financialCalculations";
 import { formatDateShort } from "../../utils/rentalUtils";
+import { toParisDateString } from "../../utils/parisDate";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
@@ -32,14 +33,17 @@ type TransactionListItem =
   | { kind: "single"; key: string; transaction: FinancialTransaction }
   | { kind: "rental"; key: string; rentalId: string; transactions: FinancialTransaction[] };
 
-const formatTransactionDate = (date: string | null): string =>
-  date
-    ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString("fr-FR", {
+// Date seule ou horodatage (`voidedAt`), ramené au jour à Paris (ROADMAP FIN-06).
+const formatTransactionDate = (value: string | null): string => {
+  const date = value ? toParisDateString(value) : null;
+  return date
+    ? new Date(`${date}T12:00:00`).toLocaleDateString("fr-FR", {
         day: "2-digit",
         month: "long",
         year: "numeric",
       })
     : "Date à vérifier";
+};
 
 const getRentalDetails = (rental: Rental | undefined, members: Member[]): string | undefined => {
   if (!rental) return undefined;
@@ -360,7 +364,7 @@ export const FinancialTransactionList = ({
                         <span className="mt-1 block text-xs text-gray-500">L’écart avec le tarif prévu est inclus dans la part location.</span>
                       )}
                       {firstTransaction.voidedAt && (
-                        <span className="mt-1 block text-xs text-gray-500">Retiré le {formatTransactionDate(firstTransaction.voidedAt.slice(0, 10))}</span>
+                        <span className="mt-1 block text-xs text-gray-500">Retiré le {formatTransactionDate(firstTransaction.voidedAt)}</span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-right text-green-800">
@@ -413,7 +417,7 @@ export const FinancialTransactionList = ({
                       <span className="mt-0.5 block whitespace-pre-wrap break-words text-xs text-amber-700">{getRentalNote(rental)}</span>
                     )}
                     {transaction.voidedAt && (
-                      <span className="mt-0.5 block text-xs text-gray-500">Retiré le {formatTransactionDate(transaction.voidedAt.slice(0, 10))}</span>
+                      <span className="mt-0.5 block text-xs text-gray-500">Retiré le {formatTransactionDate(transaction.voidedAt)}</span>
                     )}
                   </td>
                   <td className={`whitespace-nowrap px-4 py-3 text-right font-semibold ${isIncome ? "text-green-800" : "text-rose-800"}`}>
@@ -477,9 +481,7 @@ export const FinancialTransactionList = ({
               {hasRentalPriceAdjustment(rentTransaction, rental) && (
                 <p className="mt-2 text-xs text-gray-500">L’écart avec le tarif prévu est inclus dans la part location.</p>
               )}
-              {firstTransaction.voidedAt && (
-                <p className="mt-2 text-xs text-gray-500">Retiré le {formatTransactionDate(firstTransaction.voidedAt.slice(0, 10))}</p>
-              )}
+              {firstTransaction.voidedAt && <p className="mt-2 text-xs text-gray-500">Retiré le {formatTransactionDate(firstTransaction.voidedAt)}</p>}
               {onOpenRental && (
                 <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => onOpenRental(item.rentalId)}>
                   Géré depuis la location
@@ -513,7 +515,7 @@ export const FinancialTransactionList = ({
             {transaction.source === "rental" && transaction.amount === 0 && (
               <p className="mt-1 whitespace-pre-wrap break-words text-xs text-amber-700">{getRentalNote(rental)}</p>
             )}
-            {transaction.voidedAt && <p className="mt-1 text-xs text-gray-500">Retiré le {formatTransactionDate(transaction.voidedAt.slice(0, 10))}</p>}
+            {transaction.voidedAt && <p className="mt-1 text-xs text-gray-500">Retiré le {formatTransactionDate(transaction.voidedAt)}</p>}
             {canManage && transaction.source === "manual" && !transaction.rentalId && !transaction.voidedAt && (
               <div className="mt-3 flex gap-2">
                 <Button type="button" variant="secondary" size="sm" onClick={() => onEdit(transaction)}>
