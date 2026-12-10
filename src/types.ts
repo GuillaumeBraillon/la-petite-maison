@@ -93,6 +93,21 @@ export interface Rental {
 }
 
 export type FinancialTransactionType = "income" | "expense";
+
+/** Filtres de la liste des mouvements (page Finances). */
+export interface FinancialTransactionFilters {
+  type: "all" | FinancialTransactionType;
+  categoryId: "all" | string;
+  ownerId: "all" | string;
+}
+
+/** Échéance d'un échéancier dont on enregistre la réception. */
+export interface ContributionReceiptDraft {
+  scheduleId: string;
+  dueDate: string;
+  amount: number;
+  ownerId: string;
+}
 export type FinancialTransactionSource = "manual" | "rental";
 export type RentalFinancialComponent = "rent" | "electricity";
 export type ContributionFrequency = "monthly" | "quarterly" | "annual";

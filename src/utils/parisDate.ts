@@ -22,3 +22,6 @@ export const toParisDateString = (value: string): string | null => {
   if (Number.isNaN(date.getTime())) return null;
   return PARIS_DATE_FORMATTER.format(date);
 };
+
+/** Jour (AAAA-MM-JJ) qu'il est actuellement à Paris. */
+export const getParisTodayString = (now: Date = new Date()): string => PARIS_DATE_FORMATTER.format(now);

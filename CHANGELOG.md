@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.109] - 2026-12-10
+
+### Modifié
+
+- **`FinancialsPage.tsx` découpé** (ROADMAP FE-06, partiel) : 738 → 286 lignes. Les actions (mouvements, catégories, échéanciers) et l'état des fenêtres passent dans le hook `useFinancialMutations` ; l'onglet « Mouvements » dans `FinancialMovementsTab` avec `FinancialTransactionFilters` ; les onglets accessibles au clavier dans `FinancialTabs`. Calculs de période en fonctions pures testées dans `utils/financialPeriod.ts` (`isTransactionInPeriod`, `matchesTransactionFilters`, `getPeriodLabel`, `shiftPeriod`, `getAvailableYears`) et `getParisTodayString` dans `utils/parisDate.ts`. Nouveaux types `FinancialTransactionFilters` et `ContributionReceiptDraft`. Aucun changement de comportement.
+
 ## [0.3.108] - 2026-12-10
 
 ### Modifié
