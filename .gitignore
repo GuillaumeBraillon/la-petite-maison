@@ -43,5 +43,6 @@ supabase/functions/*
 supabase/functions/*/*
 !supabase/functions/*/*.ts
 !supabase/functions/*/deno.json
+!supabase/tests/
 token.md
 TODO/*

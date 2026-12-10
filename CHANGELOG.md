@@ -5,6 +5,20 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.118] - 2026-12-10
+
+### Ajouté
+
+- **Tests des règles d'accès de la base (RLS)** (ROADMAP OPS-01, terminé) : `npm run test:rls` (`scripts/test-rls.sh`).
+  - Le script crée un Postgres 17 jetable et y charge une simulation minimale de Supabase (`supabase/tests/rls/00_supabase_stubs.sql` : rôles, `auth.uid()` / `auth.jwt()`, `storage`), puis `supabase/schema.sql`, un jeu de données (admin, validateur, deux propriétaires, deux membres Famille & Amis, un membre en attente, 4 locations) et les scénarios. Aucune connexion à la production.
+  - 61 vérifications :
+    - **locations** : lecture selon l'autorisation ; création au tarif automatique et en attente pour les profils restreints ; déplacement d'une location confirmée seulement en la remettant en attente (D2) ; paiement réservé aux validateurs, avec création du revenu ; suppression selon D3 ; file des notifications inaccessible aux membres et alimentée avec l'auteur (NOTIF-01) ;
+    - **membres** : inscription avec son propre email seulement (SEC-03) ; un membre en attente ne voit que sa fiche ; un validateur ne change ni rôle, ni statut Validateur, ni email, ni compte lié, ni autorisation (SEC-04, D6) ; chaque membre ne change que ses préférences ;
+    - **finances** : lecture réservée aux propriétaires et admins ; saisie réservée aux validateurs, à leur nom ; catégories système protégées (FIN-01) ;
+    - **fonctions sensibles** fermées aux visiteurs (SEC-09).
+  - Workflow `rls-tests.yml` : mêmes tests dans l'image `postgres:17`, à chaque changement sous `supabase/`. Il est séparé de la CI et ne bloque ni la mise en production ni la release.
+  - `CLAUDE.md` et README mis à jour.
+
 ## [0.3.117] - 2026-12-10
 
 ### Ajouté

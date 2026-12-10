@@ -22,7 +22,6 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 | [NOTIF-01](#notif-01) | Notifications envoyées par le serveur (inclut SEC-01 et SEC-06) | 🟡   | L      | Étapes 1-2 en 0.3.116 (« à blanc ») ; étape 3 ensuite |
 | [DB-02](#db-02)       | Environnement de préproduction                                  | 🟡   | M      | Reporté (décision du 10/12)                           |
 | [DB-01](#db-01)       | Migration « baseline » (migrations rejouables)                  | 🟡   | M      | DB-02                                                 |
-| [OPS-01](#ops-01)     | Tests SQL des policies RLS                                      | 🟡   | M      | — (Postgres local jetable)                            |
 
 ### SEC-02
 
@@ -57,6 +56,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 - Un seul projet Supabase (`prod`), utilisé aussi en développement local : chaque test local écrit en production. Les notifications sont coupées en local (`isLocalEnv()`), pas les écritures.
 - **Correctif** : Supabase local (`supabase start`, nécessite Docker et DB-01) ou projet de staging, avec `"linkable": false` sur la prod dans `package.json`.
+- Déjà possible sans préproduction : tester les règles d'accès (`npm run test:rls`, 0.3.118) et une migration sur un Postgres 17 jetable.
 
 ### DB-01
 
@@ -66,66 +66,59 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 - **Reste** : les tables de base (`members`, `rentals`…) n'existent dans aucune migration et `seed.sql` (référencé par `config.toml`) est absent : `supabase db reset` est impossible.
 - **Correctif** : `supabase/migrations/<horodatage>_baseline.sql` tiré de l'instantané, archivage des migrations existantes, puis `supabase migration repair` sur la production (écrit dans l'historique des migrations de la prod : à valider d'abord sur DB-02).
 
-### OPS-01
-
-**Tests automatisés** · 🟡 · Effort M
-
-- Fait : Vitest en CI (0.3.67), tests de composants et de hooks avec React Testing Library + jsdom (0.3.114).
-- Fait (0.3.117) : formulaire de location, fiche location et calendrier (26 tests). 288 tests au total.
-- **Reste** : tests SQL des policies RLS. Ils ne demandent pas forcément DB-02 : un Postgres 17 est installé sur le poste (`/opt/homebrew/opt/postgresql@17`) et a servi à tester la migration NOTIF-01 sur une base jetable. On peut y charger `schema.sql` (avec un schéma `auth` simulé) et vérifier les règles d'accès rôle par rôle.
-
 ---
 
 ## ✅ Fait
 
-| ID       | Sujet                                                                                                             | Version(s)                      |
-| -------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| SEC-01   | `send-email` authentifié, destinataires limités aux membres, un envoi par personne (phase 1 ; suite → NOTIF-01)   | 0.3.61                          |
-| SEC-02   | Liens des notifications limités aux chemins internes ; en-têtes de sécurité et CSP en observation                 | 0.3.62, 0.3.102                 |
-| SEC-03   | Inscription : impossible d'usurper l'email d'un autre                                                             | 0.3.62                          |
-| SEC-04   | Validateur : identité, rôle et statut Validateur des membres réservés à l'admin (D6)                              | 0.3.64, 0.3.94                  |
-| SEC-05   | `notify-deploy` protégé par un secret partagé avec la CI                                                          | 0.3.63                          |
-| SEC-06   | `send-push` durci (destinataires autorisés, envoi à tous réservé, anti-spam) ; purge des abonnements révoqués     | 0.3.65, 0.3.103                 |
-| SEC-07   | Confirmation d'email vérifiée active en production                                                                | 0.3.63                          |
-| SEC-08   | Toutes les Edge Functions et le SQL versionnés                                                                    | 0.3.60                          |
-| SEC-09   | Emails échappés, gardes SQL non exécutables par `anon`, bucket limité, `.ics` assaini ; coordonnées visibles (D5) | 0.3.87, 0.3.91                  |
-| DATA-01  | Plus de paiement enregistré à 0 €                                                                                 | 0.3.66                          |
-| DATA-02  | Fiche location toujours à jour après une action                                                                   | 0.3.67                          |
-| DATA-03  | Changement de statut conditionnel, sans notification en double                                                    | 0.3.67                          |
-| DATA-04  | Un champ vidé (notes, membre rattaché) est bien enregistré                                                        | 0.3.68                          |
-| DATA-05  | Un tarif à 0 € n'est plus recalculé à l'édition                                                                   | 0.3.66                          |
-| DATA-06  | Anti double clic (statut, paiement, vote) ; aucune notification depuis un poste local                             | 0.3.67, 0.3.71                  |
-| DATA-07  | Le formulaire n'envoie que les champs modifiés, jamais le paiement                                                | 0.3.70                          |
-| DATA-08  | Revenus annulés à la suppression ou au refus ; suppression d'une location payée réservée aux validateurs (D3)     | 0.3.69                          |
-| DATA-09  | Avertissement de chevauchement de dates, sans blocage (D1)                                                        | 0.3.68                          |
-| DATA-10  | Déplacer une location confirmée la repasse en attente (D2)                                                        | 0.3.68                          |
-| FIN-01   | Une seule règle « montant dû » ; catégories système identifiées par un code                                       | 0.3.81, 0.3.107                 |
-| FIN-02   | Les colonnes du récapitulatif annuel s'additionnent au solde                                                      | 0.3.80                          |
-| FIN-03   | Échéancier verrouillé dès qu'un versement est reçu                                                                | 0.3.105                         |
-| FIN-04   | Première échéance : aucun changement, versements libres (D7)                                                      | décision                        |
-| FIN-05   | Mouvements sans date signalés dans le Résumé                                                                      | 0.3.73                          |
-| FIN-06   | Dates à l'heure de Paris, électricité au centime, lecture paginée (plus de troncature à 1000)                     | 0.3.72, 0.3.104                 |
-| NOTIF-02 | 3 canaux et notification de l'auteur voulus (D4) ; email « remise en attente » aligné sur le push                 | 0.3.97                          |
-| NOTIF-03 | Push et email à chaque publication dans les Suggestions                                                           | 0.3.98                          |
-| OPS-02   | CI sur Node 22, release après CI verte ; Vercel attend le check `test` de la CI avant de déployer                 | 0.3.84, réglage Vercel du 10/12 |
-| OPS-03   | Hooks git versionnés (`.githooks/`) ; `git add -A` conservé                                                       | 0.3.85                          |
-| OPS-04   | Entrée de changelog manquante ajoutée                                                                             | 0.3.60                          |
-| OPS-05   | Versions techniques : ni fenêtre « Nouveautés » ni notification                                                   | 0.3.110                         |
-| FE-01    | La page Finances garde son état lors d'un rafraîchissement                                                        | 0.3.74                          |
-| FE-02    | Le filtre propriétaire ne se réinitialise plus                                                                    | 0.3.74                          |
-| FE-03    | Une erreur = une seule fenêtre, avec « Envoyer l'erreur »                                                         | 0.3.90                          |
-| FE-04    | Rechargement automatique si la page Finances a changé après un déploiement                                        | 0.3.74                          |
-| FE-05    | Texte conservé en cas d'erreur dans les Suggestions                                                               | 0.3.75                          |
-| FE-06    | `App.tsx`, Finances et liste des mouvements découpés ; props séparées des types ; contexte de données partagé     | 0.3.108 à 0.3.113               |
-| FE-07    | Code mort supprimé                                                                                                | 0.3.76                          |
-| FE-08    | Conventions : textes centralisés, `logger`, `isLocalEnv` unique, snake_case dans les mappers                      | 0.3.71, 0.3.77, 0.3.106         |
-| PERF-01  | Page publique à la demande, toasts sans re-rendu global, vacances en cache, calculs mémoïsés                      | 0.3.78, 0.3.79, 0.3.86          |
-| PWA-01   | Bandeau « Nouvelle version », service worker sans `fetch`, icônes maskable                                        | 0.3.93                          |
-| A11Y-01  | Modales, Combobox au clavier, éléments activables au clavier, ARIA, toasts d'erreur                               | 0.3.82                          |
-| UX-01    | Bouton flottant « Nouvelle location » sur mobile                                                                  | 0.3.83                          |
-| UX-02    | Vue « Cartes / Tableau » des locations, tri et filtre par année                                                   | 0.3.96                          |
-| UX-03    | Aperçu avant publication et titres dans les Suggestions                                                           | 0.3.99                          |
-| UX-04    | Bouton « Proposer une idée » et filtre des catégories                                                             | 0.3.101                         |
+| ID       | Sujet                                                                                                                              | Version(s)                        |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| SEC-01   | `send-email` authentifié, destinataires limités aux membres, un envoi par personne (phase 1 ; suite → NOTIF-01)                    | 0.3.61                            |
+| SEC-02   | Liens des notifications limités aux chemins internes ; en-têtes de sécurité et CSP en observation                                  | 0.3.62, 0.3.102                   |
+| SEC-03   | Inscription : impossible d'usurper l'email d'un autre                                                                              | 0.3.62                            |
+| SEC-04   | Validateur : identité, rôle et statut Validateur des membres réservés à l'admin (D6)                                               | 0.3.64, 0.3.94                    |
+| SEC-05   | `notify-deploy` protégé par un secret partagé avec la CI                                                                           | 0.3.63                            |
+| SEC-06   | `send-push` durci (destinataires autorisés, envoi à tous réservé, anti-spam) ; purge des abonnements révoqués                      | 0.3.65, 0.3.103                   |
+| SEC-07   | Confirmation d'email vérifiée active en production                                                                                 | 0.3.63                            |
+| SEC-08   | Toutes les Edge Functions et le SQL versionnés                                                                                     | 0.3.60                            |
+| SEC-09   | Emails échappés, gardes SQL non exécutables par `anon`, bucket limité, `.ics` assaini ; coordonnées visibles (D5)                  | 0.3.87, 0.3.91                    |
+| DATA-01  | Plus de paiement enregistré à 0 €                                                                                                  | 0.3.66                            |
+| DATA-02  | Fiche location toujours à jour après une action                                                                                    | 0.3.67                            |
+| DATA-03  | Changement de statut conditionnel, sans notification en double                                                                     | 0.3.67                            |
+| DATA-04  | Un champ vidé (notes, membre rattaché) est bien enregistré                                                                         | 0.3.68                            |
+| DATA-05  | Un tarif à 0 € n'est plus recalculé à l'édition                                                                                    | 0.3.66                            |
+| DATA-06  | Anti double clic (statut, paiement, vote) ; aucune notification depuis un poste local                                              | 0.3.67, 0.3.71                    |
+| DATA-07  | Le formulaire n'envoie que les champs modifiés, jamais le paiement                                                                 | 0.3.70                            |
+| DATA-08  | Revenus annulés à la suppression ou au refus ; suppression d'une location payée réservée aux validateurs (D3)                      | 0.3.69                            |
+| DATA-09  | Avertissement de chevauchement de dates, sans blocage (D1)                                                                         | 0.3.68                            |
+| DATA-10  | Déplacer une location confirmée la repasse en attente (D2)                                                                         | 0.3.68                            |
+| FIN-01   | Une seule règle « montant dû » ; catégories système identifiées par un code                                                        | 0.3.81, 0.3.107                   |
+| FIN-02   | Les colonnes du récapitulatif annuel s'additionnent au solde                                                                       | 0.3.80                            |
+| FIN-03   | Échéancier verrouillé dès qu'un versement est reçu                                                                                 | 0.3.105                           |
+| FIN-04   | Première échéance : aucun changement, versements libres (D7)                                                                       | décision                          |
+| FIN-05   | Mouvements sans date signalés dans le Résumé                                                                                       | 0.3.73                            |
+| FIN-06   | Dates à l'heure de Paris, électricité au centime, lecture paginée (plus de troncature à 1000)                                      | 0.3.72, 0.3.104                   |
+| NOTIF-02 | 3 canaux et notification de l'auteur voulus (D4) ; email « remise en attente » aligné sur le push                                  | 0.3.97                            |
+| NOTIF-03 | Push et email à chaque publication dans les Suggestions                                                                            | 0.3.98                            |
+| OPS-01   | Tests : Vitest en CI, composants et hooks (React Testing Library), règles d'accès SQL sur un Postgres jetable (`npm run test:rls`) | 0.3.67, 0.3.114, 0.3.117, 0.3.118 |
+| OPS-02   | CI sur Node 22, release après CI verte ; Vercel attend le check `test` de la CI avant de déployer                                  | 0.3.84, réglage Vercel du 10/12   |
+| OPS-03   | Hooks git versionnés (`.githooks/`) ; `git add -A` conservé                                                                        | 0.3.85                            |
+| OPS-04   | Entrée de changelog manquante ajoutée                                                                                              | 0.3.60                            |
+| OPS-05   | Versions techniques : ni fenêtre « Nouveautés » ni notification                                                                    | 0.3.110                           |
+| FE-01    | La page Finances garde son état lors d'un rafraîchissement                                                                         | 0.3.74                            |
+| FE-02    | Le filtre propriétaire ne se réinitialise plus                                                                                     | 0.3.74                            |
+| FE-03    | Une erreur = une seule fenêtre, avec « Envoyer l'erreur »                                                                          | 0.3.90                            |
+| FE-04    | Rechargement automatique si la page Finances a changé après un déploiement                                                         | 0.3.74                            |
+| FE-05    | Texte conservé en cas d'erreur dans les Suggestions                                                                                | 0.3.75                            |
+| FE-06    | `App.tsx`, Finances et liste des mouvements découpés ; props séparées des types ; contexte de données partagé                      | 0.3.108 à 0.3.113                 |
+| FE-07    | Code mort supprimé                                                                                                                 | 0.3.76                            |
+| FE-08    | Conventions : textes centralisés, `logger`, `isLocalEnv` unique, snake_case dans les mappers                                       | 0.3.71, 0.3.77, 0.3.106           |
+| PERF-01  | Page publique à la demande, toasts sans re-rendu global, vacances en cache, calculs mémoïsés                                       | 0.3.78, 0.3.79, 0.3.86            |
+| PWA-01   | Bandeau « Nouvelle version », service worker sans `fetch`, icônes maskable                                                         | 0.3.93                            |
+| A11Y-01  | Modales, Combobox au clavier, éléments activables au clavier, ARIA, toasts d'erreur                                                | 0.3.82                            |
+| UX-01    | Bouton flottant « Nouvelle location » sur mobile                                                                                   | 0.3.83                            |
+| UX-02    | Vue « Cartes / Tableau » des locations, tri et filtre par année                                                                    | 0.3.96                            |
+| UX-03    | Aperçu avant publication et titres dans les Suggestions                                                                            | 0.3.99                            |
+| UX-04    | Bouton « Proposer une idée » et filtre des catégories                                                                              | 0.3.101                           |
 
 ## ⚖️ Décisions prises
 
@@ -145,7 +138,8 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-10 | 0.3.117 | OPS-01 (suite)                              | _à pousser_ | Tests du formulaire de location, de la fiche et du calendrier (26 tests).                                                                                                                                                                                    |
+| 2026-12-10 | 0.3.118 | OPS-01 (terminé)                            | _à pousser_ | Tests SQL des règles d'accès (61 vérifications) sur Postgres 17 jetable ; workflow rls-tests.yml.                                                                                                                                                            |
+| 2026-12-10 | 0.3.117 | OPS-01 (suite)                              | `v0.3.117`  | Tests du formulaire de location, de la fiche et du calendrier (26 tests).                                                                                                                                                                                    |
 | 2026-12-10 | 0.3.116 | NOTIF-01 (étapes 1-2)                       | `v0.3.116`  | File notification_outbox + trigger ; process-notification-outbox à blanc (horaire) ; plan des destinataires partagé et testé contre l'envoi actuel.                                                                                                          |
 | 2026-12-10 | 0.3.115 | DB-01 (nettoyage)                           | `v0.3.115`  | Suppression des 4 fonctions SQL héritées `get_current_member_*`.                                                                                                                                                                                             |
 | 2026-12-10 | 0.3.114 | OPS-01 (partiel)                            | `v0.3.114`  | Tests de composants et hooks (RTL + jsdom) : useRentalModals, FinancialTabs, saisie rapide ; garde locale sur la demande d'accès.                                                                                                                            |

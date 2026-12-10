@@ -18,6 +18,7 @@ npm run lint           # eslint, --max-warnings 0
 npm test               # vitest run (all *.test.ts under src/)
 npx vitest run src/services/financialCalculations.test.ts -t "cumulé"  # one file / one test by name
 npm run test:watch     # vitest in watch mode
+npm run test:rls       # RLS policy tests on a throwaway local Postgres 17 (no production access)
 npm run format:check   # prettier check (printWidth 160, double quotes)
 npm run fix            # format + lint:fix + tsc (what the pre-commit hook runs)
 npm run supabase:check # verify the local folder is linked to the prod Supabase project
@@ -28,6 +29,15 @@ npm run supabase:deploy -- send-push  # check link, then deploy one Edge Functio
 ```
 
 Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris`). Pure logic (calculations, permissions, mappers, form helpers, `apiCrud` with a mocked Supabase client in `apiCrud.test.ts`) is tested in `*.test.ts` files under Node. Components and hooks are tested in `*.test.tsx` files with React Testing Library and jsdom: such a file starts with `// @vitest-environment jsdom`, and `src/test/renderWithProviders.tsx` (`TestAppProviders`) supplies the error, toast and app-data contexts (see `useRentalModals.test.tsx`). Test files sit next to the code; data builders live in `src/test/factories.ts`; `src/test/setup.ts` unmounts rendered components after each test. CI (`.github/workflows/ci.yml`) runs `format:check`, `tsc`, `lint` and `npm test` on Node 22. All four must pass.
+
+Database access rules (RLS) are tested in SQL by `npm run test:rls` (`scripts/test-rls.sh`). The script creates a throwaway Postgres 17 cluster, using `PG_BIN` or Homebrew's `postgresql@17`, and loads the following in order:
+
+1. `supabase/tests/rls/00_supabase_stubs.sql`, which fakes the parts of Supabase the schema needs: roles, `auth.uid()` / `auth.jwt()` read from `request.jwt.claims`, and `storage`;
+2. `supabase/schema.sql`;
+3. `10_helpers_and_fixtures.sql`, which holds the test members and rentals plus the `tests.login`, `tests.check`, `tests.affected` and `tests.denied` helpers;
+4. every other `*.sql` file in that folder, in order. Each scenario runs in its own `begin … rollback`.
+
+The `rls-tests.yml` workflow runs the same script in the `postgres:17` image. It is separate from CI, so a failure blocks neither deploy nor release. Add or adjust a scenario whenever a policy changes; after a migration, regenerate `schema.sql` first, because that is what gets tested.
 
 ## Commits and releases
 

@@ -1,0 +1,31 @@
+name: Tests RLS
+
+# ROADMAP OPS-01 : règles d'accès de la base testées sur un Postgres 17 jetable (image officielle),
+# à partir de supabase/schema.sql. Aucune connexion à la production.
+# Workflow séparé de la CI : il ne bloque ni la mise en production ni la release.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/schema.sql"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "scripts/test-rls.sh"
+      - ".github/workflows/rls-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/schema.sql"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "scripts/test-rls.sh"
+  workflow_dispatch:
+
+jobs:
+  rls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run RLS tests in postgres:17
+        run: docker run --rm --user postgres -v "$PWD:/repo:ro" -w /repo postgres:17 bash scripts/test-rls.sh
