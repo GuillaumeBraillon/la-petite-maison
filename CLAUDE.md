@@ -26,14 +26,14 @@ npm run supabase:push:dry    # check link, then preview pending migrations on pr
 npm run supabase:push        # check link, then apply pending migrations to production (asks for confirmation)
 ```
 
-Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris`). They cover pure logic only: calculations, permissions, mappers, form helpers, and `apiCrud` with a mocked Supabase client (see `apiCrud.test.ts`). Test files sit next to the code (`*.test.ts`); data builders live in `src/test/factories.ts`. There is no browser/component testing yet. CI (`.github/workflows/ci.yml`) runs `format:check`, `tsc`, `lint` and `npm test` on Node 20. All four must pass.
+Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris`). They cover pure logic only: calculations, permissions, mappers, form helpers, and `apiCrud` with a mocked Supabase client (see `apiCrud.test.ts`). Test files sit next to the code (`*.test.ts`); data builders live in `src/test/factories.ts`. There is no browser/component testing yet. CI (`.github/workflows/ci.yml`) runs `format:check`, `tsc`, `lint` and `npm test` on Node 22. All four must pass.
 
 ## Commits and releases
 
 - Local git hooks matter. `.git/hooks/pre-commit` runs `npm run fix` and then **`git add -A`**, so every file in the working tree gets staged into the commit. Keep unrelated files out of the tree before committing.
 - The version comes from the top `## [X.Y.Z]` entry of `CHANGELOG.md`. The pre-commit hook copies it into `package.json`, so never edit the version in `package.json` by hand.
 - Each new `CHANGELOG.md` entry (technical) needs a matching `WHATS_NEW.md` entry (plain, user-facing French) with the same version number, or the pre-commit hook aborts the commit. The in-app "Nouveautés" modal (`useWhatsNew` + `whatsNewParser`) reads `WHATS_NEW.md?raw` and compares it with the `package.json` version.
-- A post-commit hook creates a local tag `vX.Y.Z`. On push to `main`, `release.yml` creates the GitHub release from the CHANGELOG section, and `ci.yml` calls the `notify-deploy` Edge Function if the version changed.
+- A post-commit hook creates a local tag `vX.Y.Z`. On push to `main`, `ci.yml` runs and calls the `notify-deploy` Edge Function if the version changed (HEAD vs HEAD^, so one notification per push). Once CI is green, `release.yml` (`workflow_run`) creates a tag and GitHub release for every CHANGELOG version that has no release yet, each tag on the commit that added that version.
 
 ## Architecture
 

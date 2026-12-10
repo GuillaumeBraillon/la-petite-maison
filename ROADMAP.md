@@ -485,7 +485,8 @@ Points à traiter :
 
 **CI et release** · Effort S
 
-- [ ] À faire
+- [x] En partie en 0.3.84 : Node 22, `npm ci` sans `--legacy-peer-deps`, release après CI verte et une release par version manquante (le tag local du hook post-commit n'est plus en conflit tant qu'il n'est pas poussé).
+- [ ] Reste : vérifier dans les réglages Vercel que le déploiement attend la CI (non visible depuis le dépôt).
 - La CI utilise Node 20 (fin de vie en avril 2026) : passer à Node 22 ou 24.
 - `npm ci --legacy-peer-deps` masque des conflits de dépendances.
 - `release.yml` crée le tag et la release **sans attendre la CI** (pas de `needs`).
@@ -676,6 +677,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.84  | OPS-02                                      | _à pousser_ | CI sur Node 22 sans `--legacy-peer-deps` ; release après CI verte (`workflow_run`), une release par version manquante.                                                                                                                                       |
 | 2026-12-10 | 0.3.83  | UX-01                                       | _à pousser_ | Bouton flottant « Nouvelle location » dans le calendrier sur mobile (`FloatingActionButton`).                                                                                                                                                                |
 | 2026-12-10 | 0.3.82  | A11Y-01                                     | _à pousser_ | Modale (pile, focus, Escape), Combobox au clavier, cartes et jours activables au clavier, `aria-current` / `aria-pressed`, toasts d'erreur en `role="alert"`.                                                                                                |
 | 2026-12-10 | 0.3.81  | FIN-01 (partiel)                            | _à pousser_ | `getRentalAmountDue` (règle du trigger) utilisé partout ; test de parité TS/SQL du tarif automatique. Reste : catégories système identifiées par leur nom.                                                                                                   |

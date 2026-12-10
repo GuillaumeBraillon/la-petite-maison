@@ -5,6 +5,19 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.84] - 2026-12-10
+
+### Modifié
+
+- **CI et release** (ROADMAP OPS-02) :
+  - `ci.yml` passe à Node 22 (Node 20 est en fin de vie) et installe avec `npm ci`, sans `--legacy-peer-deps` (installation vérifiée sans conflit) ;
+  - `release.yml` se déclenche après une CI verte sur `main` (`workflow_run`), et non plus à chaque push, CI en échec comprise ;
+  - un push qui contient plusieurs versions crée une release pour chacune (de la dernière release existante à la version courante, 30 au plus), chaque tag pointant sur le commit qui a ajouté la version au CHANGELOG ; avant, seule la dernière version était publiée.
+
+### Documentation
+
+- `README.md` et `CLAUDE.md` : Node 22 et nouveau fonctionnement des releases.
+
 ## [0.3.83] - 2026-12-10
 
 ### Ajouté

@@ -392,7 +392,7 @@ supabase functions download --use-api <nom>      # récupérer le code déployé
 
 **Prérequis** :
 
-- Node.js 20 ou plus et npm 9 ou plus ;
+- Node.js 22 ou plus et npm 10 ou plus (la CI utilise Node 22) ;
 - un projet Supabase ;
 - la [CLI Supabase](https://supabase.com/docs/guides/cli) pour les migrations et les fonctions.
 
@@ -508,7 +508,7 @@ Référence détaillée : [`.github/copilot-instructions.md`](.github/copilot-in
 | Workflow                      | Déclencheur             | Action                                                                                                       |
 | ----------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `ci.yml`                      | push / PR sur `main`    | `format:check`, `tsc`, `lint`, `npm test`. Puis, sur `main`, appel de `notify-deploy` si la version a changé |
-| `release.yml`                 | push sur `main`         | Tag `vX.Y.Z` et GitHub Release avec les notes extraites du CHANGELOG                                         |
+| `release.yml`                 | CI verte sur `main`     | Tag `vX.Y.Z` et GitHub Release pour chaque version du CHANGELOG qui n'en a pas encore (notes extraites)      |
 | `inactive-login-reminder.yml` | cron quotidien / manuel | Appel de `inactive-login-reminder` (mode dry-run disponible en manuel)                                       |
 
 ### Déploiement

@@ -1,12 +1,15 @@
 name: CD - Auto Tag & Release
 
+# ROADMAP OPS-02 : la release n'est créée qu'après une CI verte sur main.
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
 
 jobs:
   tag-and-release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -14,41 +17,41 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
 
-      - name: Get version from package.json
-        id: get_version
+      # Un push peut contenir plusieurs versions : on crée une release pour chaque version
+      # du CHANGELOG (de la plus récente à la plus ancienne) jusqu'à la première qui en a déjà une.
+      # Chaque tag pointe sur le commit qui a ajouté la version au CHANGELOG.
+      - name: Create missing releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION=$(node -p "require('./package.json').version")
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          set -euo pipefail
+          pending=""
+          count=0
+          for version in $(grep -oE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' CHANGELOG.md | sed -E 's/^## \[(.*)\]$/\1/'); do
+            if gh release view "v$version" >/dev/null 2>&1; then
+              break
+            fi
+            pending="$version $pending"
+            count=$((count + 1))
+            if [ "$count" -ge 30 ]; then
+              echo "Plus de 30 versions sans release : arrêt par sécurité."
+              break
+            fi
+          done
 
-      - name: Create Tag and Release
-        run: |
-          if git rev-parse "v${{ env.VERSION }}" >/dev/null 2>&1; then
-            echo "Tag v${{ env.VERSION }} déjà présent, on ignore."
-          else
-            # 1. Extraire les notes du CHANGELOG
-            VERSION=${{ env.VERSION }}
-            sed -n "/## \[$VERSION\]/,/## \[/p" CHANGELOG.md | sed '1d;$d' > release_notes.md
-            
-            # 2. Créer le Tag sur GitHub
-            git config user.name "github-actions"
-            git config user.email "github-actions@github.com"
-            git tag -a "v${{ env.VERSION }}" -m "Version ${{ env.VERSION }}"
-            git push origin "v${{ env.VERSION }}"
-            
-            # 3. Créer la Release via Action (plus simple pour le corps de la release)
-            echo "RELEASE_NEEDED=true" >> $GITHUB_ENV
+          if [ -z "$pending" ]; then
+            echo "Aucune nouvelle version à publier."
+            exit 0
           fi
 
-      - name: Publish GitHub Release
-        if: env.RELEASE_NEEDED == 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ env.VERSION }}
-          name: Version ${{ env.VERSION }}
-          body_path: release_notes.md
-          draft: false
-          prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          for version in $pending; do
+            pattern="^## \\[${version//./\\.}\\]"
+            sha=$(git log --reverse --format=%H -G "$pattern" -- CHANGELOG.md | head -n 1)
+            sha=${sha:-${{ github.event.workflow_run.head_sha }}}
+            awk -v heading="## [$version]" 'index($0, heading) == 1 { found = 1; next } /^## \[/ { if (found) exit } found' CHANGELOG.md > release_notes.md
+            echo "Release v$version sur $sha"
+            gh release create "v$version" --target "$sha" --title "Version $version" --notes-file release_notes.md
+          done
