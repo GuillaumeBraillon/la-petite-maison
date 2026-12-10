@@ -635,7 +635,7 @@ Points à traiter :
 
 **Pas de bouton de création sur mobile** · Effort S
 
-- [ ] À faire. _Déjà signalé en août 2026._
+- [x] Corrigé en 0.3.83 : bouton flottant dans le calendrier sur mobile. _Signalé en août 2026._
 - **Constat** : « Nouvelle location » est masqué sur mobile dans le calendrier (`CalendarView.tsx:106`, `hidden sm:flex`). Pour un sub_member, le seul chemin est de toucher un jour du calendrier.
 - **Correctif** : bouton flottant (FAB) sur mobile.
 
@@ -676,6 +676,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.83  | UX-01                                       | _à pousser_ | Bouton flottant « Nouvelle location » dans le calendrier sur mobile (`FloatingActionButton`).                                                                                                                                                                |
 | 2026-12-10 | 0.3.82  | A11Y-01                                     | _à pousser_ | Modale (pile, focus, Escape), Combobox au clavier, cartes et jours activables au clavier, `aria-current` / `aria-pressed`, toasts d'erreur en `role="alert"`.                                                                                                |
 | 2026-12-10 | 0.3.81  | FIN-01 (partiel)                            | _à pousser_ | `getRentalAmountDue` (règle du trigger) utilisé partout ; test de parité TS/SQL du tarif automatique. Reste : catégories système identifiées par leur nom.                                                                                                   |
 | 2026-12-10 | 0.3.80  | FIN-02                                      | _à pousser_ | Colonne « Versements » du récap annuel sur la date de transaction (`contributionIncomeCents`) ; les colonnes s'additionnent au solde.                                                                                                                        |

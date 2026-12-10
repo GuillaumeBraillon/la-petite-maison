@@ -5,6 +5,7 @@ import { CalendarCell } from "./CalendarCell";
 import { RentalBadge } from "./RentalBadge";
 import { DAYS_OF_WEEK, isSameDay, buildCalendarDays, buildRentalsByDay, formatDayLabel, getDayKey, getISOWeekNumber } from "../../utils/calendarUtils";
 import { Button } from "../ui/Button";
+import { FloatingActionButton } from "../ui/FloatingActionButton";
 import { useCalendarEvents } from "../../hooks/useCalendarEvents";
 import { clickOnEnterOrSpace } from "../../utils/keyboardActivation";
 import { RENTAL_STATUS_LIST, RENTAL_STATUS_LABEL_MAP, RENTAL_STATUS_BADGE_COLOR_MAP } from "../../services/rentalStatus";
@@ -108,6 +109,8 @@ export const CalendarView = ({ rentals, members, onRentalClick, onCreateClick, o
               <PlusCircle size={16} /> Nouvelle location
             </Button>
           )}
+          {/* Sur mobile, le bouton ci-dessus est masqué : bouton flottant à la place. */}
+          {onCreateClick && <FloatingActionButton label="Nouvelle location" icon={<PlusCircle size={26} aria-hidden="true" />} onClick={onCreateClick} />}
         </div>
       </div>
 

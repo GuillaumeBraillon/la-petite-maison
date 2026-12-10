@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.83] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Nouvelle demande sur téléphone** : un bouton rond « + » en bas à droite du calendrier permet de créer une demande de location directement.
+
 ## [0.3.82] - 10 décembre 2026
 
 ### Ce qui change pour vous

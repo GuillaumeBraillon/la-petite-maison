@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.83] - 2026-12-10
+
+### Ajouté
+
+- **Bouton de création sur mobile** (ROADMAP UX-01) : nouveau composant `FloatingActionButton` (`components/ui/`), affiché dans le calendrier sous la largeur `sm`, au-dessus de la barre de navigation du bas. Le bouton « Nouvelle location » du calendrier y était masqué : sur téléphone, il fallait toucher un jour du calendrier pour créer une demande.
+
 ## [0.3.82] - 2026-12-10
 
 ### Accessibilité
