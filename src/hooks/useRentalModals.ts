@@ -6,7 +6,7 @@ import { createRental, updateRental, deleteRental } from "../services/apiCrud";
 import { notifyPaymentToggled } from "../services/rentalNotifications";
 import { TOAST_MESSAGES } from "../services/messageCatalog";
 import { getRentalStatusLabel } from "../services/rentalStatus";
-import { findRentalById, formatDate, getAutoRentalPrice, requiresRevalidation } from "../utils/rentalUtils";
+import { buildRentalChanges, findRentalById, formatDate, getAutoRentalPrice, requiresRevalidation } from "../utils/rentalUtils";
 import { getPermissions, getRentalActionPermissions } from "../services/permissions";
 import { buildAppError, buildToastErrorMessage } from "../services/appError";
 
@@ -120,17 +120,20 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
             denyAction("Modification du statut", "Vous n'avez pas les droits pour modifier le statut de cette location.");
             return;
           }
-          if (values.isPaid !== editing.isPaid && !actions.canTogglePayment) {
-            denyAction("Modification du paiement", "Vous n'avez pas les droits pour modifier le paiement de cette location.");
-            return;
-          }
-
           // Décision D2 : un profil qui ne valide pas et qui déplace une location
           // confirmée la repasse en attente ; les validateurs sont notifiés.
           const mustRequeue = !actions.canEditStatus && requiresRevalidation(editing, values);
           const submittedValues = mustRequeue ? { ...values, status: "pending" as const } : values;
 
-          await updateRental(editing.id, submittedValues, editing.status);
+          // ROADMAP DATA-07 : seuls les champs modifiés partent en base, jamais le paiement.
+          const changes = buildRentalChanges(editing, submittedValues);
+          if (Object.keys(changes).length === 0) {
+            showToast({ variant: "info", ...TOAST_MESSAGES.rental.unchanged });
+            closeForm();
+            return;
+          }
+
+          await updateRental(editing.id, changes, editing.status);
           showToast({
             variant: "success",
             ...(mustRequeue ? TOAST_MESSAGES.rental.requeued : TOAST_MESSAGES.rental.updated),

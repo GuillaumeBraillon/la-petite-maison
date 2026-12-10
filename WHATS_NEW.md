@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.70] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Modifications plus sûres** : enregistrer une location ne change plus que ce que vous avez modifié. Si quelqu'un marque la location comme payée pendant que vous la modifiez, son paiement est conservé.
+
 ## [0.3.69] - 10 décembre 2026
 
 ### Ce qui change pour vous

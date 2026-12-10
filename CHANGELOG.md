@@ -5,6 +5,19 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.70] - 2026-12-10
+
+### Corrigé
+
+- **Un paiement saisi pendant qu'une location était en cours de modification était annulé** (ROADMAP DATA-07) : le formulaire renvoyait toute la ligne, `isPaid` compris tel qu'il était à l'ouverture, et le trigger annulait alors les revenus.
+  - nouvelle fonction `buildRentalChanges` (`rentalUtils.ts`) : seuls les champs du formulaire réellement modifiés partent en base ; le paiement n'en fait jamais partie (il a son propre bouton) ; les dates sont comparées comme des instants, `null` et `undefined` comme « vide » ;
+  - `useRentalModals.handleSubmit` n'appelle plus `updateRental` si rien n'a changé (toast « Aucune modification ») ;
+  - tests ajoutés.
+
+### Documentation
+
+- `supabase/schema.sql` régénéré après la migration `20261210160000` ; `CLAUDE.md` pointe sur cette migration ; ROADMAP DATA-08 marqué appliqué.
+
 ## [0.3.69] - 2026-12-10
 
 ### Corrigé

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { makeRental } from "../test/factories";
-import { findOverlappingRentals, findRentalById, getAutoRentalPrice, getDurationDays, getEffectiveRentalDates, requiresRevalidation } from "./rentalUtils";
+import {
+  buildRentalChanges,
+  findOverlappingRentals,
+  findRentalById,
+  getAutoRentalPrice,
+  getDurationDays,
+  getEffectiveRentalDates,
+  requiresRevalidation,
+} from "./rentalUtils";
 
 describe("getDurationDays", () => {
   it("compte les nuits entre deux dates", () => {
@@ -112,5 +120,39 @@ describe("requiresRevalidation (ROADMAP DATA-10, décision D2)", () => {
   it("ne concerne que les locations confirmées", () => {
     const pending = { ...confirmed, status: "pending" as const };
     expect(requiresRevalidation(pending, { startDate: "2026-07-06T10:00:00.000Z", endDate: confirmed.endDate })).toBe(false);
+  });
+});
+
+describe("buildRentalChanges (ROADMAP DATA-07)", () => {
+  const previous = makeRental({
+    startDate: "2026-07-05T10:00:00+00:00",
+    endDate: "2026-07-12T10:00:00+00:00",
+    notes: "Clés chez la voisine",
+    isPaid: false,
+  });
+
+  it("ne renvoie rien si rien n'a changé, même si les dates sont formatées autrement", () => {
+    expect(buildRentalChanges(previous, { ...previous, startDate: "2026-07-05T10:00:00.000Z", endDate: "2026-07-12T10:00:00.000Z" })).toEqual({});
+  });
+
+  it("n'envoie jamais le paiement, pour ne pas écraser un paiement saisi entre-temps", () => {
+    const changes = buildRentalChanges(previous, { ...previous, isPaid: true, guestCount: 6 });
+    expect(changes).toEqual({ guestCount: 6 });
+    expect("isPaid" in changes).toBe(false);
+  });
+
+  it("garde un champ vidé, avec undefined, pour qu'il soit effacé en base", () => {
+    const changes = buildRentalChanges(previous, { notes: undefined });
+    expect("notes" in changes).toBe(true);
+    expect(changes.notes).toBeUndefined();
+  });
+
+  it("considère null (base) et undefined (formulaire) comme identiques", () => {
+    const withNull = makeRental({ subMemberId: null as unknown as undefined });
+    expect(buildRentalChanges(withNull, { subMemberId: undefined })).toEqual({});
+  });
+
+  it("ignore les champs absents (mise à jour partielle)", () => {
+    expect(buildRentalChanges(previous, { price: previous.price + 50 })).toEqual({ price: previous.price + 50 });
   });
 });

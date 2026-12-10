@@ -793,6 +793,38 @@ $$;
 
 ALTER FUNCTION "public"."validate_financial_transaction_owner"() OWNER TO "postgres";
 
+
+CREATE OR REPLACE FUNCTION "public"."void_rental_income_on_removal"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  if tg_op = 'DELETE' then
+    update public.financial_transactions
+    set voided_at = now()
+    where rental_id = old.id
+      and source = 'rental'
+      and voided_at is null;
+    return old;
+  end if;
+
+  -- UPDATE : passage au statut « refusée »
+  if new.status = 'rejected' and old.status is distinct from 'rejected' then
+    new.is_paid := false;
+    update public.financial_transactions
+    set voided_at = now()
+    where rental_id = new.id
+      and source = 'rental'
+      and voided_at is null;
+  end if;
+
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."void_rental_income_on_removal"() OWNER TO "postgres";
+
 SET default_tablespace = '';
 
 SET default_table_access_method = "heap";
@@ -1275,6 +1307,14 @@ CREATE OR REPLACE TRIGGER "trg_sync_rental_financial_transaction" AFTER INSERT O
 
 
 
+CREATE OR REPLACE TRIGGER "trg_void_rental_income_on_delete" BEFORE DELETE ON "public"."rentals" FOR EACH ROW EXECUTE FUNCTION "public"."void_rental_income_on_removal"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_void_rental_income_on_reject" BEFORE UPDATE OF "status" ON "public"."rentals" FOR EACH ROW EXECUTE FUNCTION "public"."void_rental_income_on_removal"();
+
+
+
 ALTER TABLE ONLY "public"."feedback_messages"
     ADD CONSTRAINT "feedback_messages_author_id_fkey" FOREIGN KEY ("author_id") REFERENCES "public"."members"("id") ON DELETE SET NULL;
 
@@ -1585,7 +1625,7 @@ CREATE POLICY "rentals_admin_update" ON "public"."rentals" FOR UPDATE USING ("pu
 
 
 
-CREATE POLICY "rentals_owner_delete_own_scope" ON "public"."rentals" FOR DELETE USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = 'owner'::"text") AND ("public"."current_member_is_editor"() OR ("owner_id" = "public"."current_member_id"()))));
+CREATE POLICY "rentals_owner_delete_own_scope" ON "public"."rentals" FOR DELETE USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = 'owner'::"text") AND ("public"."current_member_is_editor"() OR (("owner_id" = "public"."current_member_id"()) AND (NOT "is_paid") AND ("status" <> 'completed'::"text")))));
 
 
 
@@ -1611,7 +1651,7 @@ CREATE POLICY "rentals_select_allowed_users" ON "public"."rentals" FOR SELECT US
 
 
 
-CREATE POLICY "rentals_sub_member_delete_own_scope" ON "public"."rentals" FOR DELETE USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = 'sub_member'::"text") AND ("sub_member_id" = "public"."current_member_id"())));
+CREATE POLICY "rentals_sub_member_delete_own_scope" ON "public"."rentals" FOR DELETE USING (("public"."current_member_is_allowed"() AND ("public"."current_member_role"() = 'sub_member'::"text") AND ("sub_member_id" = "public"."current_member_id"()) AND (NOT "is_paid") AND ("status" <> 'completed'::"text")));
 
 
 
@@ -1954,6 +1994,12 @@ GRANT ALL ON FUNCTION "public"."validate_financial_transaction_owner"() TO "serv
 
 
 
+REVOKE ALL ON FUNCTION "public"."void_rental_income_on_removal"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."void_rental_income_on_removal"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."void_rental_income_on_removal"() TO "service_role";
+
+
+
 
 
 
@@ -2065,6 +2111,40 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "anon";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 -- ============================================================
 -- Storage : bucket et policies de la page publique

@@ -39,6 +39,53 @@ export const findOverlappingRentals = (rentals: Rental[], candidate: { id?: stri
 export const requiresRevalidation = (previous: Pick<Rental, "status" | "startDate" | "endDate">, next: { startDate: string; endDate: string }): boolean =>
   previous.status === "confirmed" && (toTime(previous.startDate) !== toTime(next.startDate) || toTime(previous.endDate) !== toTime(next.endDate));
 
+/** Champs que le formulaire de location peut modifier. Le paiement n'en fait pas partie : il a son propre bouton. */
+const RENTAL_FORM_FIELDS = [
+  "startDate",
+  "endDate",
+  "ownerId",
+  "subMemberId",
+  "guestCount",
+  "price",
+  "status",
+  "notes",
+  "electricityCost",
+  "totalPrice",
+  "actualStartDate",
+  "actualEndDate",
+] as const satisfies readonly (keyof Rental)[];
+
+type RentalFormField = (typeof RENTAL_FORM_FIELDS)[number];
+
+const DATE_FIELDS: ReadonlySet<RentalFormField> = new Set(["startDate", "endDate", "actualStartDate", "actualEndDate"]);
+
+const isSameFieldValue = (field: RentalFormField, previous: unknown, next: unknown): boolean => {
+  // null (base) et undefined (formulaire) veulent dire « vide »
+  const before = previous ?? undefined;
+  const after = next ?? undefined;
+  if (before === undefined || after === undefined) return before === after;
+  // La base et le formulaire ne formatent pas les dates de la même façon : on compare des instants.
+  if (DATE_FIELDS.has(field) && typeof before === "string" && typeof after === "string") return toTime(before) === toTime(after);
+  return before === after;
+};
+
+/**
+ * Ne garde que les champs du formulaire réellement modifiés (ROADMAP DATA-07).
+ * Envoyer la ligne entière écraserait une action concurrente : un paiement saisi
+ * pendant que le formulaire était ouvert serait annulé. Un champ vidé reste présent
+ * avec la valeur `undefined`, que le mapper traduit en `null`.
+ */
+export const buildRentalChanges = (previous: Rental, next: Partial<Omit<Rental, "id" | "createdAt" | "updatedAt">>): Partial<Pick<Rental, RentalFormField>> => {
+  const changes: Partial<Pick<Rental, RentalFormField>> = {};
+  for (const field of RENTAL_FORM_FIELDS) {
+    if (!(field in next)) continue;
+    if (!isSameFieldValue(field, previous[field], next[field])) {
+      (changes as Record<RentalFormField, unknown>)[field] = next[field];
+    }
+  }
+  return changes;
+};
+
 /**
  * Retrouve une location par son id dans la liste à jour.
  * Sert à afficher une fiche toujours fraîche après un rechargement (ROADMAP DATA-02).
