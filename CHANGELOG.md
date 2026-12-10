@@ -5,6 +5,19 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.91] - 2026-12-10
+
+### Sécurité
+
+- **Durcissements secondaires** (ROADMAP SEC-09) :
+  - Base : nouvelle migration `20261210180000_harden_guard_functions_and_image_bucket.sql` (fonctions de garde des policies réservées aux membres concernés et retirées aux visiteurs non connectés ; bucket des photos de la page publique limité à 5 Mo et aux images). **À appliquer** avec `npm run supabase:push`.
+  - Fonction `calendar-ics` : valeurs nettoyées (sauts de ligne, caractères de contrôle, longueur), emails et lien validés, dates invalides refusées (400). **À déployer** avec `supabase functions deploy calendar-ics`.
+  - App : le fichier `.ics` généré dans le navigateur suit les mêmes règles (`escapeIcsText`, `escapeIcsParam`, `isValidIcsEmail` dans `calendarEvent.ts`, testés) ; l'extension d'une photo envoyée est déduite de son type d'image et non de son nom.
+
+### Documentation
+
+- ROADMAP : D7/FIN-04 tranché (versements libres, aucun changement) ; étapes Vercel pour attendre la CI avant la mise en production.
+
 ## [0.3.90] - 2026-12-10
 
 ### Modifié

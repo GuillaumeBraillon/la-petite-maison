@@ -68,7 +68,23 @@ const toIcsDateTime = (isoDate: string): string =>
     .replace(/[-:]/g, "")
     .replace(/\.\d{3}Z$/, "Z");
 
-const escapeIcsText = (value: string): string => value.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+// Caractères de contrôle, sauf le saut de ligne (\n) qui est échappé à part.
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS = /[\u0000-\u0009\u000b-\u001f\u007f]/g;
+const ICS_EMAIL_PATTERN = /^[^\s@,;:<>"\\]+@[^\s@,;:<>"\\]+\.[^\s@,;:<>"\\]+$/;
+
+/**
+ * Échappe un texte pour une valeur ICS (RFC 5545). Les retours chariot et les
+ * caractères de contrôle sont retirés : une note saisie ne peut pas ajouter de
+ * ligne au fichier (ROADMAP SEC-09).
+ */
+export const escapeIcsText = (value: string): string =>
+  value.replace(/\r\n?/g, "\n").replace(CONTROL_CHARS, "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+
+/** Valeur de paramètre ICS (ex. `CN`) : entre guillemets, sans guillemets ni sauts de ligne. */
+export const escapeIcsParam = (value: string): string => `"${value.replace(/[\r\n"]/g, " ").replace(CONTROL_CHARS, "")}"`;
+
+export const isValidIcsEmail = (email: string): boolean => email.length <= 254 && ICS_EMAIL_PATTERN.test(email);
 
 const buildDisplayName = (
   owner?: Pick<Member, "firstName" | "lastName">,
@@ -163,14 +179,16 @@ export const buildIcsContent = (event: CalendarEventPayload): string => {
     `DESCRIPTION:${escapeIcsText(event.description)}`,
     ...(event.location ? [`LOCATION:${escapeIcsText(event.location)}`] : []),
     ...(event.attendees && event.attendees.length > 0
-      ? event.attendees.map((attendee) => {
-          const attendeeEmail = `MAILTO:${attendee.email}`;
-          const common = "CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE";
-          if (attendee.name) {
-            return `ATTENDEE;${common};CN=${escapeIcsText(attendee.name)}:${attendeeEmail}`;
-          }
-          return `ATTENDEE;${common}:${attendeeEmail}`;
-        })
+      ? event.attendees
+          .filter((attendee) => isValidIcsEmail(attendee.email))
+          .map((attendee) => {
+            const attendeeEmail = `MAILTO:${attendee.email}`;
+            const common = "CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE";
+            if (attendee.name) {
+              return `ATTENDEE;${common};CN=${escapeIcsParam(attendee.name)}:${attendeeEmail}`;
+            }
+            return `ATTENDEE;${common}:${attendeeEmail}`;
+          })
       : []),
     ...(event.url ? [`URL:${escapeIcsText(event.url)}`] : []),
     "END:VEVENT",
@@ -213,7 +231,13 @@ export const buildRentalIcsPublicUrl = (input: BuildRentalCalendarEventInput): s
     params.set("url", event.url);
   }
   if (event.attendees && event.attendees.length > 0) {
-    params.set("attendees", event.attendees.map((attendee) => attendee.email).join(","));
+    params.set(
+      "attendees",
+      event.attendees
+        .map((attendee) => attendee.email)
+        .filter(isValidIcsEmail)
+        .join(",")
+    );
   }
 
   return `${baseUrl}/calendar-ics?${params.toString()}`;

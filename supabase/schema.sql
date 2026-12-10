@@ -2151,8 +2151,9 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 -- (le dump exclut le schéma storage : section reconstituée depuis pg_policies)
 -- ============================================================
 
-insert into storage.buckets (id, name, public)
-values ('public-page-images', 'public-page-images', true)
+-- Limites (5 Mo, images uniquement) : migration 20261210180000_harden_guard_functions_and_image_bucket.sql
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('public-page-images', 'public-page-images', true, 5242880, array['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'])
 on conflict (id) do nothing;
 
 create policy "Owners can delete public page images"

@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.91] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Sécurité renforcée** : quelques protections supplémentaires en coulisses, notamment pour les fichiers d'agenda des réservations et les photos de la page de présentation (5 Mo maximum).
+
 ## [0.3.90] - 10 décembre 2026
 
 ### Ce qui change pour vous

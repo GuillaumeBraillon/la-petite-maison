@@ -196,7 +196,10 @@ Points à traiter :
 
 - [x] En partie en 0.3.87 : templates email échappés (`escapeHtml`, testé).
 - [x] Données personnelles : tranché le 10/12 (D5), site familial, tous les membres autorisés peuvent voir les coordonnées des autres. Aucun changement.
-- [ ] Reste : `revoke execute` des fonctions `SECURITY DEFINER`, limites du bucket, `calendar-ics` (migration ou déploiement nécessaires).
+- [x] Préparé en 0.3.91, **à appliquer** : migration `20261210180000_harden_guard_functions_and_image_bucket.sql` (gardes `restricted_rental_update_is_safe` et `owner_editor_member_update_is_safe` réservées aux membres concernés, `revoke execute … from public, anon` sur les trois fonctions `*_is_safe`, bucket limité à 5 Mo et aux images) et `calendar-ics` durcie (sauts de ligne et caractères de contrôle retirés, emails validés, URL http(s) seulement, dates invalides → 400). Côté app : `.ics` généré avec les mêmes règles (`calendarEvent.ts`, testé) et extension des photos déduite du type MIME.
+- [ ] Reste : `npm run supabase:push` puis `supabase functions deploy calendar-ics`, puis régénérer `schema.sql`.
+- Les fonctions `current_member_*` restent exécutables par `anon` : toutes les policies sont déclarées `to public` et les appellent aussi pour un visiteur non connecté (elles ne renvoient rien sans session). Les retirer imposerait de passer les policies en `to authenticated`.
+- Lien `.ics` public : il contient toujours le tarif et les notes de la location (choix assumé, site familial).
 - **Données personnelles** : un `sub_member` peut lire via l'API l'email, l'adresse, `last_login` et `auth_user_id` de **tous** les membres, alors que l'UI lui masque la page Membres. Voir `schema.sql` (policy `members_select_allowed_users`), `src/services/api.ts:42` (`select("*")`) et la [décision D5](#-décisions-métier-à-trancher).
 - **Fonctions `SECURITY DEFINER` exécutables par `anon`** : `restricted_rental_update_is_safe` (`schema.sql`) peut servir d'oracle sur une location dont on connaît l'UUID. Ajouter `revoke execute … from anon, public`.
 - **Bucket `public-page-images`** : aucune liste de types MIME ni taille maximale (section Storage de `schema.sql`).
@@ -384,7 +387,7 @@ Points à traiter :
 
 **La première échéance peut être perdue** · Effort S
 
-- [ ] En attente de la décision D7. Corriger le calcul change les dates d'échéance des échéanciers trimestriels ou annuels dont le jour de versement précède le jour de début : les versements déjà reçus, rattachés par `scheduleId:dueDate`, seraient détachés (voir FIN-03). Pour un échéancier mensuel, rien ne change.
+- [x] Tranché le 10/12 (D7) : aucun changement. Les versements ne suivent pas de date stricte (site familial, chacun verse quand il veut, même le mois suivant) ; les échéances ne servent que de repère. Pour mémoire : corriger le calcul change les dates d'échéance des échéanciers trimestriels ou annuels dont le jour de versement précède le jour de début : les versements déjà reçus, rattachés par `scheduleId:dueDate`, seraient détachés (voir FIN-03). Pour un échéancier mensuel, rien ne change.
 - **Constat** : la boucle commence au mois de `start_date` puis ignore les échéances antérieures. Par exemple, un échéancier annuel qui commence le 15/03 avec un versement le 1er ne génère **aucune** échéance la première année.
 - **Preuve** : `src/services/financialCalculations.ts:104-113`.
 
@@ -489,7 +492,7 @@ Points à traiter :
 
 - [x] En partie en 0.3.84 : Node 22, `npm ci` sans `--legacy-peer-deps`, release après CI verte et une release par version manquante (le tag local du hook post-commit n'est plus en conflit tant qu'il n'est pas poussé).
 - [x] Correctif après le premier passage (push de la 0.3.88) : 403 de GitHub sur le tag de v0.3.70, car le jeton des Actions ne peut pas taguer un commit dont les workflows diffèrent de `main`. Le script publie sur le tag déjà poussé s'il existe, sinon il se replie sur le commit de la CI.
-- [ ] Reste : vérifier dans les réglages Vercel que le déploiement attend la CI (non visible depuis le dépôt).
+- [ ] Reste : dans Vercel (Settings → Deployment Checks → « Add checks » → « Import from GitHub »), ajouter le check `test` du workflow CI pour que la mise en production attende une CI verte.
 - La CI utilise Node 20 (fin de vie en avril 2026) : passer à Node 22 ou 24.
 - `npm ci --legacy-peer-deps` masque des conflits de dépendances.
 - `release.yml` crée le tag et la release **sans attendre la CI** (pas de `needs`).
@@ -665,15 +668,15 @@ Points à traiter :
 
 ## ❓ Décisions métier à trancher
 
-| ID  | Question                                                                                                                                                                                                            | Impacte  |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| D1  | Deux réservations peuvent-elles se chevaucher (demandes `pending` concurrentes, plusieurs groupes) ? **Tranché le 10/12 : oui, avec un avertissement.**                                                             | DATA-09  |
-| D2  | Un sub_member ou un owner non-éditeur peut-il déplacer une location **déjà confirmée** ? **Tranché le 10/12 : oui, elle repasse en attente.**                                                                       | DATA-10  |
-| D3  | Qui peut supprimer une location **payée ou terminée** ? **Tranché le 10/12 : admins et validateurs uniquement ; un membre peut annuler sa demande non payée.**                                                      | DATA-08  |
-| D4  | Faut-il notifier l'auteur de sa propre action ? Un seul canal par défaut (push **ou** email) ?                                                                                                                      | NOTIF-02 |
-| D5  | Les sub_members doivent-ils voir les coordonnées (email, adresse) des autres membres ? **Tranché le 10/12 : oui, site familial.**                                                                                   | SEC-09   |
-| D7  | Échéancier dont le jour de versement précède le jour de début (ex. annuel, début le 15/03, versement le 1er) : première échéance le 01/04 de la même année, ou le 01/03 de l'année suivante (comportement actuel) ? | FIN-04   |
-| D6  | Un validateur peut-il promouvoir un membre (`sub_member` → `owner`, ou donner le statut Validateur) ? Aujourd'hui oui.                                                                                              | SEC-04   |
+| ID  | Question                                                                                                                                                                                                                                                                                        | Impacte  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| D1  | Deux réservations peuvent-elles se chevaucher (demandes `pending` concurrentes, plusieurs groupes) ? **Tranché le 10/12 : oui, avec un avertissement.**                                                                                                                                         | DATA-09  |
+| D2  | Un sub_member ou un owner non-éditeur peut-il déplacer une location **déjà confirmée** ? **Tranché le 10/12 : oui, elle repasse en attente.**                                                                                                                                                   | DATA-10  |
+| D3  | Qui peut supprimer une location **payée ou terminée** ? **Tranché le 10/12 : admins et validateurs uniquement ; un membre peut annuler sa demande non payée.**                                                                                                                                  | DATA-08  |
+| D4  | Faut-il notifier l'auteur de sa propre action ? Un seul canal par défaut (push **ou** email) ?                                                                                                                                                                                                  | NOTIF-02 |
+| D5  | Les sub_members doivent-ils voir les coordonnées (email, adresse) des autres membres ? **Tranché le 10/12 : oui, site familial.**                                                                                                                                                               | SEC-09   |
+| D7  | Échéancier dont le jour de versement précède le jour de début (ex. annuel, début le 15/03, versement le 1er) : première échéance le 01/04 de la même année, ou le 01/03 de l'année suivante (comportement actuel) ? **Tranché le 10/12 : aucun changement, versements libres (site familial).** | FIN-04   |
+| D6  | Un validateur peut-il promouvoir un membre (`sub_member` → `owner`, ou donner le statut Validateur) ? Aujourd'hui oui.                                                                                                                                                                          | SEC-04   |
 
 ---
 
@@ -681,6 +684,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.91  | SEC-09                                      | _à pousser_ | Migration de durcissement et `calendar-ics` corrigée, à appliquer par l'utilisateur ; D7/FIN-04 tranché sans changement.                                                                                                                                     |
 | 2026-12-10 | 0.3.90  | FE-03                                       | _à pousser_ | Une erreur = une seule fenêtre (`ErrorModal`) avec un grand bouton « Envoyer l'erreur » ; D5 et OPS-03 tranchés (aucun changement de code).                                                                                                                  |
 | 2026-12-10 | 0.3.89  | PERF-01 (suite)                             | _à pousser_ | Vacances scolaires : début au bon jour (samedi), fin la veille de la reprise.                                                                                                                                                                                |
 | 2026-12-10 | 0.3.88  | —                                           | `v0.3.88`   | Finances : le membre qui loue est affiché, puis son propriétaire (retour de test).                                                                                                                                                                           |

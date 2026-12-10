@@ -19,17 +19,49 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, OPTIONS",
 };
 
-const escapeIcsText = (value: string): string => value.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+// Longueur maximale acceptée par champ : un lien de réservation reste bien en dessous.
+const MAX_FIELD_LENGTH = 2000;
+const MAX_ATTENDEES = 20;
+const EMAIL_PATTERN = /^[^\s@,;:<>"\\]+@[^\s@,;:<>"\\]+\.[^\s@,;:<>"\\]+$/;
 
-const toIcsDateTime = (isoDate: string): string =>
-  new Date(isoDate)
+const truncate = (value: string): string => value.slice(0, MAX_FIELD_LENGTH);
+
+// ROADMAP SEC-09 : les retours chariot (\r) et autres caractères de contrôle sont
+// retirés pour qu'une valeur ne puisse pas ajouter de ligne au fichier .ics.
+const escapeIcsText = (value: string): string =>
+  truncate(value)
+    .replace(/\r\n?/g, "\n")
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "")
+    .replace(/\\/g, "\\\\")
+    .replace(/\n/g, "\\n")
+    .replace(/,/g, "\\,")
+    .replace(/;/g, "\\;");
+
+/** Date ICS (UTC), ou `null` si la date reçue n'est pas valide. */
+const toIcsDateTime = (isoDate: string): string | null => {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return null;
+  return date
     .toISOString()
     .replace(/[-:]/g, "")
     .replace(/\.\d{3}Z$/, "Z");
+};
+
+/** Garde uniquement les liens http(s). */
+const toSafeUrl = (value?: string): string | null => {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+};
 
 const sanitizeFilename = (filename?: string): string => {
   if (!filename) return "reservation.ics";
-  const safe = filename.replace(/[^a-zA-Z0-9._-]/g, "-");
+  const safe = filename.slice(0, 120).replace(/[^a-zA-Z0-9._-]/g, "-");
   if (!safe.endsWith(".ics")) return `${safe}.ics`;
   return safe;
 };
@@ -68,12 +100,22 @@ Deno.serve((request: Request): Response => {
   const dtStamp = toIcsDateTime(new Date().toISOString());
   const dtStart = toIcsDateTime(query.startDate);
   const dtEnd = toIcsDateTime(query.endDate);
+  if (!dtStart || !dtEnd) {
+    return new Response(JSON.stringify({ error: "startDate ou endDate invalide" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
   const uid = `ics-${crypto.randomUUID()}@lapetitemaison`;
+  const safeUrl = toSafeUrl(query.url);
 
+  // Seules les adresses email valides sont gardées : une valeur contenant un
+  // retour à la ligne ou un « : » pourrait sinon ajouter des lignes au fichier.
   const attendees = (query.attendees ?? "")
     .split(",")
     .map((email) => email.trim())
-    .filter((email) => email.length > 0)
+    .filter((email) => email.length > 0 && email.length <= 254 && EMAIL_PATTERN.test(email))
+    .slice(0, MAX_ATTENDEES)
     .map((email) => `ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:MAILTO:${email}`);
 
   const icsContent = [
@@ -91,7 +133,7 @@ Deno.serve((request: Request): Response => {
     `DESCRIPTION:${escapeIcsText(query.description)}`,
     ...(query.location ? [`LOCATION:${escapeIcsText(query.location)}`] : []),
     ...attendees,
-    ...(query.url ? [`URL:${escapeIcsText(query.url)}`] : []),
+    ...(safeUrl ? [`URL:${escapeIcsText(safeUrl)}`] : []),
     "END:VEVENT",
     "END:VCALENDAR",
   ].join("\r\n");

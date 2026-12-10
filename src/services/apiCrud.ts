@@ -319,8 +319,18 @@ export const updatePublicPageContent = async (
   return mapPublicPageFromDb(data as DbPublicPage);
 };
 
+// Extension du fichier stocké déduite du type MIME (et non du nom choisi par l'utilisateur).
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
 export const uploadPublicPageImage = async (file: File, caption?: string): Promise<PublicPageImage> => {
-  const ext = file.name.split(".").pop() ?? "jpg";
+  const ext = IMAGE_EXTENSIONS[file.type];
+  if (!ext) throw new Error("Format d'image non supporté. Utilisez JPEG, PNG, WebP ou GIF.");
   const path = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${ext}`;
 
   const { error: uploadError } = await supabase.storage.from("public-page-images").upload(path, file, {
