@@ -1,0 +1,39 @@
+name: Notification Outbox (dry-run)
+
+# ROADMAP NOTIF-01, étape 2 : traite la file `notification_outbox` en mode « à blanc ».
+# La fonction calcule qui aurait été prévenu, sans rien envoyer.
+on:
+  schedule:
+    # Toutes les heures, à la 17e minute (évite le pic de la minute 0 chez GitHub)
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Nombre max d'événements traités"
+        required: false
+        default: "50"
+
+jobs:
+  process-outbox:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Invoke process-notification-outbox
+        env:
+          SUPABASE_FUNCTIONS_URL: ${{ secrets.SUPABASE_FUNCTIONS_URL }}
+          NOTIFICATION_OUTBOX_SECRET: ${{ secrets.NOTIFICATION_OUTBOX_SECRET }}
+          INPUT_LIMIT: ${{ github.event.inputs.limit }}
+        run: |
+          if [ -z "$SUPABASE_FUNCTIONS_URL" ] || [ -z "$NOTIFICATION_OUTBOX_SECRET" ]; then
+            echo "Secrets manquants : SUPABASE_FUNCTIONS_URL et NOTIFICATION_OUTBOX_SECRET sont requis."
+            exit 1
+          fi
+
+          LIMIT="${INPUT_LIMIT:-50}"
+          case "$LIMIT" in
+            ''|*[!0-9]*) LIMIT=50 ;;
+          esac
+
+          curl -sS --fail-with-body -X POST "${SUPABASE_FUNCTIONS_URL}/process-notification-outbox" \
+            -H "Content-Type: application/json" \
+            -H "x-outbox-secret: ${NOTIFICATION_OUTBOX_SECRET}" \
+            -d "{\"limit\":${LIMIT}}"

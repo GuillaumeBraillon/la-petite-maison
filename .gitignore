@@ -44,4 +44,4 @@ supabase/functions/*/*
 !supabase/functions/*/*.ts
 !supabase/functions/*/deno.json
 token.md
-PLAN_CHATBOT.md
+TODO/*

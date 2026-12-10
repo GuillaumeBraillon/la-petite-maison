@@ -5,6 +5,23 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.116] - 2026-12-10
+
+### Ajouté
+
+- **Notifications envoyées par le serveur, étapes 1 et 2 en mode « à blanc »** (ROADMAP NOTIF-01). Rien ne change pour les membres : les notifications partent toujours du navigateur.
+  - Migration `20261214000000_notification_outbox.sql` :
+    - table `notification_outbox`, avec RLS et sans aucun droit pour `anon` / `authenticated` ;
+    - trigger `trg_rentals_enqueue_notification` : un événement par création, changement de statut, clôture, paiement seul ou suppression d'une location, avec la copie de la ligne et l'auteur. Une erreur de la file ne bloque jamais l'enregistrement d'une location ;
+    - fonction `claim_notification_outbox`, réservée au service-role : lots sans doublon, reprise après 5 minutes, 5 tentatives au plus.
+  - Edge Function `process-notification-outbox` (secret `x-outbox-secret` ou clé service-role) :
+    - calcule pour chaque événement les destinataires par canal et par audience, sans rien envoyer ;
+    - enregistre le plan dans `notification_outbox.result` et journalise un résumé sans adresse email (`outbox-dry-run`) ;
+    - purge les événements traités depuis plus de 30 jours.
+  - Workflow `notification-outbox.yml` : appel toutes les heures, ou à la main.
+  - Règles de destinataires dans `supabase/functions/_shared/rentalNotificationPlan.ts`, un code sans import utilisé à la fois par la fonction et par Vitest. Le test `rentalNotificationPlan.parity.test.ts` compare ce plan à l'envoi actuel du navigateur (push et email) dans 45 cas : 5 profils de location × création, 4 changements de statut, clôture, suppression et paiement.
+  - `tsconfig.json` et Vitest couvrent `supabase/functions/_shared`. README, `CLAUDE.md` et `config.toml` (`verify_jwt = false` déclaré) sont mis à jour.
+
 ## [0.3.115] - 2026-12-10
 
 ### Supprimé

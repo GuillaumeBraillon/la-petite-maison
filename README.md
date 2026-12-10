@@ -235,7 +235,7 @@ sequenceDiagram
 - **Trois canaux** : le centre de notifications dans l'app (`user_notifications`), le push (`push_subscriptions`) et l'email (préférence `email_notifications_enabled`).
 - Les envois sont **déclenchés par le navigateur** et ne bloquent jamais l'action. Ils sont désactivés en local selon `isLocalEnv()` et `VITE_DISABLE_PUSH_IN_DEV`.
 - `send-push` purge automatiquement les abonnements expirés (HTTP 404/410).
-- Voir `ROADMAP.md` (NOTIF-01) pour l'évolution prévue vers un envoi côté base.
+- **Envoi par le serveur, en préparation** (`ROADMAP.md`, NOTIF-01) : chaque action sur une location est aussi enregistrée dans la table `notification_outbox` par un trigger. La fonction `process-notification-outbox` la traite toutes les heures en mode « à blanc » : elle calcule qui aurait été prévenu (`supabase/functions/_shared/rentalNotificationPlan.ts`), sans rien envoyer.
 
 ### Emails : quand, par qui, pour qui
 
@@ -336,16 +336,17 @@ Comportements connus, suivis dans `ROADMAP.md` :
 
 ## 🗄 Base de données
 
-| Table                                                                            | Rôle                                                                                   |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `members`                                                                        | Membres, rôle, autorisation, lien avec le compte Auth, préférences, dernière connexion |
-| `rentals`                                                                        | Locations : dates prévues et réelles, invités, tarifs, électricité, statut, paiement   |
-| `push_subscriptions`                                                             | Abonnements Web Push par utilisateur Auth                                              |
-| `user_notifications`                                                             | Historique du centre de notifications                                                  |
-| `financial_categories`, `financial_transactions`, `owner_contribution_schedules` | Module Finances                                                                        |
-| `feedback_messages`, `feedback_votes`                                            | Forum de suggestions                                                                   |
-| `public_page`, `public_page_images`                                              | Contenu de la page publique (lisible sans connexion)                                   |
-| Bucket Storage `public-page-images`                                              | Photos de la page publique                                                             |
+| Table                                                                            | Rôle                                                                                         |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `members`                                                                        | Membres, rôle, autorisation, lien avec le compte Auth, préférences, dernière connexion       |
+| `rentals`                                                                        | Locations : dates prévues et réelles, invités, tarifs, électricité, statut, paiement         |
+| `push_subscriptions`                                                             | Abonnements Web Push par utilisateur Auth                                                    |
+| `user_notifications`                                                             | Historique du centre de notifications                                                        |
+| `notification_outbox`                                                            | File des événements de location à notifier (NOTIF-01), lisible par le service-role seulement |
+| `financial_categories`, `financial_transactions`, `owner_contribution_schedules` | Module Finances                                                                              |
+| `feedback_messages`, `feedback_votes`                                            | Forum de suggestions                                                                         |
+| `public_page`, `public_page_images`                                              | Contenu de la page publique (lisible sans connexion)                                         |
+| Bucket Storage `public-page-images`                                              | Photos de la page publique                                                                   |
 
 **Fichiers SQL**
 
@@ -370,18 +371,19 @@ Projet Supabase lié : déclaré dans `package.json` (champ `supabase`), vérifi
 
 ## ⚡ Edge Functions
 
-Le code de toutes les fonctions est versionné dans `supabase/functions/<nom>/index.ts` ; il est identique au code déployé (vérifié le 09/12/2026).
+Le code de toutes les fonctions est versionné dans `supabase/functions/<nom>/index.ts` ; il est identique au code déployé (vérifié le 09/12/2026). Le code partagé entre fonctions est dans `supabase/functions/_shared/` (sans import, donc testé aussi par Vitest).
 
-| Fonction                  | Rôle                                                                                                             | Appelée par                                                                   |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `send-push`               | Résout les destinataires, enregistre `user_notifications`, envoie le Web Push, purge les abonnements expirés     | Front (`pushService.ts`)                                                      |
-| `send-email`              | Filtre les destinataires selon leurs préférences et envoie via Brevo                                             | Front (`emailService.ts`)                                                     |
-| `calendar-ics`            | Génère un fichier `.ics` à partir des paramètres de l'URL                                                        | Liens « Ajouter à l'agenda »                                                  |
-| `notify-deploy`           | Push « nouvelle version » aux membres abonnés                                                                    | `ci.yml` après un changement de version sur `main` (secret `x-deploy-secret`) |
-| `inactive-login-reminder` | Email de relance aux membres inactifs (seuil et délai entre relances configurables)                              | `inactive-login-reminder.yml` (cron 08:00 UTC, secret `x-cron-secret`)        |
-| `csp-report`              | Journalise les violations de la CSP (directive, adresse bloquée et page, sans paramètres) ; n'écrit rien en base | Navigateurs, via `report-uri` dans `vercel.json`                              |
+| Fonction                      | Rôle                                                                                                                                                    | Appelée par                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `send-push`                   | Résout les destinataires, enregistre `user_notifications`, envoie le Web Push, purge les abonnements expirés                                            | Front (`pushService.ts`)                                                      |
+| `send-email`                  | Filtre les destinataires selon leurs préférences et envoie via Brevo                                                                                    | Front (`emailService.ts`)                                                     |
+| `calendar-ics`                | Génère un fichier `.ics` à partir des paramètres de l'URL                                                                                               | Liens « Ajouter à l'agenda »                                                  |
+| `notify-deploy`               | Push « nouvelle version » aux membres abonnés                                                                                                           | `ci.yml` après un changement de version sur `main` (secret `x-deploy-secret`) |
+| `inactive-login-reminder`     | Email de relance aux membres inactifs (seuil et délai entre relances configurables)                                                                     | `inactive-login-reminder.yml` (cron 08:00 UTC, secret `x-cron-secret`)        |
+| `csp-report`                  | Journalise les violations de la CSP (directive, adresse bloquée et page, sans paramètres) ; n'écrit rien en base                                        | Navigateurs, via `report-uri` dans `vercel.json`                              |
+| `process-notification-outbox` | Traite la file `notification_outbox` : calcule les destinataires de chaque événement, **sans rien envoyer** pour l'instant (mode « à blanc », NOTIF-01) | `notification-outbox.yml` (toutes les heures, secret `x-outbox-secret`)       |
 
-> ⚠️ Toutes les fonctions sont actuellement déployées avec `verify_jwt: false` : chacune doit donc contrôler elle-même l'appelant. C'est le cas : jeton de session + membre autorisé pour `send-push` et `send-email`, secret partagé pour `notify-deploy` et `inactive-login-reminder`. `calendar-ics` et `csp-report` sont publiques par nature (lien d'agenda, rapport envoyé par le navigateur) et ne lisent ni n'écrivent la base. Les points restants sont suivis dans `ROADMAP.md`.
+> ⚠️ Toutes les fonctions sont actuellement déployées avec `verify_jwt: false` : chacune doit donc contrôler elle-même l'appelant. C'est le cas : jeton de session + membre autorisé pour `send-push` et `send-email`, secret partagé pour `notify-deploy`, `inactive-login-reminder` et `process-notification-outbox`. `calendar-ics` et `csp-report` sont publiques par nature (lien d'agenda, rapport envoyé par le navigateur) et ne lisent ni n'écrivent la base. Les points restants sont suivis dans `ROADMAP.md`.
 
 ```bash
 supabase functions list                          # état déployé (version, verify_jwt)
@@ -516,6 +518,7 @@ Les hooks sont versionnés dans `.githooks/`. Pour que git les utilise, lancer u
 | `ci.yml`                      | push / PR sur `main`    | `format:check`, `tsc`, `lint`, `npm test`. Puis, sur `main`, appel de `notify-deploy` si la version a changé |
 | `release.yml`                 | CI verte sur `main`     | Tag `vX.Y.Z` et GitHub Release pour chaque version du CHANGELOG qui n'en a pas encore (notes extraites)      |
 | `inactive-login-reminder.yml` | cron quotidien / manuel | Appel de `inactive-login-reminder` (mode dry-run disponible en manuel)                                       |
+| `notification-outbox.yml`     | cron horaire / manuel   | Appel de `process-notification-outbox` (mode « à blanc », NOTIF-01)                                          |
 
 ### Déploiement
 

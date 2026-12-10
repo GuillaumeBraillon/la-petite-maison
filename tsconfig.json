@@ -23,6 +23,6 @@
     "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src"],
+  "include": ["src", "supabase/functions/_shared"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

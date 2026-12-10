@@ -426,7 +426,9 @@ enabled = true
 #   - send-email, send-push : session d'un membre autorisé ou clé service-role ;
 #   - inactive-login-reminder : en-tête x-cron-secret (appel GitHub Actions) ;
 #   - calendar-ics : public par conception (liens « Ajouter à l'agenda ») ;
-#   - notify-deploy : à sécuriser (ROADMAP SEC-05).
+#   - notify-deploy : en-tête x-deploy-secret (ROADMAP SEC-05) ;
+#   - csp-report : public par conception (rapports CSP envoyés par le navigateur) ;
+#   - process-notification-outbox : en-tête x-outbox-secret ou clé service-role (ROADMAP NOTIF-01).
 # Déclaré ici pour que `supabase functions deploy` ne change pas ce réglage.
 [functions.send-email]
 verify_jwt = false
@@ -444,4 +446,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.csp-report]
+verify_jwt = false
+
+[functions.process-notification-outbox]
 verify_jwt = false
