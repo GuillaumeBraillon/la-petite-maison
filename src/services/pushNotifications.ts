@@ -1,7 +1,4 @@
 import { supabase } from "./supabaseClient";
-import { mapPushSubscriptionFromDb } from "./apiMappers";
-import type { DbPushSubscription } from "./dbTypes";
-import type { PushSubscriptionRecord } from "../types";
 
 const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY as string;
 
@@ -164,29 +161,6 @@ export const isSubscribed = async (userId: string): Promise<boolean> => {
 
   if (error) throw error;
   return data !== null;
-};
-
-export const getCurrentPushSubscriptionRecord = async (userId: string): Promise<PushSubscriptionRecord | null> => {
-  if (!isPushSupported()) {
-    return null;
-  }
-
-  const subscription = await getCurrentSubscription();
-  if (!subscription) {
-    return null;
-  }
-
-  const { data, error } = await supabase
-    .from("push_subscriptions")
-    .select("id,user_id,endpoint,p256dh,auth,created_at")
-    .eq("user_id", userId)
-    .eq("endpoint", subscription.endpoint)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (!data) return null;
-
-  return mapPushSubscriptionFromDb(data as DbPushSubscription);
 };
 
 export const getPushSupportStatus = (): boolean => isPushSupported();

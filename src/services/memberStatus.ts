@@ -27,11 +27,3 @@ export const MEMBER_ROLE_TEXT_COLOR_SUBTLE_MAP: Record<MemberRole, string> = {
   owner: "text-green-600",
   sub_member: "text-gray-600",
 };
-
-export const MEMBER_ROLE_BG_COLOR_MAP: Record<MemberRole, string> = {
-  admin: "bg-yellow-100",
-  owner: "bg-green-100",
-  sub_member: "bg-gray-100",
-};
-
-export const getMemberRoleLabel = (role: MemberRole): string => MEMBER_ROLE_LABEL_MAP[role];

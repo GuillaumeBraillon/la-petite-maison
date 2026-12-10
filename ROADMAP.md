@@ -573,7 +573,7 @@ Points à traiter :
 
 **Code mort** · Effort S
 
-- [ ] À faire
+- [x] Corrigé en 0.3.76 : tout ce qui est listé ci-dessous a été retiré (`MEMBER_ROLE_LABEL_MAP`, `MEMBER_ROLE_LIST` et `MEMBER_ROLE_BADGE_VARIANT_MAP` sont utilisés et restent).
 - **Fichiers et exports inutilisés** :
   - `src/hooks/usePermissions.ts` (fichier entier) ;
   - `parseChangelogForVersion`, seul utilisateur de l'import `CHANGELOG.md?raw` (82 Ko) ;
@@ -671,6 +671,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.76  | FE-07                                       | _à pousser_ | Suppression du code mort listé (hook, exports, constante du service worker, appel de hook inutile, doublon `handleSignOut`).                                                                                                                                 |
 | 2026-12-10 | 0.3.75  | FE-05                                       | _à pousser_ | Les formulaires des Suggestions ne vident la saisie qu'en cas de succès (handlers qui renvoient un booléen).                                                                                                                                                 |
 | 2026-12-10 | 0.3.74  | FE-01, FE-02, FE-04                         | _à pousser_ | Finances : chargement plein écran au premier chargement seulement ; filtre propriétaire stable ; `importWithReload` pour le chunk Finances.                                                                                                                  |
 | 2026-12-10 | 0.3.73  | FIN-05                                      | _à pousser_ | Encart « mouvements sans date » dans le Résumé des Finances (`UndatedTransactionsNotice`), masqué s'il n'y en a aucun.                                                                                                                                       |

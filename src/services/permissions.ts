@@ -136,14 +136,6 @@ export const getPermissions = (member: Member | null): Permissions => {
 };
 
 /**
- * Helper pour vérifier une permission spécifique
- */
-export const hasPermission = (member: Member | null, permission: keyof Permissions): boolean => {
-  const permissions = getPermissions(member);
-  return permissions[permission];
-};
-
-/**
  * Détermine si une location est dans le périmètre d'action du membre connecté.
  * - Admin : accès global
  * - Owner éditeur : accès global

@@ -1,8 +1,6 @@
 // Ce Service Worker est requis pour que Chrome détecte l'app comme "Installable" (PWA).
 // Nous n'utilisons pas de stratégie de cache complexe ici car l'app dépend de Supabase (online).
 
-const CACHE_NAME = "la-petite-maison-v1";
-
 self.addEventListener("install", () => {
   // Force l'activation immédiate
   self.skipWaiting();

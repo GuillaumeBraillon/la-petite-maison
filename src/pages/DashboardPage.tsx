@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import type { DashboardPageProps } from "../types";
 import { ArrowRight, MessageSquare } from "lucide-react";
 import { DashboardStats } from "../components/dashboard/DashboardStats";
-import { ErrorDisplay } from "../components/ui/ErrorDisplay";
-import { useRentalModals } from "../hooks/useRentalModals";
 import { fetchSuggestionMessageCount } from "../services/api";
 
 // ------------------------------------------------------------
@@ -14,13 +12,11 @@ export const DashboardPage = ({
   rentals,
   members,
   currentMember,
-  onRefresh,
   onOpenRentalsWithStatus,
   onOpenRentalsWithPayment,
   onOpenSuggestions,
 }: DashboardPageProps) => {
   const [suggestionCount, setSuggestionCount] = useState<number | null>(null);
-  const { error, clearError } = useRentalModals({ currentMember: currentMember ?? null, onRefresh });
 
   useEffect(() => {
     void fetchSuggestionMessageCount()
@@ -36,7 +32,6 @@ export const DashboardPage = ({
         <p className="text-sm text-gray-500 mt-1">Vue d&apos;ensemble de La Petite Maison</p>
       </div>
 
-      {error && <ErrorDisplay error={error} onDismiss={clearError} />}
       <button
         type="button"
         onClick={onOpenSuggestions}

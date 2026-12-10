@@ -65,6 +65,10 @@ const NAV_ITEMS: AppNavItem[] = [
   },
 ];
 
+const handleSignOut = async (): Promise<void> => {
+  await supabase.auth.signOut();
+};
+
 const AppShell = ({ session }: AppShellProps) => {
   const [view, setView] = useState<AppView>("dashboard");
   const [rentalsStatusFilter, setRentalsStatusFilter] = useState<RentalStatusFilter>("all");
@@ -205,10 +209,6 @@ const AppShell = ({ session }: AppShellProps) => {
       }
     })();
   }, [refresh]);
-
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-  };
 
   const handleOpenRentalsWithStatus = (status: RentalStatus, ownerId?: string): void => {
     setRentalToOpenId(null);
@@ -405,10 +405,6 @@ const AppRoot = () => {
       });
     }
   }, [authorizationError, setError]);
-
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-  };
 
   if (authLoading) {
     return <LoadingScreen fullScreen />;

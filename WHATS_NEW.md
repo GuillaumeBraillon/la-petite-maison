@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.76] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Ménage technique** : du code inutilisé a été retiré. Rien ne change pour vous, si ce n'est qu'une erreur n'apparaît plus en double sur le tableau de bord.
+
 ## [0.3.75] - 10 décembre 2026
 
 ### Ce qui change pour vous

@@ -5,6 +5,18 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.76] - 2026-12-10
+
+### Supprimé
+
+- **Code mort** (ROADMAP FE-07) :
+  - `src/hooks/usePermissions.ts` (fichier inutilisé) ;
+  - `parseChangelogForVersion` et l'import `CHANGELOG.md?raw` de `changelogParser.ts` ; `parseWhatsNewForVersion` ;
+  - `hasPermission` (`permissions.ts`), `getMemberRoleLabel` et `MEMBER_ROLE_BG_COLOR_MAP` (`memberStatus.ts`), `getCurrentPushSubscriptionRecord` (`pushNotifications.ts`), le type `NotificationPayload` ;
+  - `CACHE_NAME` dans `public/sw.js` ;
+  - l'appel à `useRentalModals` dans `DashboardPage`, qui ne servait qu'à afficher l'erreur globale en double (la modale d'erreur l'affiche déjà) ;
+  - `handleSignOut`, défini deux fois dans `App.tsx`, n'existe plus qu'une fois, au niveau du module.
+
 ## [0.3.75] - 2026-12-10
 
 ### Corrigé

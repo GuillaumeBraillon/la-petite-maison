@@ -182,13 +182,6 @@ export interface PushSubscriptionRecord {
   createdAt: string;
 }
 
-export interface NotificationPayload {
-  type: NotificationType;
-  title: string;
-  body: string;
-  url?: string;
-}
-
 export interface UserNotification {
   id: string;
   userId: string;

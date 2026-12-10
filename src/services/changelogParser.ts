@@ -2,8 +2,6 @@
 // changelogParser.ts — Parser générique de fichiers au format CHANGELOG
 // ============================================================
 
-import changelog from "../../CHANGELOG.md?raw";
-
 export interface ChangelogSection {
   title: string; // ex: "Améliorations", "Technique"
   items: string[]; // ex: ["**Durées** : remplacement de..."]
@@ -66,11 +64,6 @@ export const parseVersionFromRaw = (raw: string, version: string): ParsedChangel
 
   return { version, date, sections };
 };
-
-/**
- * Raccourci : extrait une version depuis CHANGELOG.md (changelog technique).
- */
-export const parseChangelogForVersion = (version: string): ParsedChangelog | null => parseVersionFromRaw(changelog, version);
 
 /**
  * Extrait toutes les versions d'un fichier brut qui sont plus récentes que `lastSeenVersion`.
