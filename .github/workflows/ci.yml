@@ -34,20 +34,33 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
+      # Node 22.18+ exécute scripts/should-notify-deploy.ts sans compilation.
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # ROADMAP OPS-05 : on compare à la version d'avant le push (plusieurs commits poussés
+      # ensemble sont jugés ensemble) et on n'annonce pas un push de versions techniques
+      # (entrées de WHATS_NEW.md sans puce).
       - name: Check version change
         id: version_check
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
+          BASE="$BEFORE_SHA"
+          if [ -z "$BASE" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            BASE="HEAD^"
+          fi
           CURRENT_VERSION=$(node -p "require('./package.json').version")
-          PREVIOUS_VERSION=$(git show HEAD^:package.json | node -e "let data = ''; process.stdin.on('data', chunk => data += chunk).on('end', () => console.log(JSON.parse(data).version))")
+          PREVIOUS_VERSION=$(git show "${BASE}:package.json" | node -e "let data = ''; process.stdin.on('data', chunk => data += chunk).on('end', () => console.log(JSON.parse(data).version))")
           echo "Current version: $CURRENT_VERSION"
           echo "Previous version: $PREVIOUS_VERSION"
-          if [ "$CURRENT_VERSION" != "$PREVIOUS_VERSION" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
+          SHOULD_NOTIFY=$(node scripts/should-notify-deploy.ts "$PREVIOUS_VERSION")
+          echo "Notify members: $SHOULD_NOTIFY"
+          echo "changed=$SHOULD_NOTIFY" >> "$GITHUB_OUTPUT"
 
       - name: Send deploy notification
         if: steps.version_check.outputs.changed == 'true'

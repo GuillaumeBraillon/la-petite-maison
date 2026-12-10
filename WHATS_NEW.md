@@ -3,17 +3,17 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.110] - 10 décembre 2026
+
+_Version technique : rien ne change pour vous._
+
 ## [0.3.109] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Rien de visible** : réorganisation interne de la page Finances.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.108] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Rien de visible** : réorganisation interne du code de l'application.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.107] - 10 décembre 2026
 

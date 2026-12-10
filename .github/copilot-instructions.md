@@ -849,6 +849,19 @@ Les deux fichiers `CHANGELOG.md` et `WHATS_NEW.md` sont **toujours mis à jour e
 
 > Si la version n'existe pas dans `WHATS_NEW.md`, la modal ne s'affiche pas.
 
+### Versions techniques (ROADMAP OPS-05)
+
+Une version sans changement visible pour les membres (refactorisation, tests, outillage) garde son entrée dans `WHATS_NEW.md`, exigée par le hook, mais **sans puce** :
+
+```markdown
+## [0.3.110] - 10 décembre 2026
+
+_Version technique : rien ne change pour vous._
+```
+
+- La modal « Nouveautés » et l'historique l'ignorent (le parser ne garde que les entrées avec des puces).
+- `ci.yml` n'envoie la notification de mise à jour que si au moins une des versions poussées depuis le dernier push a des puces (`scripts/should-notify-deploy.ts`, logique dans `src/services/releaseNotes.ts`). Plusieurs commits techniques peuvent donc être poussés sans déranger la famille.
+
 ### Intégration dans `App.tsx`
 
 ```typescript

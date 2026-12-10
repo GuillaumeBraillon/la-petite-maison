@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.110] - 2026-12-10
+
+### Ajouté
+
+- **Versions techniques sans notification** (ROADMAP OPS-05) : une version dont l'entrée `WHATS_NEW.md` n'a pas de puce (`_Version technique : rien ne change pour vous._`, constante `TECHNICAL_RELEASE_NOTE`) n'ouvre plus la fenêtre « Nouveautés » et n'apparaît pas dans l'historique. `ci.yml` compare désormais la version d'avant le push (`github.event.before`, `HEAD^` en secours) et n'appelle `notify-deploy` que si une des versions poussées a des nouveautés (`scripts/should-notify-deploy.ts`, exécuté par Node 22 ; logique testée dans `src/services/releaseNotes.ts`). Les versions 0.3.108 et 0.3.109 passent en versions techniques. Documentation : `CLAUDE.md`, `.github/copilot-instructions.md`.
+
 ## [0.3.109] - 2026-12-10
 
 ### Modifié
