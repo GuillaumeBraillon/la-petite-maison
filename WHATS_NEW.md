@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.97] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Demandes à revalider** : quand une location confirmée repasse en attente (par exemple après un changement de dates), les validateurs reçoivent maintenant aussi un email, en plus de la notification.
+
 ## [0.3.96] - 10 décembre 2026
 
 ### Ce qui change pour vous

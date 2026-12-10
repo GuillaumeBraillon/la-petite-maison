@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escapeHtml, newRentalTemplate, welcomeTemplate } from "./emailTemplates";
+import { escapeHtml, newRentalTemplate, statusChangeTemplate, welcomeTemplate } from "./emailTemplates";
 
 describe("escapeHtml (ROADMAP SEC-09)", () => {
   it("neutralise les caractères HTML", () => {
@@ -28,5 +28,22 @@ describe("templates email (ROADMAP SEC-09)", () => {
   it("échappe le prénom du message de bienvenue", () => {
     const template = welcomeTemplate({ firstName: "<script>x</script>", lastName: "Martin", email: "a@b.fr" });
     expect(template.htmlContent).not.toContain("<script>x</script>");
+  });
+});
+
+describe("statusChangeTemplate — demande remise en attente (ROADMAP NOTIF-02)", () => {
+  it("prévient un validateur, avec le nom du séjour concerné", () => {
+    const email = statusChangeTemplate({
+      ownerName: "Marie Dupont",
+      subMemberName: "Jean",
+      startDate: "01/01/2027",
+      endDate: "04/01/2027",
+      guests: 2,
+      status: "pending",
+      recipientRole: "validator",
+    });
+    expect(email.subject).toBe("Demande remise en attente — La Petite Maison");
+    expect(email.htmlContent).toContain("Jean (via Marie Dupont)");
+    expect(email.htmlContent).toContain("remis en attente");
   });
 });

@@ -1,6 +1,7 @@
 import { logger } from "./logger";
 import { supabase } from "./supabaseClient";
 import { normalizeEmail } from "../utils/rentalUtils";
+import { UNKNOWN_MEMBER_NAME } from "./messageCatalog";
 import type { Rental } from "../types";
 
 /**
@@ -27,20 +28,25 @@ export type NotificationAudiences = {
  * Récupère les informations (nom, email) du propriétaire et du membre
  * associés à une `rental` donnée.
  *
- * Retourne des valeurs par défaut (nom = "membre", email = null) en cas
- * d'erreur ou si l'acteur n'existe pas.
+ * La lecture est retentée une fois en cas d'erreur (réseau). Si elle échoue encore, ou si
+ * le propriétaire n'existe plus, le nom vaut `UNKNOWN_MEMBER_NAME` et l'email `null`.
  *
  * @param rental - Objet `Rental` dont on extrait `ownerId` et `subMemberId`.
  */
 export const getRentalActors = async (rental: Rental): Promise<RentalActors> => {
   const memberIds = [rental.ownerId, rental.subMemberId].filter((id): id is string => Boolean(id));
 
-  const { data, error } = await supabase.from("members").select("id, email, first_name, last_name").in("id", memberIds);
+  const readMembers = () => supabase.from("members").select("id, email, first_name, last_name").in("id", memberIds);
+  let { data, error } = await readMembers();
+  if (error) {
+    // Une erreur réseau passagère ne doit pas faire partir des messages avec un nom de repli.
+    ({ data, error } = await readMembers());
+  }
 
   if (error) {
     logger.error("[rentalNotifications] getRentalActors:", error);
     return {
-      ownerName: "membre",
+      ownerName: UNKNOWN_MEMBER_NAME,
       subMemberName: null,
       ownerEmail: null,
       subMemberEmail: null,
@@ -63,7 +69,7 @@ export const getRentalActors = async (rental: Rental): Promise<RentalActors> => 
   const subMember = members.find((member) => member.id === rental.subMemberId);
 
   return {
-    ownerName: ownerMember?.fullName || "membre",
+    ownerName: ownerMember?.fullName || UNKNOWN_MEMBER_NAME,
     subMemberName: subMember?.fullName || null,
     ownerEmail: normalizeEmail(ownerMember?.email),
     subMemberEmail: normalizeEmail(subMember?.email),

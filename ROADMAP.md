@@ -435,7 +435,7 @@ Points à traiter :
 **Notifications redondantes ou incohérentes** · Effort M
 
 - [x] Tranché le 10/12 (D4) : les 3 canaux et la notification de l'auteur sont **voulus**, aucun changement.
-- [ ] Reste : email absent lors du passage en attente (le push, lui, part) et nom de repli « membre » si la recherche des acteurs échoue.
+- [x] Corrigé en 0.3.97 : l'email « demande remise en attente » part aussi aux autres propriétaires et aux validateurs, comme le push ; la recherche des noms est retentée une fois, et le repli devient « membre inconnu » (`UNKNOWN_MEMBER_NAME`, `messageCatalog.ts`).
 - **Constat** :
   - Chaque destinataire reçoit sur 3 canaux : ligne in-app, push et email.
   - L'auteur d'une action est notifié de sa propre action.
@@ -692,6 +692,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.97  | NOTIF-02                                    | _à pousser_ | Email « remise en attente » aux validateurs et propriétaires ; repli « membre inconnu » après une seconde tentative.                                                                                                                                         |
 | 2026-12-10 | 0.3.96  | UX-02                                       | _à pousser_ | Bouton « Cartes / Tableau » sur la page Locations (demande du 10/12), choix mémorisé.                                                                                                                                                                        |
 | 2026-12-10 | 0.3.95  | —                                           | _à pousser_ | Dates réelles comparées au jour et nuits comptées en jours calendaires (app + `auto_rental_price`, migration à appliquer).                                                                                                                                   |
 | 2026-12-10 | 0.3.94  | SEC-04 / D6                                 | _à pousser_ | Rôle et statut Validateur réservés à l'admin (UI + migration à appliquer) ; D4 tranché.                                                                                                                                                                      |

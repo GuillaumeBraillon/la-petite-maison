@@ -135,23 +135,22 @@ export const notifyEmailStatusChange = async (rental: Rental, previousStatus?: R
       sentEmails.add(subMemberEmail);
     }
 
-    // Broadcast uniquement pour confirmed/rejected
-    if (status === "confirmed" || status === "rejected") {
-      const { validatorRecipients, ownerObserverRecipients } = getObserverRecipients({
-        ownerEmails,
-        validatorEmails,
-        excludedEmails: sentEmails,
-      });
+    // Diffusion aux autres propriétaires et aux validateurs pour les 3 statuts, comme le push
+    // (ROADMAP NOTIF-02, décision D4) : une demande remise en attente doit être revalidée.
+    const { validatorRecipients, ownerObserverRecipients } = getObserverRecipients({
+      ownerEmails,
+      validatorEmails,
+      excludedEmails: sentEmails,
+    });
 
-      sendEmail(
-        ownerObserverRecipients,
-        statusChangeTemplate({ ownerName, subMemberName, startDate, endDate, guests, status, recipientRole: "observer", googleCalendarUrl, otherCalendarsUrl })
-      );
-      sendEmail(
-        validatorRecipients,
-        statusChangeTemplate({ ownerName, subMemberName, startDate, endDate, guests, status, recipientRole: "validator", googleCalendarUrl, otherCalendarsUrl })
-      );
-    }
+    sendEmail(
+      ownerObserverRecipients,
+      statusChangeTemplate({ ownerName, subMemberName, startDate, endDate, guests, status, recipientRole: "observer", googleCalendarUrl, otherCalendarsUrl })
+    );
+    sendEmail(
+      validatorRecipients,
+      statusChangeTemplate({ ownerName, subMemberName, startDate, endDate, guests, status, recipientRole: "validator", googleCalendarUrl, otherCalendarsUrl })
+    );
   } catch (err: unknown) {
     logger.error("[emailNotifications] notifyEmailStatusChange:", err);
   }

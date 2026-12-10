@@ -240,6 +240,9 @@ export const TOAST_MESSAGES = {
   },
 } as const;
 
+/** Nom affiché dans les push et emails quand le membre concerné est introuvable (ROADMAP NOTIF-02). */
+export const UNKNOWN_MEMBER_NAME = "membre inconnu";
+
 export const PUSH_MESSAGES = {
   memberAccess: {
     pendingTitle: "Nouvel utilisateur en attente",

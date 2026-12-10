@@ -5,6 +5,13 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.97] - 2026-12-10
+
+### Corrigé
+
+- **Email absent quand une demande repasse en attente** (ROADMAP NOTIF-02) : `notifyEmailStatusChange` ne prévenait les autres propriétaires et les validateurs que pour une confirmation ou un refus, alors que le push partait aussi pour « en attente ». Une location confirmée dont les dates changent repasse en attente (DATA-10) : les validateurs reçoivent désormais aussi l'email, pour la revalider (décision D4 : tous les canaux). Test du modèle ajouté.
+- **Nom de repli « membre » dans les notifications** : `getRentalActors` retente une fois la lecture des membres en cas d'erreur ; si elle échoue encore ou si le propriétaire n'existe plus, le texte devient « membre inconnu » (`UNKNOWN_MEMBER_NAME` dans `messageCatalog.ts`).
+
 ## [0.3.96] - 2026-12-10
 
 ### Ajouté
