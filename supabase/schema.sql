@@ -82,7 +82,10 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA "extensions";
 CREATE OR REPLACE FUNCTION "public"."auto_rental_price"("calc_start_date" timestamp with time zone, "calc_end_date" timestamp with time zone, "calc_guest_count" integer) RETURNS numeric
     LANGUAGE "sql" STABLE
     AS $$
-  select greatest(1, round(extract(epoch from (calc_end_date - calc_start_date)) / 86400.0))::numeric
+  select greatest(
+      1,
+      (calc_end_date at time zone 'Europe/Paris')::date - (calc_start_date at time zone 'Europe/Paris')::date
+    )::numeric
     * greatest(calc_guest_count, 1)::numeric
     * 5::numeric;
 $$;

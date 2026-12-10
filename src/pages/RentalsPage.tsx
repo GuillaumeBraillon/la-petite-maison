@@ -1,6 +1,6 @@
-import { PlusCircle } from "lucide-react";
-import { useEffect, useState } from "react";
-import type { RentalStatusFilter, RentalPaymentFilter, RentalsPageProps } from "../types";
+import { LayoutGrid, PlusCircle, Table2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import type { RentalStatusFilter, RentalPaymentFilter, RentalsPageProps, RentalViewMode } from "../types";
 import { getPermissions, getRentalActionPermissions } from "../services/permissions";
 import { useError } from "../contexts/ErrorContext";
 import { useCreateSubMember } from "../hooks/useCreateSubMember";
@@ -8,8 +8,17 @@ import { RentalList } from "../components/rentals/RentalList";
 import { RentalDialogs } from "../components/rentals/RentalDialogs";
 import { FilterBar } from "../components/ui/FilterBar";
 import { RENTAL_STATUS_LIST, getRentalStatusLabel } from "../services/rentalStatus";
+import { getRentalYear, getRentalYearOptions, sortRentalsMostRecentFirst } from "../utils/rentalUtils";
+import { toParisDateString } from "../utils/parisDate";
 import { Button } from "../components/ui/Button";
 import { useRentalModals } from "../hooks/useRentalModals";
+import { useRentalsViewMode } from "../hooks/useRentalsViewMode";
+import { ViewModeToggle, type ViewModeOption } from "../components/ui/ViewModeToggle";
+
+const VIEW_MODE_OPTIONS: ViewModeOption<RentalViewMode>[] = [
+  { value: "cards", label: "Cartes", icon: <LayoutGrid size={16} aria-hidden="true" /> },
+  { value: "table", label: "Tableau", icon: <Table2 size={16} aria-hidden="true" /> },
+];
 
 // ------------------------------------------------------------
 // Page
@@ -75,16 +84,24 @@ export const RentalsPage = ({
   type OwnerFilter = "all" | string;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialStatusFilter ?? "all");
   const [paymentFilter, setPaymentFilter] = useState<RentalPaymentFilter>(initialPaymentFilter ?? "all");
+  const [viewMode, setViewMode] = useRentalsViewMode();
+  // Année en cours par défaut. Un lien qui arrive avec un filtre (email, tableau de bord) montre
+  // toutes les années, pour ne pas cacher par exemple une demande en attente de l'année suivante.
+  const currentYear = Number((toParisDateString(new Date().toISOString()) ?? "").slice(0, 4)) || new Date().getFullYear();
+  const defaultYearFilter = String(currentYear);
+  const [yearFilter, setYearFilter] = useState<string>(initialStatusFilter !== undefined || initialPaymentFilter !== undefined ? "all" : defaultYearFilter);
 
   useEffect(() => {
     if (initialStatusFilter !== undefined) {
       setStatusFilter(initialStatusFilter);
+      setYearFilter("all");
     }
   }, [initialStatusFilter]);
 
   useEffect(() => {
     if (initialPaymentFilter !== undefined) {
       setPaymentFilter(initialPaymentFilter);
+      setYearFilter("all");
     }
   }, [initialPaymentFilter]);
 
@@ -118,7 +135,17 @@ export const RentalsPage = ({
       }))
   );
 
-  const filteredRentals = rentals.filter((r) => {
+  const yearOptions = useMemo(
+    () =>
+      [{ value: "all", label: "Toutes années" }].concat(
+        getRentalYearOptions(rentals, currentYear).map((year) => ({ value: String(year), label: String(year) }))
+      ),
+    [rentals, currentYear]
+  );
+  const sortedRentals = useMemo(() => sortRentalsMostRecentFirst(rentals), [rentals]);
+
+  const filteredRentals = sortedRentals.filter((r) => {
+    if (yearFilter !== "all" && String(getRentalYear(r)) !== yearFilter) return false;
     if (statusFilter !== "all" && r.status !== statusFilter) return false;
     if (ownerFilter !== "all" && r.ownerId !== ownerFilter) return false;
     if (paymentFilter === "paid" && !(r.status === "completed" && r.isPaid)) return false;
@@ -133,18 +160,30 @@ export const RentalsPage = ({
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Locations</h1>
           <p className="text-sm text-gray-500 mt-1">
-            {rentals.length} location{rentals.length !== 1 ? "s" : ""}
+            {filteredRentals.length} location{filteredRentals.length !== 1 ? "s" : ""}
+            {filteredRentals.length !== rentals.length && ` sur ${rentals.length}`}
           </p>
         </div>
-        {permissions.createLocations && (
-          <Button onClick={() => openCreate()} className="w-full sm:w-auto">
-            <PlusCircle size={16} /> Nouvelle location
-          </Button>
-        )}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <ViewModeToggle label="Affichage des locations" value={viewMode} options={VIEW_MODE_OPTIONS} onChange={setViewMode} className="w-full sm:w-auto" />
+          {permissions.createLocations && (
+            <Button onClick={() => openCreate()} className="w-full sm:w-auto">
+              <PlusCircle size={16} /> Nouvelle location
+            </Button>
+          )}
+        </div>
       </div>
 
       <FilterBar
         controls={[
+          {
+            id: "year",
+            label: "Année",
+            type: "select",
+            value: yearFilter,
+            options: yearOptions,
+            onChange: (v: string) => setYearFilter(v),
+          },
           {
             id: "status",
             label: "Statut",
@@ -181,6 +220,7 @@ export const RentalsPage = ({
           },
         ]}
         onReset={() => {
+          setYearFilter(defaultYearFilter);
           setStatusFilter("all");
           setOwnerFilter(defaultOwnerFilter());
           setPaymentFilter("all");
@@ -191,6 +231,7 @@ export const RentalsPage = ({
         rentals={filteredRentals}
         members={members}
         currentMember={currentMember}
+        viewMode={viewMode}
         onClick={openDetail}
         onEdit={openEdit}
         onDelete={handleDelete}

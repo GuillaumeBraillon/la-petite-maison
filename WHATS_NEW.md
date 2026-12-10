@@ -3,6 +3,13 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.96] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Locations en tableau** : sur la page Locations, un nouveau bouton « Tableau » affiche toutes les locations sous forme de liste compacte, plus facile à parcourir quand il y en a beaucoup. Le bouton « Cartes » revient à l'affichage habituel, et votre choix est retenu pour la prochaine fois.
+- **Les plus récentes d'abord** : les locations sont maintenant classées de la plus récente à la plus ancienne, et seules celles de l'année en cours s'affichent au départ. Le nouveau filtre « Année » permet de voir les autres années, ou toutes à la fois.
+
 ## [0.3.95] - 10 décembre 2026
 
 ### Ce qui change pour vous

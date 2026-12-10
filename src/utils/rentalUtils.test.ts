@@ -4,6 +4,8 @@ import {
   buildRentalChanges,
   computeRentalTotal,
   getRentalAmountDue,
+  getRentalYear,
+  getRentalYearOptions,
   getRentalTenantNames,
   findOverlappingRentals,
   findRentalById,
@@ -15,6 +17,7 @@ import {
   getEffectiveRentalDates,
   hasActualDatesChanged,
   requiresRevalidation,
+  sortRentalsMostRecentFirst,
 } from "./rentalUtils";
 
 describe("getDurationDays", () => {
@@ -266,5 +269,29 @@ describe("getRentalTenantNames", () => {
 
   it("donne seulement le propriétaire quand il loue lui-même", () => {
     expect(getRentalTenantNames({ ownerId: "owner-1" }, members)).toEqual({ tenantName: "Marie Dupont" });
+  });
+});
+
+describe("filtre par année et tri de la page Locations", () => {
+  it("prend l'année du début à l'heure de Paris", () => {
+    // 31/12/2026 à 23 h 30 UTC = 1er janvier 2027 à Paris
+    expect(getRentalYear({ startDate: "2026-12-31T23:30:00.000Z" })).toBe(2027);
+    expect(getRentalYear({ startDate: "2026-07-05T10:00:00.000Z" })).toBe(2026);
+  });
+
+  it("propose l'année en cours et celles des locations, de la plus récente à la plus ancienne", () => {
+    const rentals = [{ startDate: "2024-08-01T10:00:00.000Z" }, { startDate: "2027-02-01T10:00:00.000Z" }, { startDate: "2024-09-01T10:00:00.000Z" }];
+    expect(getRentalYearOptions(rentals, 2026)).toEqual([2027, 2026, 2024]);
+    expect(getRentalYearOptions([], 2026)).toEqual([2026]);
+  });
+
+  it("trie les plus récentes en premier sans modifier la liste d'origine", () => {
+    const rentals = [
+      { id: "a", startDate: "2026-01-01T10:00:00.000Z" },
+      { id: "b", startDate: "2026-08-01T10:00:00.000Z" },
+      { id: "c", startDate: "2025-12-01T10:00:00.000Z" },
+    ];
+    expect(sortRentalsMostRecentFirst(rentals).map((r) => r.id)).toEqual(["b", "a", "c"]);
+    expect(rentals.map((r) => r.id)).toEqual(["a", "b", "c"]);
   });
 });

@@ -395,3 +395,23 @@ export const getActualDateDiffCompactLabel = (params: ActualDatesInput): string 
     .filter(Boolean)
     .join(" · ");
 };
+
+/** Année (heure de Paris) du début d'une location : c'est elle que filtre la page Locations. */
+export const getRentalYear = (rental: Pick<Rental, "startDate">): number | null => {
+  const day = toParisDateString(rental.startDate);
+  return day ? Number(day.slice(0, 4)) : null;
+};
+
+/** Années proposées dans le filtre : celles des locations, plus l'année en cours, de la plus récente à la plus ancienne. */
+export const getRentalYearOptions = (rentals: Pick<Rental, "startDate">[], currentYear: number): number[] => {
+  const years = new Set<number>([currentYear]);
+  for (const rental of rentals) {
+    const year = getRentalYear(rental);
+    if (year !== null) years.add(year);
+  }
+  return [...years].sort((a, b) => b - a);
+};
+
+/** Locations triées des plus récentes (début le plus tard) aux plus anciennes, sans modifier la liste reçue. */
+export const sortRentalsMostRecentFirst = <T extends Pick<Rental, "startDate">>(rentals: T[]): T[] =>
+  [...rentals].sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime());

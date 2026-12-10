@@ -5,6 +5,17 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.96] - 2026-12-10
+
+### Ajouté
+
+- **Affichage en tableau des locations** (ROADMAP UX-02, demande du 10/12) : bouton « Cartes / Tableau » sur la page Locations (`ViewModeToggle`, `aria-pressed`), choix mémorisé dans le navigateur (`useRentalsViewMode`, clé `rentals_view_mode`). Le tableau (`RentalTableRow`) reprend les informations et actions de la carte : avatar, locataire et propriétaire, dates prévues et réelles, nuits, personnes, statut, montant dû avec le détail (tarif de location, électricité et coût par jour), paiement (bouton pour les validateurs), notes, modifier et supprimer. Une ligne ouvre la fiche au clic, à Entrée ou à Espace. Le tableau défile horizontalement sur petit écran ; son conteneur est en `relative` pour que le texte caché de l'en-tête « Actions » (`sr-only`, en position absolue) ne déborde pas : sinon la page s'élargissait sur mobile (961 px pour un écran de 500 px, mesuré dans Chrome) et les fenêtres s'ouvraient hors de l'écran. Sur mobile, le sélecteur prend toute la largeur (boutons côte à côte) ; sur ordinateur, il garde sa taille.
+- **Locations triées et filtrées par année** : la page Locations affiche les plus récentes en premier (`sortRentalsMostRecentFirst`, l'ordre de l'API reste croissant pour le calendrier) et un filtre « Année » (`getRentalYear`, année du début à l'heure de Paris ; `getRentalYearOptions`) vaut l'année en cours par défaut. Un lien qui arrive avec un filtre de statut ou de paiement (emails, tableau de bord) affiche toutes les années, pour ne pas cacher une demande de l'année suivante. Le compteur indique « 12 locations sur 40 » quand des filtres s'appliquent. Fonctions testées.
+
+### Documentation
+
+- `supabase/schema.sql` régénéré depuis la production après la migration `20261210220000` (nuits calendaires).
+
 ## [0.3.95] - 2026-12-10
 
 ### Corrigé

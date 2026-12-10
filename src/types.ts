@@ -380,10 +380,28 @@ export interface RentalCardProps {
   onTogglePayment?: (rental: Rental) => void;
 }
 
+/** Affichage de la liste des locations (ROADMAP UX-02). */
+export type RentalViewMode = "cards" | "table";
+
 export interface RentalListProps {
   rentals: Rental[];
   members: Member[];
   currentMember?: Member | null;
+  /** Cartes (par défaut) ou tableau compact. */
+  viewMode?: RentalViewMode;
+  onClick?: (rental: Rental) => void;
+  onEdit?: (rental: Rental) => void;
+  onDelete?: (rental: Rental) => void;
+  onTogglePayment?: (rental: Rental) => void;
+}
+
+export interface RentalTableRowProps {
+  rental: Rental;
+  owner?: Member;
+  subMember?: Member;
+  canEdit: boolean;
+  canDelete: boolean;
+  canTogglePayment: boolean;
   onClick?: (rental: Rental) => void;
   onEdit?: (rental: Rental) => void;
   onDelete?: (rental: Rental) => void;

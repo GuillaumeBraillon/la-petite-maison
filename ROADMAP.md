@@ -648,6 +648,13 @@ Points à traiter :
 - **Constat** : « Nouvelle location » est masqué sur mobile dans le calendrier (`CalendarView.tsx:106`, `hidden sm:flex`). Pour un sub_member, le seul chemin est de toucher un jour du calendrier.
 - **Correctif** : bouton flottant (FAB) sur mobile.
 
+### UX-02
+
+**Liste des locations peu lisible quand il y en a beaucoup** · Effort S · _Demande du 10/12/2026_
+
+- [x] Corrigé en 0.3.96 : bouton « Cartes / Tableau » sur la page Locations, choix mémorisé sur l'appareil (`useRentalsViewMode`). Le tableau (`RentalTableRow`) montre avatar, locataire, dates (et dates réelles), nuits, personnes, statut, montant avec son détail (location, électricité), paiement, notes et actions ; une ligne s'ouvre au clic ou au clavier. Débordement sur mobile corrigé (conteneur `relative`, vérifié dans Chrome à 500 px de large). Ajouts du même jour : tri des plus récentes en premier et filtre « Année » (année en cours par défaut).
+- **Constat** : la page Locations n'affiche que des cartes, une grille qui devient longue à parcourir avec beaucoup de locations.
+
 ---
 
 ## 🔁 Suivi de l'audit d'août 2026
@@ -685,6 +692,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.96  | UX-02                                       | _à pousser_ | Bouton « Cartes / Tableau » sur la page Locations (demande du 10/12), choix mémorisé.                                                                                                                                                                        |
 | 2026-12-10 | 0.3.95  | —                                           | _à pousser_ | Dates réelles comparées au jour et nuits comptées en jours calendaires (app + `auto_rental_price`, migration à appliquer).                                                                                                                                   |
 | 2026-12-10 | 0.3.94  | SEC-04 / D6                                 | _à pousser_ | Rôle et statut Validateur réservés à l'admin (UI + migration à appliquer) ; D4 tranché.                                                                                                                                                                      |
 | 2026-12-10 | 0.3.93  | PWA-01                                      | _à pousser_ | Bandeau « Mettre à jour » (`version.json`), `sw.js` sans gestionnaire `fetch`, icônes maskable dédiées.                                                                                                                                                      |
