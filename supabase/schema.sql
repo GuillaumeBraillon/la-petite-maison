@@ -311,8 +311,9 @@ CREATE OR REPLACE FUNCTION "public"."guard_financial_category_identity"() RETURN
 begin
   if new.id is distinct from old.id
     or new.transaction_type is distinct from old.transaction_type
-    or new.is_system is distinct from old.is_system then
-    raise exception 'L’identifiant, le type et le statut système d’une catégorie ne peuvent pas être modifiés.';
+    or new.is_system is distinct from old.is_system
+    or new.code is distinct from old.code then
+    raise exception 'L’identifiant, le type, le code et le statut système d’une catégorie ne peuvent pas être modifiés.';
   end if;
 
   return new;
@@ -684,11 +685,11 @@ declare
   rental_amount numeric(12, 2);
   payment_date date;
 begin
+  -- ROADMAP FIN-01 : la catégorie est retrouvée par son code, plus par son nom.
   select id
   into location_category_id
   from public.financial_categories
-  where transaction_type = 'income'
-    and lower(name) = lower('Locations')
+  where code = 'rentals'
   limit 1;
 
   if location_category_id is null then
@@ -943,6 +944,8 @@ CREATE TABLE IF NOT EXISTS "public"."financial_categories" (
     "created_by_member_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "code" "text",
+    CONSTRAINT "financial_categories_code_check" CHECK ((("code" IS NULL) OR (("transaction_type" = 'income'::"text") AND ("code" = ANY (ARRAY['rentals'::"text", 'owner_contributions'::"text"]))))),
     CONSTRAINT "financial_categories_name_check" CHECK (("length"(TRIM(BOTH FROM "name")) > 0)),
     CONSTRAINT "financial_categories_transaction_type_check" CHECK (("transaction_type" = ANY (ARRAY['income'::"text", 'expense'::"text"])))
 );
@@ -1231,6 +1234,10 @@ CREATE INDEX "feedback_votes_message_id_idx" ON "public"."feedback_votes" USING 
 
 
 
+CREATE UNIQUE INDEX "financial_categories_code_unique_idx" ON "public"."financial_categories" USING "btree" ("code") WHERE ("code" IS NOT NULL);
+
+
+
 CREATE UNIQUE INDEX "financial_categories_name_unique_idx" ON "public"."financial_categories" USING "btree" ("transaction_type", "lower"("name"));
 
 
@@ -1339,7 +1346,7 @@ CREATE OR REPLACE TRIGGER "trg_feedback_messages_set_updated_at" BEFORE UPDATE O
 
 
 
-CREATE OR REPLACE TRIGGER "trg_financial_categories_guard_identity" BEFORE UPDATE OF "id", "transaction_type", "is_system" ON "public"."financial_categories" FOR EACH ROW EXECUTE FUNCTION "public"."guard_financial_category_identity"();
+CREATE OR REPLACE TRIGGER "trg_financial_categories_guard_identity" BEFORE UPDATE OF "id", "transaction_type", "is_system", "code" ON "public"."financial_categories" FOR EACH ROW EXECUTE FUNCTION "public"."guard_financial_category_identity"();
 
 
 
@@ -1550,7 +1557,7 @@ CREATE POLICY "financial_categories_delete_editors" ON "public"."financial_categ
 
 
 
-CREATE POLICY "financial_categories_insert_editors" ON "public"."financial_categories" FOR INSERT WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("is_system" = false) AND ("created_by_member_id" = "public"."current_member_id"())));
+CREATE POLICY "financial_categories_insert_editors" ON "public"."financial_categories" FOR INSERT WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("is_system" = false) AND ("code" IS NULL) AND ("created_by_member_id" = "public"."current_member_id"())));
 
 
 
@@ -1558,7 +1565,7 @@ CREATE POLICY "financial_categories_select_owners_admins" ON "public"."financial
 
 
 
-CREATE POLICY "financial_categories_update_editors" ON "public"."financial_categories" FOR UPDATE USING ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND (NOT (("transaction_type" = 'income'::"text") AND ("lower"(TRIM(BOTH FROM "name")) = ANY (ARRAY["lower"('Locations'::"text"), "lower"('Versements des propriétaires'::"text")])))))) WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND (NOT (("transaction_type" = 'income'::"text") AND ("lower"(TRIM(BOTH FROM "name")) = ANY (ARRAY["lower"('Locations'::"text"), "lower"('Versements des propriétaires'::"text")]))))));
+CREATE POLICY "financial_categories_update_editors" ON "public"."financial_categories" FOR UPDATE USING ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("code" IS NULL))) WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("code" IS NULL)));
 
 
 
@@ -1571,7 +1578,7 @@ CREATE POLICY "financial_transactions_insert_editors" ON "public"."financial_tra
    FROM "public"."owner_contribution_schedules" "schedule"
   WHERE (("schedule"."id" = "financial_transactions"."contribution_schedule_id") AND ("schedule"."owner_id" = "financial_transactions"."owner_id"))))) AND (EXISTS ( SELECT 1
    FROM "public"."financial_categories" "category"
-  WHERE (("category"."id" = "financial_transactions"."category_id") AND ("category"."transaction_type" = "financial_transactions"."transaction_type") AND ("category"."is_active" = true) AND ("lower"(TRIM(BOTH FROM "category"."name")) <> "lower"('Locations'::"text")))))));
+  WHERE (("category"."id" = "financial_transactions"."category_id") AND ("category"."transaction_type" = "financial_transactions"."transaction_type") AND ("category"."is_active" = true) AND ("category"."code" IS DISTINCT FROM 'rentals'::"text"))))));
 
 
 
@@ -1585,7 +1592,7 @@ CREATE POLICY "financial_transactions_update_editors" ON "public"."financial_tra
    FROM "public"."owner_contribution_schedules" "schedule"
   WHERE (("schedule"."id" = "financial_transactions"."contribution_schedule_id") AND ("schedule"."owner_id" = "financial_transactions"."owner_id"))))) AND (EXISTS ( SELECT 1
    FROM "public"."financial_categories" "category"
-  WHERE (("category"."id" = "financial_transactions"."category_id") AND ("category"."transaction_type" = "financial_transactions"."transaction_type") AND ("category"."is_active" = true) AND ("lower"(TRIM(BOTH FROM "category"."name")) <> "lower"('Locations'::"text")))))));
+  WHERE (("category"."id" = "financial_transactions"."category_id") AND ("category"."transaction_type" = "financial_transactions"."transaction_type") AND ("category"."is_active" = true) AND ("category"."code" IS DISTINCT FROM 'rentals'::"text"))))));
 
 
 
@@ -2205,6 +2212,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "anon";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
+
 
 -- ============================================================
 -- Storage : bucket et policies de la page publique
