@@ -37,9 +37,11 @@ export default defineConfig({
     __APP_BUILD_ID__: JSON.stringify(buildId),
   },
   test: {
-    // Logique pure uniquement (calculs, permissions, mappers) : pas de navigateur simulé.
+    // Logique pure en Node (*.test.ts) ; composants et hooks dans un navigateur simulé
+    // (*.test.tsx, en-tête `// @vitest-environment jsdom`, ROADMAP OPS-01).
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    setupFiles: ["src/test/setup.ts"],
     // Les dates de l'app sont pensées en heure de Paris.
     env: { TZ: "Europe/Paris" },
   },

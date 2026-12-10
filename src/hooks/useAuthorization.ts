@@ -4,6 +4,7 @@ import { supabase } from "../services/supabaseClient";
 import { logger } from "../services/logger";
 import { PUSH_MESSAGES } from "../services/messageCatalog";
 import { getAuthProvider } from "../services/authProvider";
+import { isLocalEnv } from "../utils/env";
 import { mapMemberAccessFromDb, mapMemberAuthLinkToDb, mapPendingMemberToDb } from "../services/apiMappers";
 import { MEMBER_ACCESS_COLUMNS, type DbMemberAccess } from "../services/dbTypes";
 import type { MemberAccessRecord, MemberAuthLink } from "../types";
@@ -24,6 +25,8 @@ const getErrorMessage = (err: unknown): string => {
 
 const notifyPendingMemberAccess = (params: { fullName: string | null; email: string }): void => {
   const { fullName, email } = params;
+  // Comme les autres notifications : rien ne part vers la famille depuis un poste de développement.
+  if (isLocalEnv()) return;
 
   supabase.functions
     .invoke("send-push", {

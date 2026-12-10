@@ -5,6 +5,16 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.114] - 2026-12-10
+
+### Ajouté
+
+- **Tests de composants et de hooks** (ROADMAP OPS-01) : React Testing Library, `@testing-library/user-event` et jsdom en dépendances de développement. Les fichiers `*.test.tsx` (en-tête `// @vitest-environment jsdom`) s'exécutent dans un navigateur simulé ; `src/test/renderWithProviders.tsx` (`TestAppProviders`) fournit les contextes erreurs, toasts et données, et `src/test/setup.ts` démonte les composants après chaque test. Premiers tests : `useRentalModals` (fiche et liste mises à jour localement après paiement, statut, création et suppression ; pas de mutation en double ; liste inchangée et erreur affichée en cas d'échec), `FinancialTabs` (navigation au clavier) et `FinancialTransactionCreateRow` (validation et envoi de la saisie rapide). 210 tests au total.
+
+### Corrigé
+
+- **Développement local** : la notification « nouvelle demande d'accès » aux administrateurs ne part plus depuis un poste local (`isLocalEnv()`, comme les autres notifications).
+
 ## [0.3.113] - 2026-12-10
 
 ### Modifié

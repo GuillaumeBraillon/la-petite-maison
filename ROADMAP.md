@@ -487,7 +487,8 @@ Points à traiter :
 **Aucun test automatisé** · Effort M
 
 - [x] Mis en place en 0.3.67 : Vitest 3, `npm test` en CI, 62 tests (0.3.68) sur `financialCalculations`, `rentalUtils`, `permissions`, `apiMappers`, `rentalFormUtils`, `safeUrl`, `apiCrud.updateRental` (Supabase simulé).
-- [ ] Reste : tests de composants/hooks (React Testing Library), `changelogParser`, tests SQL des policies.
+- [x] En partie en 0.3.114 : tests de composants et de hooks (React Testing Library + jsdom, `TestAppProviders`) sur `useRentalModals`, `FinancialTabs` et `FinancialTransactionCreateRow` ; `changelogParser` couvert via `releaseNotes.test.ts` (0.3.110).
+- [ ] Reste : tests des autres composants (formulaire de location, fiche, calendrier), tests SQL des policies (demande DB-02).
 - **Cibles prioritaires** (fonctions pures, Vitest) :
   - `src/services/financialCalculations.ts` (échéances, périodes, centimes) ;
   - `src/utils/rentalUtils.ts` (tarif automatique, durées, dimanche midi) ;
@@ -726,7 +727,8 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-10 | 0.3.113 | FE-06                                       | _à pousser_ | Contexte de données partagé ; mise à jour locale des locations au lieu du rechargement complet.                                                                                                                                                              |
+| 2026-12-10 | 0.3.114 | OPS-01 (partiel)                            | _à pousser_ | Tests de composants et hooks (RTL + jsdom) : useRentalModals, FinancialTabs, saisie rapide ; garde locale sur la demande d'accès.                                                                                                                            |
+| 2026-12-10 | 0.3.113 | FE-06                                       | `v0.3.113`  | Contexte de données partagé ; mise à jour locale des locations au lieu du rechargement complet.                                                                                                                                                              |
 | 2026-12-10 | 0.3.112 | FE-06 (partiel), OPS-05                     | `v0.3.112`  | types.ts séparé des props (componentProps.ts) ; anciennes nouveautés sans intérêt passées en versions techniques.                                                                                                                                            |
 | 2026-12-10 | 0.3.111 | FE-06 (partiel)                             | `v0.3.111`  | FinancialTransactionList découpée ; lignes préparées une fois pour tableau et cartes (testé).                                                                                                                                                                |
 | 2026-12-10 | 0.3.110 | OPS-05                                      | `v0.3.110`  | Versions techniques : ni fenêtre Nouveautés ni notification ; notification jugée sur tout le push.                                                                                                                                                           |

@@ -27,7 +27,7 @@ npm run supabase:push        # check link, then apply pending migrations to prod
 npm run supabase:deploy -- send-push  # check link, then deploy one Edge Function to production (no name = all of them)
 ```
 
-Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris`). They cover pure logic only: calculations, permissions, mappers, form helpers, and `apiCrud` with a mocked Supabase client (see `apiCrud.test.ts`). Test files sit next to the code (`*.test.ts`); data builders live in `src/test/factories.ts`. There is no browser/component testing yet. CI (`.github/workflows/ci.yml`) runs `format:check`, `tsc`, `lint` and `npm test` on Node 22. All four must pass.
+Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris`). Pure logic (calculations, permissions, mappers, form helpers, `apiCrud` with a mocked Supabase client in `apiCrud.test.ts`) is tested in `*.test.ts` files under Node. Components and hooks are tested in `*.test.tsx` files with React Testing Library and jsdom: such a file starts with `// @vitest-environment jsdom`, and `src/test/renderWithProviders.tsx` (`TestAppProviders`) supplies the error, toast and app-data contexts (see `useRentalModals.test.tsx`). Test files sit next to the code; data builders live in `src/test/factories.ts`; `src/test/setup.ts` unmounts rendered components after each test. CI (`.github/workflows/ci.yml`) runs `format:check`, `tsc`, `lint` and `npm test` on Node 22. All four must pass.
 
 ## Commits and releases
 
