@@ -84,6 +84,7 @@ case "${1:-}" in
     ;;
   status)
     supabase_local status
+    print_help
     ;;
   *)
     echo "Usage : $0 start|reset|stop|status" >&2

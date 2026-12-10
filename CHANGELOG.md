@@ -5,6 +5,14 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.120] - 2026-12-10
+
+### Modifié
+
+- **Supabase local (ROADMAP DB-02) : `npm run local:status` affiche un aide-mémoire.**
+  - L'aide-mémoire donne les comptes, le mot de passe et les adresses de l'application, de Studio et des emails, comme après `local:start`.
+  - Commande ajoutée dans le README et dans `CLAUDE.md`.
+
 ## [0.3.119] - 2026-12-10
 
 ### Ajouté

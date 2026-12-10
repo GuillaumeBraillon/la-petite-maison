@@ -420,6 +420,7 @@ npm run local:start    # démarre Supabase dans Docker ; la première fois, cré
 npm run dev:local      # l'application sur cette base : http://localhost:5173
 npm run local:reset    # recrée la base locale (après une migration : régénérer d'abord supabase/schema.sql)
 npm run local:stop     # arrête Supabase (les données locales sont conservées)
+npm run local:status   # état de Supabase local + aide-mémoire (comptes, mot de passe, adresses)
 ```
 
 - Comptes : `admin@`, `validateur@`, `proprio@`, `proprio2@`, `famille@` et `attente@local.test`, avec le mot de passe `motdepasse` (« Utiliser une adresse email »). La connexion Google n'est pas disponible en local.
