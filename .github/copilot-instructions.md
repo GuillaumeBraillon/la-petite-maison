@@ -369,17 +369,17 @@ showToast({
 
 Règles d'usage :
 
-- Utiliser les toasts pour les retours d'action non bloquants (CRUD réussi/échoué, statut mis à jour, etc.)
-- Conserver `ErrorContext` pour l'état d'erreur affiché dans les vues/modales
+- Utiliser les toasts pour les retours d'action réussis et les informations (CRUD réussi, statut mis à jour, rien à enregistrer…)
+- Une erreur = une seule fenêtre : `setError(...)` via `ErrorContext` affiche `ErrorModal`, avec le bouton « Envoyer l'erreur » qui permet au membre de transmettre l'erreur à l'administrateur (FE-03)
 - Ne pas appeler de toast directement dans les services API (`api.ts`, `apiCrud.ts`) : déclencher côté hook/page/composant UI
 - Garder des messages courts, clairs, orientés action
 
 Checklist PR — Toast vs ErrorContext :
 
 - Action utilisateur réussie (create/update/delete, statut changé) → `showToast({ variant: "success", ... })`
-- Échec d'action non bloquant (on reste sur la même vue) → `showToast({ variant: "error", ... })`
-- Erreur qui doit rester visible dans la vue/modale (blocage fonctionnel) → `setError(...)` via `ErrorContext`
-- En cas d'échec critique, combiner les deux : toast court + `setError` avec `context`
+- Échec d'une action → `setError(buildAppError(...))` avec un `context` lisible, **sans** toast d'erreur en plus et sans `ErrorDisplay` dans la page (sinon l'erreur s'affiche deux fois)
+- Erreur de chargement d'une page qui a son propre état (ex. Finances) → `ErrorDisplay` dans la page avec « Réessayer », sans `setError`
+- Erreur dans une modale qui gère son propre message (ex. préférences de notifications) → message dans la modale, sans toast
 - Ne jamais émettre de toast depuis `api.ts` / `apiCrud.ts` (seulement dans hooks/pages/composants)
 - Vérifier les textes : titre court, message actionnable, vocabulaire cohérent dans toute l'app
 

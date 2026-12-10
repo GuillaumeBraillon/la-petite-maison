@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppError, FinancialCategory, FinancialTransaction, Member, OwnerContributionSchedule } from "../types";
 import { fetchFinancialCategories, fetchFinancialTransactions, fetchOwnerContributionSchedules } from "../services/api";
 import { buildAppError } from "../services/appError";
-import { useError } from "../contexts/ErrorContext";
 import { logger } from "../services/logger";
 
 interface UseFinancialsResult {
@@ -20,7 +19,6 @@ export const useFinancials = (currentMember: Member | null): UseFinancialsResult
   const [schedules, setSchedules] = useState<OwnerContributionSchedule[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<AppError | null>(null);
-  const { setError: setGlobalError } = useError();
   // ROADMAP FE-01 : `currentMember` est recréé à chaque rechargement d'App (et au
   // rafraîchissement du jeton). Il ne sert qu'au contexte d'erreur : on le lit dans
   // une ref, pour que `refresh` reste stable et ne relance pas le chargement.
@@ -51,12 +49,13 @@ export const useFinancials = (currentMember: Member | null): UseFinancialsResult
         currentMember: currentMemberRef.current,
       });
       logger.error("Failed to load financial data:", loadError);
+      // ROADMAP FE-03 : l'échec de chargement est affiché dans la page (avec « Réessayer »),
+      // pas en plus dans la fenêtre d'erreur.
       setError(appError);
-      setGlobalError(appError);
     } finally {
       setLoading(false);
     }
-  }, [setGlobalError]);
+  }, []);
 
   useEffect(() => {
     void refresh();

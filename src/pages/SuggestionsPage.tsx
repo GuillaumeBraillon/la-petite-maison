@@ -8,7 +8,6 @@ import { SUGGESTION_CATEGORY_DESCRIPTION_MAP, SUGGESTION_CATEGORY_LIST, SUGGESTI
 import { SuggestionMessageForm } from "../components/suggestions/SuggestionMessageForm";
 import { SuggestionMessageList } from "../components/suggestions/SuggestionMessageList";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
-import { ErrorDisplay } from "../components/ui/ErrorDisplay";
 import { Select } from "../components/ui/Select";
 import { useError } from "../contexts/ErrorContext";
 import { useToast } from "../contexts/ToastContext";
@@ -27,7 +26,7 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
   const [isEditingMessage, setIsEditingMessage] = useState(false);
   const [isNewTopicFormOpen, setIsNewTopicFormOpen] = useState(false);
   const pendingVotesRef = useRef(new Set<string>());
-  const { error, setError, clearError } = useError();
+  const { setError } = useError();
   const { showToast } = useToast();
 
   const permissions = getPermissions(currentMember ?? null);
@@ -73,7 +72,6 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
       showToast({ variant: "success", ...TOAST_MESSAGES.suggestion.created });
       return true;
     } catch (err) {
-      showToast({ variant: "error", ...TOAST_MESSAGES.suggestion.saveError });
       setError({
         message: err instanceof Error ? err.message : "Une erreur est survenue.",
         context: "Publication du message",
@@ -94,7 +92,6 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
       showToast({ variant: "success", ...TOAST_MESSAGES.suggestion.created });
       return true;
     } catch (err) {
-      showToast({ variant: "error", ...TOAST_MESSAGES.suggestion.saveError });
       setError({
         message: err instanceof Error ? err.message : "Une erreur est survenue.",
         context: "Réponse au message",
@@ -110,7 +107,6 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
       showToast({ variant: "success", ...TOAST_MESSAGES.suggestion.updated });
       return true;
     } catch (err) {
-      showToast({ variant: "error", ...TOAST_MESSAGES.suggestion.saveError });
       setError({
         message: err instanceof Error ? err.message : "Une erreur est survenue.",
         context: "Modification du message",
@@ -128,7 +124,6 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
       setMessageToDelete(null);
       showToast({ variant: "success", ...TOAST_MESSAGES.suggestion.deleted });
     } catch (err) {
-      showToast({ variant: "error", ...TOAST_MESSAGES.suggestion.deleteError });
       setError({
         message: err instanceof Error ? err.message : "Une erreur est survenue.",
         context: "Suppression du message",
@@ -147,7 +142,6 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
       await setSuggestionVote(messageId, currentMember.id, 1);
       await loadData();
     } catch (err) {
-      showToast({ variant: "error", ...TOAST_MESSAGES.suggestion.voteError });
       setError({
         message: err instanceof Error ? err.message : "Une erreur est survenue.",
         context: "Vote",
@@ -168,8 +162,6 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
         <h1 className="text-2xl font-bold text-gray-900">Suggestions</h1>
         <p className="text-sm text-gray-500 mt-1">Les idées de chacun pour faire vivre la maison.</p>
       </div>
-
-      {error && <ErrorDisplay error={error} onDismiss={clearError} />}
 
       <div className="flex flex-col gap-2">
         <div className="md:hidden">

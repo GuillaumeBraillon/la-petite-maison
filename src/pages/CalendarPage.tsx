@@ -1,7 +1,6 @@
 import type { RentalsMembersPageSharedProps } from "../types";
 import { CalendarView } from "../components/calendar/CalendarView";
 import { RentalDialogs } from "../components/rentals/RentalDialogs";
-import { ErrorDisplay } from "../components/ui/ErrorDisplay";
 import { useRentalModals } from "../hooks/useRentalModals";
 import { getPermissions, getRentalActionPermissions } from "../services/permissions";
 import { useCreateSubMember } from "../hooks/useCreateSubMember";
@@ -21,13 +20,11 @@ export const CalendarPage = ({ rentals, members, currentMember, onRefresh }: Ren
     rentalToDelete,
     deletingRental,
     deleteConfirmationOpen,
-    error,
     openCreate,
     openEdit,
     openDetail,
     closeForm,
     closeDetail,
-    clearError,
     handleSubmit,
     handleDelete,
     cancelDelete,
@@ -66,8 +63,6 @@ export const CalendarPage = ({ rentals, members, currentMember, onRefresh }: Ren
         <h1 className="text-2xl font-bold text-gray-900">Calendrier</h1>
         <p className="text-sm text-gray-500 mt-1">Vue mensuelle des locations</p>
       </div>
-
-      {error && <ErrorDisplay error={error} onDismiss={clearError} />}
 
       <CalendarView
         rentals={rentals}

@@ -5,6 +5,17 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.90] - 2026-12-10
+
+### Modifié
+
+- **Une erreur = une seule fenêtre** (ROADMAP FE-03) : les échecs d'action s'affichaient jusqu'à trois fois (toast, modale globale, encadré dans la page). Règle unique : `setError` ouvre `ErrorModal`, sans toast d'erreur ni `ErrorDisplay` en plus (`useRentalModals`, `MembersPage`, `SuggestionsPage`, `CalendarPage`, `RentalsPage`, `FinancialsPage`, `UserInfoCard`, `useCreateSubMember`). L'erreur de chargement de Finances reste affichée dans la page avec « Réessayer » (`useFinancials` n'appelle plus le contexte global). Règle documentée dans `.github/copilot-instructions.md`.
+- **Fenêtre d'erreur simplifiée** (`ErrorModal`) : titre « Oups, ça n'a pas marché », consigne en une phrase, grand bouton rouge « Envoyer l'erreur » (`ErrorShareButton` : partage natif, sinon copie dans le presse-papiers), détails techniques repliés. La fenêtre passe au-dessus des formulaires (pile des modales, `role="alertdialog"`), Escape ne ferme qu'elle et le focus revient à l'élément d'origine.
+
+### Corrigé
+
+- **Erreur du bouton « Emails activés » jamais affichée** : le composant lisait l'état `error` d'avant l'appel. `toggle()` (`useEmailNotifications`) renvoie désormais le message d'erreur, affiché dans la fenêtre d'erreur.
+
 ## [0.3.89] - 2026-12-10
 
 ### Corrigé

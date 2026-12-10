@@ -9,7 +9,6 @@ import { RentalDialogs } from "../components/rentals/RentalDialogs";
 import { FilterBar } from "../components/ui/FilterBar";
 import { RENTAL_STATUS_LIST, getRentalStatusLabel } from "../services/rentalStatus";
 import { Button } from "../components/ui/Button";
-import { ErrorDisplay } from "../components/ui/ErrorDisplay";
 import { useRentalModals } from "../hooks/useRentalModals";
 
 // ------------------------------------------------------------
@@ -36,14 +35,12 @@ export const RentalsPage = ({
     rentalToDelete,
     deletingRental,
     deleteConfirmationOpen,
-    error,
     openCreate,
     openEdit,
     openDetail,
     closeForm,
     closeDetail,
     cancelDelete,
-    clearError,
     handleSubmit,
     handleDelete,
     confirmDelete,
@@ -145,8 +142,6 @@ export const RentalsPage = ({
           </Button>
         )}
       </div>
-
-      {error && <ErrorDisplay error={error} onDismiss={clearError} />}
 
       <FilterBar
         controls={[

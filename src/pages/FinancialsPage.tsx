@@ -27,7 +27,7 @@ import {
 } from "../services/apiCrud";
 import { calculateFinancialSummary, calculateYearlyBreakdown, getExpectedContributions, getProjectedRentals } from "../services/financialCalculations";
 import { getPermissions } from "../services/permissions";
-import { buildAppError, buildToastErrorMessage } from "../services/appError";
+import { buildAppError } from "../services/appError";
 import { logger } from "../services/logger";
 import { TOAST_MESSAGES } from "../services/messageCatalog";
 import { Button } from "../components/ui/Button";
@@ -183,15 +183,11 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
     [categories]
   );
 
-  const reportError = (error: unknown, context: string, title: string, message: string): void => {
+  // ROADMAP FE-03 : un échec d'action s'affiche dans la seule fenêtre d'erreur (avec « Envoyer l'erreur »).
+  const reportError = (error: unknown, context: string): void => {
     const appError = buildAppError({ error, context, currentMember });
     logger.error(`Financial action failed (${context}):`, error);
     setError(appError);
-    showToast({
-      variant: "error",
-      title,
-      message: buildToastErrorMessage(message, error),
-    });
   };
 
   const closeTransactionModal = (): void => {
@@ -235,12 +231,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
       await refresh();
       return true;
     } catch (saveError) {
-      reportError(
-        saveError,
-        "Enregistrement d’un mouvement financier",
-        TOAST_MESSAGES.financial.transactionError.title,
-        TOAST_MESSAGES.financial.transactionError.message
-      );
+      reportError(saveError, "Enregistrement d’un mouvement financier");
       return saved;
     } finally {
       setSavingTransaction(false);
@@ -257,12 +248,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
       showToast({ variant: "success", ...TOAST_MESSAGES.financial.transactionArchived });
       await refresh();
     } catch (archiveError) {
-      reportError(
-        archiveError,
-        "Suppression d’un mouvement financier",
-        TOAST_MESSAGES.financial.transactionError.title,
-        TOAST_MESSAGES.financial.transactionError.message
-      );
+      reportError(archiveError, "Suppression d’un mouvement financier");
     } finally {
       setArchivingTransaction(false);
     }
@@ -275,12 +261,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
       showToast({ variant: "success", ...TOAST_MESSAGES.financial.categoryCreated });
       await refresh();
     } catch (categoryError) {
-      reportError(
-        categoryError,
-        "Création d’une catégorie financière",
-        TOAST_MESSAGES.financial.categoryError.title,
-        TOAST_MESSAGES.financial.categoryError.message
-      );
+      reportError(categoryError, "Création d’une catégorie financière");
       throw categoryError;
     }
   };
@@ -292,12 +273,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
       showToast({ variant: "success", ...TOAST_MESSAGES.financial.categoryUpdated });
       await refresh();
     } catch (categoryError) {
-      reportError(
-        categoryError,
-        "Modification d’une catégorie financière",
-        TOAST_MESSAGES.financial.categoryError.title,
-        TOAST_MESSAGES.financial.categoryError.message
-      );
+      reportError(categoryError, "Modification d’une catégorie financière");
     }
   };
 
@@ -308,12 +284,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
       showToast({ variant: "success", ...TOAST_MESSAGES.financial.categoryUpdated });
       await refresh();
     } catch (categoryError) {
-      reportError(
-        categoryError,
-        "Modification d’une catégorie financière",
-        TOAST_MESSAGES.financial.categoryError.title,
-        TOAST_MESSAGES.financial.categoryError.message
-      );
+      reportError(categoryError, "Modification d’une catégorie financière");
       throw categoryError;
     }
   };
@@ -328,12 +299,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
       showToast({ variant: "success", ...TOAST_MESSAGES.financial.scheduleCreated });
       await refresh();
     } catch (scheduleError) {
-      reportError(
-        scheduleError,
-        "Création d’une configuration de versements",
-        TOAST_MESSAGES.financial.scheduleError.title,
-        TOAST_MESSAGES.financial.scheduleError.message
-      );
+      reportError(scheduleError, "Création d’une configuration de versements");
     } finally {
       setSavingSchedule(false);
     }
@@ -349,12 +315,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
       showToast({ variant: "success", ...TOAST_MESSAGES.financial.scheduleUpdated });
       await refresh();
     } catch (scheduleError) {
-      reportError(
-        scheduleError,
-        "Modification d’une configuration de versements",
-        TOAST_MESSAGES.financial.scheduleError.title,
-        TOAST_MESSAGES.financial.scheduleError.message
-      );
+      reportError(scheduleError, "Modification d’une configuration de versements");
     } finally {
       setSavingSchedule(false);
     }
@@ -367,12 +328,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
       showToast({ variant: "success", ...TOAST_MESSAGES.financial.scheduleDeactivated });
       await refresh();
     } catch (scheduleError) {
-      reportError(
-        scheduleError,
-        "Arrêt d’une configuration de versements",
-        TOAST_MESSAGES.financial.scheduleError.title,
-        TOAST_MESSAGES.financial.scheduleError.message
-      );
+      reportError(scheduleError, "Arrêt d’une configuration de versements");
       throw new Error(TOAST_MESSAGES.financial.scheduleError.message);
     }
   };
@@ -384,12 +340,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
       showToast({ variant: "success", ...TOAST_MESSAGES.financial.scheduleReactivated });
       await refresh();
     } catch (scheduleError) {
-      reportError(
-        scheduleError,
-        "Réactivation d’une configuration de versements",
-        TOAST_MESSAGES.financial.scheduleError.title,
-        TOAST_MESSAGES.financial.scheduleError.message
-      );
+      reportError(scheduleError, "Réactivation d’une configuration de versements");
       throw new Error(TOAST_MESSAGES.financial.scheduleError.message);
     }
   };
@@ -401,12 +352,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
       showToast({ variant: "success", ...TOAST_MESSAGES.financial.scheduleDeleted });
       await refresh();
     } catch (scheduleError) {
-      reportError(
-        scheduleError,
-        "Suppression d’une configuration de versements",
-        TOAST_MESSAGES.financial.scheduleError.title,
-        TOAST_MESSAGES.financial.scheduleError.message
-      );
+      reportError(scheduleError, "Suppression d’une configuration de versements");
       throw new Error(TOAST_MESSAGES.financial.scheduleError.message);
     }
   };

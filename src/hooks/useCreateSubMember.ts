@@ -13,36 +13,28 @@ export const useCreateSubMember = ({ onRefresh }: UseCreateSubMemberOptions) => 
 
   return useCallback(
     async (data: CreateSubMemberInput): Promise<Member> => {
-      try {
-        const newMember = await createMember({
-          firstName: data.firstName,
-          lastName: data.lastName,
-          label: data.label,
-          role: data.role,
-          email: undefined,
-          address: undefined,
-          ownerId: data.ownerId,
-          isAllowed: false,
-          isEditor: false,
-          emailNotificationsEnabled: true,
-        });
+      // En cas d'échec, l'erreur remonte au formulaire de location qui l'affiche (pas de toast en double, FE-03)
+      const newMember = await createMember({
+        firstName: data.firstName,
+        lastName: data.lastName,
+        label: data.label,
+        role: data.role,
+        email: undefined,
+        address: undefined,
+        ownerId: data.ownerId,
+        isAllowed: false,
+        isEditor: false,
+        emailNotificationsEnabled: true,
+      });
 
-        await onRefresh();
-        showToast({
-          variant: "success",
-          title: TOAST_MESSAGES.member.created.title,
-          message: TOAST_MESSAGES.member.created.message,
-        });
+      await onRefresh();
+      showToast({
+        variant: "success",
+        title: TOAST_MESSAGES.member.created.title,
+        message: TOAST_MESSAGES.member.created.message,
+      });
 
-        return newMember;
-      } catch (error) {
-        showToast({
-          variant: "error",
-          title: TOAST_MESSAGES.member.saveError.title,
-          message: TOAST_MESSAGES.member.saveError.message,
-        });
-        throw error;
-      }
+      return newMember;
     },
     [onRefresh, showToast]
   );

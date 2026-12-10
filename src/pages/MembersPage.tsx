@@ -8,7 +8,6 @@ import { MemberForm } from "../components/members/MemberForm";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { Modal } from "../components/ui/Modal";
 import { Button } from "../components/ui/Button";
-import { ErrorDisplay } from "../components/ui/ErrorDisplay";
 import { useError } from "../contexts/ErrorContext";
 import { useToast } from "../contexts/ToastContext";
 import { createMember, updateMember, deleteMember } from "../services/apiCrud";
@@ -26,7 +25,7 @@ export const MembersPage = ({ members, currentMember, onRefresh }: MembersPageSh
   const [memberToDelete, setMemberToDelete] = useState<Member | null>(null);
   const [deletingMember, setDeletingMember] = useState(false);
   const [sendingPasswordResetForId, setSendingPasswordResetForId] = useState<string | null>(null);
-  const { error, setError, clearError } = useError();
+  const { setError, clearError } = useError();
   const { showToast } = useToast();
   const permissions = getPermissions(currentMember ?? null);
   const canSendPasswordReset = currentMember?.role === "admin" || (currentMember?.role === "owner" && currentMember.isEditor);
@@ -93,10 +92,6 @@ export const MembersPage = ({ members, currentMember, onRefresh }: MembersPageSh
       await onRefresh();
       closeModal();
     } catch (err) {
-      showToast({
-        variant: "error",
-        ...TOAST_MESSAGES.member.saveError,
-      });
       setError({
         message: err instanceof Error ? err.message : "Une erreur est survenue.",
         context: editing ? "Modification du membre" : "Création du membre",
@@ -126,10 +121,6 @@ export const MembersPage = ({ members, currentMember, onRefresh }: MembersPageSh
         ...deletedToast,
       });
     } catch (err) {
-      showToast({
-        variant: "error",
-        ...TOAST_MESSAGES.member.deleteError,
-      });
       setError({
         message: err instanceof Error ? err.message : "Une erreur est survenue.",
         context: "Suppression du membre",
@@ -180,10 +171,6 @@ export const MembersPage = ({ members, currentMember, onRefresh }: MembersPageSh
         ...authorizedToast,
       });
     } catch (err) {
-      showToast({
-        variant: "error",
-        ...TOAST_MESSAGES.member.authorizeError,
-      });
       setError({
         message: err instanceof Error ? err.message : "Une erreur est survenue.",
         context: "Autorisation utilisateur",
@@ -221,10 +208,9 @@ export const MembersPage = ({ members, currentMember, onRefresh }: MembersPageSh
         ...TOAST_MESSAGES.member.passwordResetSent(fullName || email),
       });
     } catch (err) {
-      showToast({
-        variant: "error",
-        title: TOAST_MESSAGES.member.passwordResetError.title,
+      setError({
         message: err instanceof Error ? err.message : TOAST_MESSAGES.member.passwordResetError.message,
+        context: "Envoi du lien de réinitialisation",
       });
     } finally {
       setSendingPasswordResetForId(null);
@@ -247,8 +233,6 @@ export const MembersPage = ({ members, currentMember, onRefresh }: MembersPageSh
           </Button>
         )}
       </div>
-
-      {error && <ErrorDisplay error={error} onDismiss={clearError} />}
 
       <FilterBar
         controls={[
@@ -359,10 +343,6 @@ export const MembersPage = ({ members, currentMember, onRefresh }: MembersPageSh
                       ...authUpdatedToast,
                     });
                   } catch (err) {
-                    showToast({
-                      variant: "error",
-                      ...TOAST_MESSAGES.member.authUpdateError,
-                    });
                     setError({
                       message: err instanceof Error ? err.message : "Une erreur est survenue.",
                       context: "Modification de l'autorisation",

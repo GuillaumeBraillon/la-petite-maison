@@ -130,11 +130,6 @@ export const UserInfoCard = ({ currentMember, session, onLogout, appVersion, onM
     } catch (err: unknown) {
       const message = err instanceof Error && err.message ? err.message : "Impossible de supprimer la notification.";
       setNotificationModalError(message);
-      showToast({
-        variant: "error",
-        title: TOAST_MESSAGES.notification.deleteError.title,
-        message,
-      });
     }
     setDeleteNotificationLoading(false);
   };
@@ -162,11 +157,6 @@ export const UserInfoCard = ({ currentMember, session, onLogout, appVersion, onM
     } catch (err: unknown) {
       const message = err instanceof Error && err.message ? err.message : TOAST_MESSAGES.notification.deleteAllError.message;
       setNotificationModalError(message);
-      showToast({
-        variant: "error",
-        title: TOAST_MESSAGES.notification.deleteAllError.title,
-        message,
-      });
     }
 
     setDeleteAllNotificationsLoading(false);

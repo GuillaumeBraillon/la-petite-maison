@@ -8,7 +8,7 @@ import { TOAST_MESSAGES } from "../services/messageCatalog";
 import { getRentalStatusLabel } from "../services/rentalStatus";
 import { buildRentalChanges, findRentalById, formatDate, getAutoRentalPrice, requiresRevalidation } from "../utils/rentalUtils";
 import { getPermissions, getRentalActionPermissions } from "../services/permissions";
-import { buildAppError, buildToastErrorMessage } from "../services/appError";
+import { buildAppError } from "../services/appError";
 import { isLocalEnv } from "../utils/env";
 
 // ------------------------------------------------------------
@@ -41,17 +41,12 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
 
   const denyAction = useCallback(
     (context: string, message: string) => {
-      showToast({
-        variant: "error",
-        title: TOAST_MESSAGES.rental.denied.title,
-        message,
-      });
       setError({
         message,
         context,
       });
     },
-    [setError, showToast]
+    [setError]
   );
 
   const openCreate = useCallback(
@@ -176,11 +171,6 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
           currentMember,
           subjectId: editing?.id,
         });
-        showToast({
-          variant: "error",
-          title: TOAST_MESSAGES.rental.saveError.title,
-          message: buildToastErrorMessage(TOAST_MESSAGES.rental.saveError.message, err),
-        });
         setError(appError);
       }
     },
@@ -221,11 +211,6 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
         context: "Suppression de la location",
         currentMember,
         subjectId: rentalToDelete?.id,
-      });
-      showToast({
-        variant: "error",
-        title: TOAST_MESSAGES.rental.deleteError.title,
-        message: buildToastErrorMessage(TOAST_MESSAGES.rental.deleteError.message, err),
       });
       setError(appError);
     } finally {
@@ -276,11 +261,6 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
           currentMember,
           subjectId: rentalId,
         });
-        showToast({
-          variant: "error",
-          title: TOAST_MESSAGES.rental.statusError.title,
-          message: buildToastErrorMessage(TOAST_MESSAGES.rental.statusError.message, err),
-        });
         setError(appError);
       } finally {
         if (acquired) pendingActionsRef.current.delete(rentalId);
@@ -319,11 +299,6 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
           context: "Modification du paiement",
           currentMember,
           subjectId: rental.id,
-        });
-        showToast({
-          variant: "error",
-          title: TOAST_MESSAGES.rental.paymentError.title,
-          message: buildToastErrorMessage(TOAST_MESSAGES.rental.paymentError.message, err),
         });
         setError(appError);
       } finally {

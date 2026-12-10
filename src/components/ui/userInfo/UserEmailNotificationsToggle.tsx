@@ -1,8 +1,7 @@
 import { Mail, MailX } from "lucide-react";
 import { useEmailNotifications } from "../../../hooks/useEmailNotifications";
-import { useToast } from "../../../contexts/ToastContext";
+import { useError } from "../../../contexts/ErrorContext";
 import type { Member } from "../../../types";
-import { TOAST_MESSAGES } from "../../../services/messageCatalog";
 
 interface UserEmailNotificationsToggleProps {
   currentMember: Member | null | undefined;
@@ -23,17 +22,17 @@ interface UserEmailNotificationsToggleProps {
  * pour éviter le décalage après le premier toggle.
  */
 export const UserEmailNotificationsToggle = ({ currentMember, showWhen, onToggled, className = "", compact = false }: UserEmailNotificationsToggleProps) => {
-  const { isEnabled, toggle, loading, error } = useEmailNotifications(currentMember, onToggled);
-  const { showToast } = useToast();
+  const { isEnabled, toggle, loading } = useEmailNotifications(currentMember, onToggled);
+  const { setError } = useError();
 
   if (!currentMember?.email) return null;
   if (showWhen === "enabled" && !isEnabled) return null;
   if (showWhen === "disabled" && isEnabled) return null;
 
   const handleClick = async (): Promise<void> => {
-    await toggle();
+    const error = await toggle();
     if (error) {
-      showToast({ variant: "error", title: TOAST_MESSAGES.common.errorTitle, message: error });
+      setError({ message: error, context: "Préférence des notifications par email" });
     }
   };
 

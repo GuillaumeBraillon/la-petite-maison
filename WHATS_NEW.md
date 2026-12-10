@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.90] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Signaler un problème en un geste** : quand quelque chose ne marche pas, une seule fenêtre s'ouvre avec un grand bouton « Envoyer l'erreur ». Appuyez dessus et envoyez le message à l'administrateur (SMS, WhatsApp, email…) pour qu'il puisse corriger le problème.
+
 ## [0.3.89] - 10 décembre 2026
 
 ### Ce qui change pour vous

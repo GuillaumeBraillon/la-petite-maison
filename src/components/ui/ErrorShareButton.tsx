@@ -34,7 +34,7 @@ export const ErrorShareButton = ({ error, compact = false }: ErrorShareButtonPro
       }
     }
 
-    window.setTimeout(() => setShareState("idle"), 2000);
+    window.setTimeout(() => setShareState("idle"), 4000);
   };
 
   return (
@@ -43,14 +43,14 @@ export const ErrorShareButton = ({ error, compact = false }: ErrorShareButtonPro
       onClick={() => void handleShare()}
       className={[
         "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors",
-        compact ? "px-2 py-1 text-xs text-red-700 bg-red-100 hover:bg-red-200" : "w-full px-4 py-2 text-sm text-red-700 bg-red-50 hover:bg-red-100",
+        compact ? "px-2 py-1 text-xs text-red-700 bg-red-100 hover:bg-red-200" : "w-full px-4 py-3 text-base text-white bg-red-600 hover:bg-red-700",
       ].join(" ")}
     >
       {shareState === "idle" && <Share2 size={compact ? 13 : 14} />}
       {shareState !== "idle" && <Check size={compact ? 13 : 14} />}
-      {shareState === "idle" && "Partager l'erreur"}
-      {shareState === "copied" && "Erreur copiée"}
-      {shareState === "shared" && "Erreur partagée"}
+      {shareState === "idle" && "Envoyer l'erreur"}
+      {shareState === "copied" && "Erreur copiée : collez-la dans un message"}
+      {shareState === "shared" && "Erreur envoyée, merci !"}
     </button>
   );
 };
