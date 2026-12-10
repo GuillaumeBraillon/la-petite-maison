@@ -7,9 +7,13 @@ import {
   getRentalTenantNames,
   findOverlappingRentals,
   findRentalById,
+  getActualDateDiffCompactLabel,
+  getActualDateDiffLabel,
   getAutoRentalPrice,
+  getDaysForRental,
   getDurationDays,
   getEffectiveRentalDates,
+  hasActualDatesChanged,
   requiresRevalidation,
 } from "./rentalUtils";
 
@@ -22,9 +26,46 @@ describe("getDurationDays", () => {
     expect(getDurationDays("2026-07-05T10:00:00.000Z", "2026-07-05T12:00:00.000Z")).toBe(1);
   });
 
-  it("arrondit au jour le plus proche (changement d'heure)", () => {
+  it("compte les nuits malgré le changement d'heure", () => {
     // Passage à l'heure d'été le 29/03/2026 : 6 jours et 23 h
     expect(getDurationDays("2026-03-26T11:00:00.000Z", "2026-04-02T10:00:00.000Z")).toBe(7);
+  });
+
+  it("ignore l'heure : seuls les jours (heure de Paris) comptent", () => {
+    // Vendredi 8 h → dimanche 22 h (Paris, heure d'été) : 62 h, mais 2 nuits
+    expect(getDurationDays("2026-07-03T06:00:00.000Z", "2026-07-05T20:00:00.000Z")).toBe(2);
+    // Une minute de plus au départ ne change rien
+    expect(getDurationDays("2026-01-01T11:00:00.000Z", "2026-01-04T11:01:00.000Z")).toBe(3);
+    // 23 h 30 à Paris le 4 janvier = 22 h 30 UTC : toujours le 4 janvier
+    expect(getDurationDays("2026-01-01T11:00:00.000Z", "2026-01-04T22:30:00.000Z")).toBe(3);
+  });
+});
+
+describe("dates réelles comparées au jour", () => {
+  const planned = { startDate: "2026-01-01T11:00:00.000Z", endDate: "2026-01-04T11:00:00.000Z" };
+
+  it("ignore un écart de quelques minutes ou heures le même jour", () => {
+    const actual = { ...planned, actualStartDate: "2026-01-01T15:30:00.000Z", actualEndDate: "2026-01-04T11:01:00.000Z" };
+    expect(hasActualDatesChanged(actual)).toBe(false);
+    expect(getActualDateDiffCompactLabel(actual)).toBe("");
+    expect(getActualDateDiffLabel(actual)).toBe("");
+  });
+
+  it("signale un jour d'arrivée ou de départ différent", () => {
+    const actual = { ...planned, actualStartDate: "2026-01-02T10:00:00.000Z", actualEndDate: "2026-01-06T09:00:00.000Z" };
+    expect(hasActualDatesChanged(actual)).toBe(true);
+    expect(getActualDateDiffCompactLabel(actual)).toBe("A+1j · D+2j");
+    expect(getActualDateDiffLabel(actual)).toBe("arrivée +1 jour · départ +2 jours");
+  });
+
+  it("signale un départ anticipé", () => {
+    const actual = { ...planned, actualStartDate: planned.startDate, actualEndDate: "2026-01-03T11:00:00.000Z" };
+    expect(getActualDateDiffCompactLabel(actual)).toBe("D-1j");
+    expect(getDaysForRental(actual)).toBe(2);
+  });
+
+  it("ne signale rien sans dates réelles", () => {
+    expect(hasActualDatesChanged(planned)).toBe(false);
   });
 });
 
@@ -187,23 +228,28 @@ describe("getRentalAmountDue (ROADMAP FIN-01)", () => {
 });
 
 describe("getAutoRentalPrice = auto_rental_price SQL (ROADMAP FIN-01)", () => {
-  // Réplique de la fonction SQL (supabase/schema.sql) :
-  // greatest(1, round(epoch(end - start) / 86400)) * greatest(guests, 1) * 5
-  const sqlAutoRentalPrice = (startIso: string, endIso: string, guests: number): number => {
-    const seconds = (new Date(endIso).getTime() - new Date(startIso).getTime()) / 1000;
-    return Math.max(1, Math.round(seconds / 86400)) * Math.max(guests, 1) * 5;
+  // Réplique de la fonction SQL (migration 20261210220000) :
+  // greatest(1, date_paris(fin) - date_paris(début)) * greatest(personnes, 1) * 5
+  const parisDay = (iso: string): number => {
+    const [year, month, day] = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(iso)).split("-").map(Number);
+    return Date.UTC(year, month - 1, day) / 86_400_000;
   };
+  const sqlAutoRentalPrice = (startIso: string, endIso: string, guests: number): number =>
+    Math.max(1, parisDay(endIso) - parisDay(startIso)) * Math.max(guests, 1) * 5;
 
-  const cases: [string, string, number][] = [
-    ["2026-07-05T10:00:00.000Z", "2026-07-12T10:00:00.000Z", 2], // semaine d'été
-    ["2026-03-22T11:00:00.000Z", "2026-03-29T10:00:00.000Z", 4], // passage à l'heure d'été
-    ["2026-10-18T10:00:00.000Z", "2026-10-25T11:00:00.000Z", 3], // passage à l'heure d'hiver
-    ["2026-07-05T10:00:00.000Z", "2026-07-05T18:00:00.000Z", 1], // moins d'une nuit
-    ["2026-07-05T10:00:00.000Z", "2026-07-06T22:00:00.000Z", 2], // 1,5 nuit
-    ["2026-07-05T10:00:00.000Z", "2026-07-12T10:00:00.000Z", 0], // 0 personne
+  const cases: [string, string, number, number][] = [
+    ["2026-07-05T10:00:00.000Z", "2026-07-12T10:00:00.000Z", 2, 70], // semaine d'été
+    ["2026-03-22T11:00:00.000Z", "2026-03-29T10:00:00.000Z", 4, 140], // passage à l'heure d'été
+    ["2026-10-18T10:00:00.000Z", "2026-10-25T11:00:00.000Z", 3, 105], // passage à l'heure d'hiver
+    ["2026-07-05T10:00:00.000Z", "2026-07-05T18:00:00.000Z", 1, 5], // moins d'une nuit
+    ["2026-07-05T10:00:00.000Z", "2026-07-06T20:00:00.000Z", 2, 10], // 1 nuit, même avec un départ à 22 h
+    ["2026-07-03T06:00:00.000Z", "2026-07-05T20:00:00.000Z", 1, 10], // vendredi 8 h → dimanche 22 h : 2 nuits
+    ["2026-12-31T22:30:00.000Z", "2027-01-01T22:30:00.000Z", 1, 5], // 31/12 23 h 30 → 01/01 23 h 30 à Paris : 1 nuit
+    ["2026-07-05T10:00:00.000Z", "2026-07-12T10:00:00.000Z", 0, 35], // 0 personne
   ];
 
-  it.each(cases)("du %s au %s pour %i personne(s)", (start, end, guests) => {
+  it.each(cases)("du %s au %s pour %i personne(s) : %i €", (start, end, guests, expected) => {
+    expect(getAutoRentalPrice(start, end, guests)).toBe(expected);
     expect(getAutoRentalPrice(start, end, guests)).toBe(sqlAutoRentalPrice(start, end, guests));
   });
 });

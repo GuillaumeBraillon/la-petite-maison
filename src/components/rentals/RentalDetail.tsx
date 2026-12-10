@@ -5,7 +5,7 @@ import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
 import { Select } from "../ui/Select";
-import { getDurationDays, formatDateLong, getActualDateDiffLabel } from "../../utils/rentalUtils";
+import { getDurationDays, formatDateLong, getActualDateDiffLabel, hasActualDatesChanged } from "../../utils/rentalUtils";
 import { Avatar } from "../ui/Avatar";
 import { RENTAL_STATUS_BADGE_VARIANT_MAP, RENTAL_STATUS_LABEL_MAP } from "../../services/rentalStatus";
 
@@ -154,14 +154,9 @@ export const RentalDetail = ({
           {rental.status === "completed" && rental.actualEndDate && (
             <DetailRow icon={<CalendarDays size={16} />} label="Fin réelle" value={formatDateLong(rental.actualEndDate)} />
           )}
-          {rental.status === "completed" &&
-            rental.actualStartDate &&
-            rental.actualEndDate &&
-            (rental.actualStartDate !== rental.startDate || rental.actualEndDate !== rental.endDate) && (
-              <p className="text-xs text-amber-600">
-                ⚠️ Les dates réelles diffèrent des dates prévues{actualDateDiffParts ? ` : ${actualDateDiffParts}.` : "."}
-              </p>
-            )}
+          {rental.status === "completed" && rental.actualStartDate && rental.actualEndDate && hasActualDatesChanged(rental) && (
+            <p className="text-xs text-amber-600">⚠️ Les dates réelles diffèrent des dates prévues{actualDateDiffParts ? ` : ${actualDateDiffParts}.` : "."}</p>
+          )}
           {rental.status === "completed" && rental.electricityCost !== undefined && (
             <DetailRow
               icon={<Zap size={16} />}

@@ -402,7 +402,7 @@ $$;
 ALTER FUNCTION "public"."member_self_metadata_update_is_safe"("target_id" "uuid", "new_auth_user_id" "uuid", "new_email" "text", "new_is_allowed" boolean, "new_label" "text", "new_first_name" "text", "new_last_name" "text", "new_role" "text", "new_owner_id" "uuid", "new_is_editor" boolean, "new_address" "text") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean, "new_email" "text", "new_auth_user_id" "uuid") RETURNS boolean
+CREATE OR REPLACE FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean, "new_email" "text", "new_auth_user_id" "uuid", "new_is_editor" boolean) RETURNS boolean
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
@@ -439,13 +439,15 @@ begin
     return false;
   end if;
 
-  return new_role <> 'admin'
+  -- Décision D6 : rôle et statut « Validateur » réservés aux admins.
+  return new_role is not distinct from current_row.role
+    and new_is_editor is not distinct from current_row.is_editor
     and new_is_allowed is not distinct from current_row.is_allowed;
 end;
 $$;
 
 
-ALTER FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean, "new_email" "text", "new_auth_user_id" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean, "new_email" "text", "new_auth_user_id" "uuid", "new_is_editor" boolean) OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."prevent_overlapping_owner_contribution_schedules"() RETURNS "trigger"
@@ -1538,11 +1540,11 @@ CREATE POLICY "members_owner_editor_delete_non_admin" ON "public"."members" FOR 
 
 
 
-CREATE POLICY "members_owner_editor_insert_non_admin" ON "public"."members" FOR INSERT WITH CHECK (("public"."current_member_is_owner_editor"() AND ("role" <> 'admin'::"text") AND ("is_allowed" = false)));
+CREATE POLICY "members_owner_editor_insert_non_admin" ON "public"."members" FOR INSERT WITH CHECK (("public"."current_member_is_owner_editor"() AND ("role" = 'sub_member'::"text") AND ("is_editor" = false) AND ("is_allowed" = false)));
 
 
 
-CREATE POLICY "members_owner_editor_update_non_admin" ON "public"."members" FOR UPDATE USING (("public"."current_member_is_owner_editor"() AND ("role" <> 'admin'::"text"))) WITH CHECK (("public"."current_member_is_owner_editor"() AND "public"."owner_editor_member_update_is_safe"("id", "role", "is_allowed", "email", "auth_user_id")));
+CREATE POLICY "members_owner_editor_update_non_admin" ON "public"."members" FOR UPDATE USING (("public"."current_member_is_owner_editor"() AND ("role" <> 'admin'::"text"))) WITH CHECK (("public"."current_member_is_owner_editor"() AND "public"."owner_editor_member_update_is_safe"("id", "role", "is_allowed", "email", "auth_user_id", "is_editor")));
 
 
 
@@ -1956,9 +1958,9 @@ GRANT ALL ON FUNCTION "public"."member_self_metadata_update_is_safe"("target_id"
 
 
 
-REVOKE ALL ON FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean, "new_email" "text", "new_auth_user_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean, "new_email" "text", "new_auth_user_id" "uuid") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean, "new_email" "text", "new_auth_user_id" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean, "new_email" "text", "new_auth_user_id" "uuid", "new_is_editor" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean, "new_email" "text", "new_auth_user_id" "uuid", "new_is_editor" boolean) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" "uuid", "new_role" "text", "new_is_allowed" boolean, "new_email" "text", "new_auth_user_id" "uuid", "new_is_editor" boolean) TO "service_role";
 
 
 

@@ -1,5 +1,5 @@
 import type { RentalFormValues } from "../../types";
-import { AUTO_RENTAL_PRICE_PER_NIGHT_PER_PERSON, formatDateLabelLong, toDatetimeLocal } from "../../utils/rentalUtils";
+import { AUTO_RENTAL_PRICE_PER_NIGHT_PER_PERSON, formatDateLabelLong, hasActualDatesChanged, toDatetimeLocal } from "../../utils/rentalUtils";
 import { Input } from "../ui/Input";
 
 type SetRentalValue = <K extends keyof RentalFormValues>(key: K, value: RentalFormValues[K]) => void;
@@ -38,7 +38,8 @@ export const RentalPostStaySection = ({
     );
   }
 
-  const actualDatesChanged = values.actualStartDate !== values.startDate || values.actualEndDate !== values.endDate;
+  // Comparaison au jour (la location se paie à la nuit) : un écart de quelques minutes est ignoré.
+  const actualDatesChanged = hasActualDatesChanged(values);
   const computedTotalPrice = values.price + (values.electricityCost ?? 0);
 
   return (

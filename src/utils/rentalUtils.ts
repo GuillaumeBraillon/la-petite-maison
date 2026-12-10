@@ -3,6 +3,7 @@
 // ============================================================
 
 import type { Member, Rental } from "../types";
+import { toParisDateString } from "./parisDate";
 
 const toTime = (iso: string): number => new Date(iso).getTime();
 
@@ -174,21 +175,32 @@ export const formatEuro = (value: number): string => `${value} €`;
  */
 export const formatEuroPerDay = (value: number): string => `${value.toFixed(2)} €/j`;
 
+const DAY_IN_MS = 1000 * 60 * 60 * 24;
+
 /**
- * Calcule le nombre de jours entre deux dates ISO.
- * Arrondit au jour le plus proche et garantit au moins 1 jour.
+ * Écart en jours calendaires, à l'heure de Paris, entre deux dates : l'heure est
+ * ignorée (du samedi 23 h au dimanche 9 h = 1 jour ; du samedi 9 h au samedi 23 h = 0).
+ * La location se paie à la nuit : on compte les nuits, pas les heures.
  *
- * @param startIso - Date de début en ISO
- * @param endIso - Date de fin en ISO
- * @returns Nombre de jours (>= 1)
+ * @returns Le nombre de jours (négatif si `toIso` est avant `fromIso`), 0 si une date est invalide.
  */
-export const getDurationDays = (startIso: string, endIso: string): number => {
-  const start = new Date(startIso).getTime();
-  const end = new Date(endIso).getTime();
-  const dayInMs = 1000 * 60 * 60 * 24;
-  const diffInDays = (end - start) / dayInMs;
-  return Math.max(1, Math.round(diffInDays));
+export const getParisDayOffset = (fromIso: string, toIso: string): number => {
+  const from = toParisDateString(fromIso);
+  const to = toParisDateString(toIso);
+  if (!from || !to) return 0;
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_IN_MS);
 };
+
+/**
+ * Nombre de nuits d'une location : jours calendaires (heure de Paris) entre
+ * l'arrivée et le départ, au moins 1. Doit rester identique à la fonction SQL
+ * `auto_rental_price` (tarif automatique).
+ *
+ * @param startIso - Date d'arrivée en ISO
+ * @param endIso - Date de départ en ISO
+ * @returns Nombre de nuits (>= 1)
+ */
+export const getDurationDays = (startIso: string, endIso: string): number => Math.max(1, getParisDayOffset(startIso, endIso));
 
 /**
  * Normalise un email : trim + lowercase. Retourne `null` si vide.
@@ -344,76 +356,42 @@ export const getEffectiveRentalDates = (
 export const getDaysForRental = (rental: { actualStartDate?: string; actualEndDate?: string; startDate: string; endDate: string }): number => {
   const start = rental.actualStartDate ?? rental.startDate;
   const end = rental.actualEndDate ?? rental.endDate;
-  const diff = (new Date(end).getTime() - new Date(start).getTime()) / (1000 * 60 * 60 * 24);
-  return Math.max(0, diff);
+  return Math.max(0, getParisDayOffset(start, end));
 };
 
-const formatOffsetLabel = (label: string, diffMs: number): string | null => {
-  if (diffMs === 0) return null;
+type ActualDatesInput = { startDate: string; endDate: string; actualStartDate?: string; actualEndDate?: string };
 
-  const sign = diffMs > 0 ? "+" : "-";
-  const totalMinutes = Math.abs(Math.round(diffMs / (1000 * 60)));
-  const days = Math.floor(totalMinutes / (60 * 24));
-  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
-  const minutes = totalMinutes % 60;
-  const parts: string[] = [];
+/**
+ * Décalage, en jours (heure de Paris), entre les dates réelles et les dates prévues.
+ * L'heure est ignorée : partir à 12 h 01 au lieu de 12 h ne change rien.
+ */
+export const getActualDayOffsets = ({ startDate, endDate, actualStartDate, actualEndDate }: ActualDatesInput): { arrival: number; departure: number } => ({
+  arrival: actualStartDate ? getParisDayOffset(startDate, actualStartDate) : 0,
+  departure: actualEndDate ? getParisDayOffset(endDate, actualEndDate) : 0,
+});
 
-  if (days > 0) {
-    parts.push(`${days} ${days > 1 ? "jours" : "jour"}`);
-  }
-  if (hours > 0) {
-    parts.push(`${hours} h`);
-  }
-  if (minutes > 0) {
-    parts.push(`${minutes} min`);
-  }
-
-  if (parts.length === 0) {
-    parts.push("moins d'une minute");
-  }
-
-  return `${label} ${sign}${parts.join(" ")}`;
+/** Vrai si l'arrivée ou le départ réel tombe un autre jour que prévu. */
+export const hasActualDatesChanged = (params: ActualDatesInput): boolean => {
+  const { arrival, departure } = getActualDayOffsets(params);
+  return arrival !== 0 || departure !== 0;
 };
 
-export const getActualDateDiffLabel = (params: { startDate: string; endDate: string; actualStartDate?: string; actualEndDate?: string }): string => {
-  const { startDate, endDate, actualStartDate, actualEndDate } = params;
-  const actualStartOffsetMs = actualStartDate ? new Date(actualStartDate).getTime() - new Date(startDate).getTime() : 0;
-  const actualEndOffsetMs = actualEndDate ? new Date(actualEndDate).getTime() - new Date(endDate).getTime() : 0;
+const formatDayOffset = (offset: number, unit: (days: number) => string): string => `${offset > 0 ? "+" : "-"}${Math.abs(offset)}${unit(Math.abs(offset))}`;
 
-  return [formatOffsetLabel("arrivée", actualStartOffsetMs), formatOffsetLabel("départ", actualEndOffsetMs)].filter(Boolean).join(" · ");
+/** Ex. : « arrivée +1 jour · départ -2 jours » (vide si les jours sont les mêmes). */
+export const getActualDateDiffLabel = (params: ActualDatesInput): string => {
+  const { arrival, departure } = getActualDayOffsets(params);
+  const days = (count: number) => ` ${count > 1 ? "jours" : "jour"}`;
+  return [arrival !== 0 ? `arrivée ${formatDayOffset(arrival, days)}` : null, departure !== 0 ? `départ ${formatDayOffset(departure, days)}` : null]
+    .filter(Boolean)
+    .join(" · ");
 };
 
-const formatCompactOffsetLabel = (prefix: string, diffMs: number): string | null => {
-  if (diffMs === 0) return null;
-
-  const sign = diffMs > 0 ? "+" : "-";
-  const totalMinutes = Math.abs(Math.round(diffMs / (1000 * 60)));
-  const days = Math.floor(totalMinutes / (60 * 24));
-  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
-  const minutes = totalMinutes % 60;
-  const parts: string[] = [];
-
-  if (days > 0) {
-    parts.push(`${days}j`);
-  }
-  if (hours > 0) {
-    parts.push(`${hours}h`);
-  }
-  if (minutes > 0) {
-    parts.push(`${minutes}min`);
-  }
-
-  if (parts.length === 0) {
-    parts.push("<1min");
-  }
-
-  return `${prefix}${sign}${parts.join(" ")}`;
-};
-
-export const getActualDateDiffCompactLabel = (params: { startDate: string; endDate: string; actualStartDate?: string; actualEndDate?: string }): string => {
-  const { startDate, endDate, actualStartDate, actualEndDate } = params;
-  const actualStartOffsetMs = actualStartDate ? new Date(actualStartDate).getTime() - new Date(startDate).getTime() : 0;
-  const actualEndOffsetMs = actualEndDate ? new Date(actualEndDate).getTime() - new Date(endDate).getTime() : 0;
-
-  return [formatCompactOffsetLabel("A", actualStartOffsetMs), formatCompactOffsetLabel("D", actualEndOffsetMs)].filter(Boolean).join(" · ");
+/** Ex. : « A+1j · D-2j » (vide si les jours sont les mêmes). */
+export const getActualDateDiffCompactLabel = (params: ActualDatesInput): string => {
+  const { arrival, departure } = getActualDayOffsets(params);
+  const days = () => "j";
+  return [arrival !== 0 ? `A${formatDayOffset(arrival, days)}` : null, departure !== 0 ? `D${formatDayOffset(departure, days)}` : null]
+    .filter(Boolean)
+    .join(" · ");
 };

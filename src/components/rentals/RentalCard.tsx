@@ -5,7 +5,7 @@ import { Card } from "../ui/Card";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { RENTAL_STATUS_BADGE_VARIANT_MAP, getRentalStatusLabel } from "../../services/rentalStatus";
-import { getDurationDays, formatDateShort, getActualDateDiffCompactLabel } from "../../utils/rentalUtils";
+import { getDurationDays, formatDateShort, getActualDateDiffCompactLabel, hasActualDatesChanged } from "../../utils/rentalUtils";
 import { Avatar } from "../ui/Avatar";
 import { buildRentalGoogleCalendarLink, buildRentalIcsDataUrl, buildRentalIcsFilename } from "../../services/calendarEvent";
 
@@ -27,7 +27,8 @@ export const RentalCard = ({
 }: RentalCardProps) => {
   const durationDays = getDurationDays(rental.startDate, rental.endDate);
   const hasActualDates = rental.status === "completed" && (rental.actualStartDate || rental.actualEndDate);
-  const datesChanged = hasActualDates && (rental.actualStartDate !== rental.startDate || rental.actualEndDate !== rental.endDate);
+  // Comparaison au jour (la location se paie à la nuit) : un écart de quelques minutes est ignoré.
+  const datesChanged = hasActualDates && hasActualDatesChanged(rental);
   const actualDurationDays = hasActualDates ? getDurationDays(rental.actualStartDate ?? rental.startDate, rental.actualEndDate ?? rental.endDate) : null;
   const actualDateDiffCompact = getActualDateDiffCompactLabel(rental);
   // ROADMAP PERF-01 : liens calendrier (dont le contenu .ics encodé) recalculés seulement si la location change.

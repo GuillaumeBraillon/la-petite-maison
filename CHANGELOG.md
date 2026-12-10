@@ -5,6 +5,14 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.95] - 2026-12-10
+
+### Corrigé
+
+- **Écarts de dates affichés à la minute** (retour de test) : une location prévue du 01/01 au 04/01 et terminée à 12 h 01 au lieu de 12 h apparaissait comme modifiée (dates barrées, « D+1min »). La location se payant à la nuit, les dates réelles sont désormais comparées **au jour**, à l'heure de Paris : nouvelles fonctions `getParisDayOffset`, `getActualDayOffsets` et `hasActualDatesChanged` (`rentalUtils.ts`), utilisées par la carte, la fiche, le formulaire (section après séjour) et le message de fin de séjour. Les écarts s'affichent en jours (« A+1j · D-2j », « arrivée +1 jour »).
+- **Nombre de nuits** : `getDurationDays` compte les jours calendaires à Paris entre l'arrivée et le départ au lieu d'arrondir les heures (vendredi 8 h → dimanche 22 h = 2 nuits, et non 3). `getDaysForRental` (statistiques) suit la même règle.
+- **Tarif automatique en base** : migration `20261210220000_auto_rental_price_counts_nights.sql`, même calcul dans `auto_rental_price` (test de parité mis à jour). **À appliquer** avec `npm run supabase:push` au moment du push. Les tarifs déjà enregistrés ne changent pas.
+
 ## [0.3.94] - 2026-12-10
 
 ### Modifié

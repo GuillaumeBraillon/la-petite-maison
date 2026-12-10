@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.95] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Durée des séjours** : l'application compte maintenant les nuits, sans tenir compte de l'heure. Partir à 12 h 01 au lieu de 12 h n'affiche plus de « dates modifiées » ; seul un changement de jour d'arrivée ou de départ est signalé.
+
 ## [0.3.94] - 10 décembre 2026
 
 ### Ce qui change pour vous

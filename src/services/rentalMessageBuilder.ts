@@ -1,5 +1,5 @@
 import { PUSH_MESSAGES } from "./messageCatalog";
-import { formatDate, formatEuro, formatEuroPerDay, getDurationDays, getRentalAmountDue, pluralize } from "../utils/rentalUtils";
+import { formatDate, formatEuro, formatEuroPerDay, getDurationDays, getRentalAmountDue, hasActualDatesChanged, pluralize } from "../utils/rentalUtils";
 import type { Rental, RentalStatus } from "../types";
 
 /**
@@ -117,7 +117,7 @@ export const buildCompletedBody = (rental: Rental, recipient: "owner" | "sub_mem
   const asd = rental.actualStartDate ? formatDate(rental.actualStartDate) : null;
   const aed = rental.actualEndDate ? formatDate(rental.actualEndDate) : null;
 
-  const datesChanged = Boolean(asd && aed && (asd !== sd || aed !== ed));
+  const datesChanged = Boolean(asd && aed && hasActualDatesChanged(rental));
   const effectiveStartDate = rental.actualStartDate ?? rental.startDate;
   const effectiveEndDate = rental.actualEndDate ?? rental.endDate;
   const durationDays = getDurationDays(effectiveStartDate, effectiveEndDate);
