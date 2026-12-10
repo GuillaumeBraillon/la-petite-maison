@@ -12,6 +12,7 @@
 export const SERVICE_ERROR_MESSAGES = {
   rentalStatusConflict: "Le statut de cette location a été modifié entre-temps. Rechargez la page et réessayez.",
   rentalNotUpdated: "La location est introuvable ou vous n'avez pas le droit de la modifier.",
+  rentalNotDeleted: "La location n'a pas été supprimée : elle est introuvable, ou seul un validateur peut supprimer une location payée ou terminée.",
 };
 
 export const TOAST_MESSAGES = {

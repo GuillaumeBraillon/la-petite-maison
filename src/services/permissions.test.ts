@@ -51,6 +51,22 @@ describe("isRentalInMemberScope / getRentalActionPermissions", () => {
     expect(isRentalInMemberScope(subMember, otherRental)).toBe(false);
   });
 
+  it("réserve la suppression d'une location payée ou terminée aux validateurs (décision D3)", () => {
+    const paid = makeRental({ ownerId: "owner-2", subMemberId: "sub-1", isPaid: true });
+    const completed = makeRental({ ownerId: "owner-2", subMemberId: "sub-1", status: "completed" });
+    for (const rental of [paid, completed]) {
+      expect(getRentalActionPermissions(owner, rental).canDelete).toBe(false);
+      expect(getRentalActionPermissions(subMember, rental).canDelete).toBe(false);
+      expect(getRentalActionPermissions(validator, rental).canDelete).toBe(true);
+      expect(getRentalActionPermissions(admin, rental).canDelete).toBe(true);
+    }
+  });
+
+  it("laisse un membre annuler sa demande non payée", () => {
+    expect(getRentalActionPermissions(subMember, ownRental).canDelete).toBe(true);
+    expect(getRentalActionPermissions(owner, ownRental).canDelete).toBe(true);
+  });
+
   it("réserve statut et paiement aux validateurs", () => {
     expect(getRentalActionPermissions(validator, otherRental)).toEqual({ canEdit: true, canDelete: true, canEditStatus: true, canTogglePayment: true });
     expect(getRentalActionPermissions(owner, ownRental)).toEqual({ canEdit: true, canDelete: true, canEditStatus: false, canTogglePayment: false });

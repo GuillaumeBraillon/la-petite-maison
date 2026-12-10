@@ -51,7 +51,8 @@ const buildDeleteMessage = (rentalToDelete: Rental | null): string => {
 
   const start = new Date(rentalToDelete.startDate).toLocaleDateString("fr-FR");
   const end = new Date(rentalToDelete.endDate).toLocaleDateString("fr-FR");
-  return `Supprimer cette location du ${start} au ${end} ?`;
+  const paidNotice = rentalToDelete.isPaid ? " Son paiement sera annulé dans les Finances." : "";
+  return `Supprimer cette location du ${start} au ${end} ?${paidNotice}`;
 };
 
 export const RentalDialogs = ({

@@ -180,10 +180,13 @@ export const getRentalActionPermissions = (member: Member | null, rental: Rental
   const inScope = isRentalInMemberScope(member, rental);
   const isOwnerEditor = member.role === "owner" && member.isEditor;
   const canValidateScopedRental = isOwnerEditor && inScope;
+  // Décision D3 : une location payée ou terminée touche à l'argent et à l'historique ;
+  // seuls les validateurs peuvent la supprimer (même règle dans les policies RLS).
+  const isSettled = rental.isPaid || rental.status === "completed";
 
   return {
     canEdit: inScope,
-    canDelete: inScope,
+    canDelete: inScope && (isOwnerEditor || !isSettled),
     canEditStatus: canValidateScopedRental,
     canTogglePayment: canValidateScopedRental,
   };

@@ -177,9 +177,14 @@ export const deleteRental = async (id: string): Promise<void> => {
 
   if (fetchError) throw fetchError;
 
-  const { error } = await supabase.from("rentals").delete().eq("id", id);
+  // Sous RLS, une suppression refusée ne lève pas d'erreur : elle ne supprime rien.
+  // On demande la ligne supprimée pour ne pas annoncer (ni notifier) une suppression fictive.
+  const { data: deletedRows, error } = await supabase.from("rentals").delete().eq("id", id).select("id");
 
   if (error) throw error;
+  if (!deletedRows || deletedRows.length === 0) {
+    throw new Error(SERVICE_ERROR_MESSAGES.rentalNotDeleted);
+  }
 
   const deletedRental = mapRentalFromDb(existingData as DbRental);
   if (!isLocalEnv()) {

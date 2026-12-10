@@ -529,7 +529,16 @@ begin
     )
     and new_owner_id is not distinct from current_row.owner_id
     and new_sub_member_id is not distinct from current_row.sub_member_id
-    and new_status is not distinct from current_row.status
+    -- ROADMAP DATA-10 (décision D2) : déplacer les dates d'une location confirmée
+    -- la repasse en attente de validation ; sinon le statut ne change pas.
+    and (
+      case
+        when current_row.status = 'confirmed'
+          and (new_start_date is distinct from current_row.start_date or new_end_date is distinct from current_row.end_date)
+          then new_status = 'pending'
+        else new_status is not distinct from current_row.status
+      end
+    )
     and new_electricity_cost is not distinct from current_row.electricity_cost
     and new_total_price is not distinct from current_row.total_price
     and new_actual_start_date is not distinct from current_row.actual_start_date

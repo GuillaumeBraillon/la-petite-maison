@@ -419,6 +419,9 @@ Checklist PR — Toast vs ErrorContext :
   - Admin / owner éditeur : toujours `true`
   - Owner non-éditeur : `rental.ownerId === member.id`
   - Sub_member : `rental.subMemberId === member.id` uniquement
+- `getRentalActionPermissions(member, rental)` → `canEdit`, `canDelete`, `canEditStatus`, `canTogglePayment` :
+  - suppression d'une location **payée ou terminée** réservée aux admins et owners éditeurs (décision D3, même règle dans les policies `rentals_*_delete_own_scope`) ;
+  - supprimer une location annule ses revenus dans les Finances ; la refuser la repasse « non payée » et annule aussi ses revenus (triggers `trg_void_rental_income_on_delete` / `_on_reject`).
 
 ```typescript
 // Utilisation type dans les pages

@@ -3,6 +3,13 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.69] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Finances justes après une suppression** : quand une location payée est supprimée ou refusée, son paiement est automatiquement annulé dans les finances. Le solde reste exact.
+- **Séjours payés protégés** : une location payée ou terminée ne peut plus être supprimée que par un administrateur ou un validateur. Vous pouvez toujours annuler vous-même une demande qui n'est pas encore payée.
+
 ## [0.3.68] - 10 décembre 2026
 
 ### Ce qui change pour vous

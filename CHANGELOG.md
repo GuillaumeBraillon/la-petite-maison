@@ -5,6 +5,26 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.69] - 2026-12-10
+
+### Corrigé
+
+- **Revenu conservé après suppression ou refus d'une location payée** (ROADMAP DATA-08), migration `20261210160000_rental_removal_voids_income.sql` :
+  - supprimer une location annule (`voided_at`) ses revenus dans les Finances, avant que la clé étrangère ne les détache (trigger `trg_void_rental_income_on_delete`) ;
+  - refuser une location payée la repasse « non payée » et annule ses revenus (trigger `trg_void_rental_income_on_reject`).
+
+### Modifié
+
+- **Suppression d'une location payée ou terminée réservée aux validateurs** (décision D3) :
+  - policies `rentals_owner_delete_own_scope` et `rentals_sub_member_delete_own_scope` : un propriétaire non validateur ou un membre ne peut plus supprimer une location payée ou terminée ; il peut toujours annuler une demande non payée ;
+  - `getRentalActionPermissions` applique la même règle (bouton « Supprimer » masqué) ;
+  - la confirmation de suppression d'une location payée précise que son paiement sera annulé dans les Finances.
+- `deleteRental` vérifie qu'une ligne a bien été supprimée (`delete().select("id")`) : une suppression refusée par la RLS ne supprimait rien en silence, l'app affichait pourtant « Location supprimée » et envoyait les notifications. Elle lève désormais `SERVICE_ERROR_MESSAGES.rentalNotDeleted`, sans notifier (tests ajoutés).
+
+### Documentation
+
+- `.github/copilot-instructions.md` : règles de suppression et d'annulation des revenus.
+
 ## [0.3.68] - 2026-12-10
 
 ### Ajouté
