@@ -343,6 +343,43 @@ $$;
 ALTER FUNCTION "public"."guard_owner_contribution_schedule_deactivation"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."guard_owner_contribution_schedule_history"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare
+  latest_received_due_date date;
+begin
+  select max(t.contribution_due_date)
+    into latest_received_due_date
+  from public.financial_transactions t
+  where t.contribution_schedule_id = old.id
+    and t.voided_at is null;
+
+  if latest_received_due_date is null then
+    return new;
+  end if;
+
+  if new.owner_id is distinct from old.owner_id
+     or new.amount is distinct from old.amount
+     or new.frequency is distinct from old.frequency
+     or new.payment_day is distinct from old.payment_day
+     or new.start_date is distinct from old.start_date then
+    raise exception 'Des versements ont déjà été reçus pour cette configuration : seule la date de fin peut changer. Arrêtez-la et créez-en une nouvelle.';
+  end if;
+
+  if new.end_date < latest_received_due_date then
+    raise exception 'La date de fin ne peut pas précéder le dernier versement reçu (%).', to_char(latest_received_due_date, 'DD/MM/YYYY');
+  end if;
+
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."guard_owner_contribution_schedule_history"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."is_current_user_member_row"("target_auth_user_id" "uuid", "target_email" "text") RETURNS boolean
     LANGUAGE "sql" STABLE
     AS $$
@@ -1330,6 +1367,10 @@ CREATE OR REPLACE TRIGGER "trg_owner_contribution_schedules_guard_deactivation" 
 
 
 
+CREATE OR REPLACE TRIGGER "trg_owner_contribution_schedules_guard_history" BEFORE UPDATE ON "public"."owner_contribution_schedules" FOR EACH ROW EXECUTE FUNCTION "public"."guard_owner_contribution_schedule_history"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_owner_contribution_schedules_prevent_overlap" BEFORE INSERT OR UPDATE ON "public"."owner_contribution_schedules" FOR EACH ROW EXECUTE FUNCTION "public"."prevent_overlapping_owner_contribution_schedules"();
 
 
@@ -1974,6 +2015,11 @@ GRANT ALL ON FUNCTION "public"."guard_financial_category_identity"() TO "service
 GRANT ALL ON FUNCTION "public"."guard_owner_contribution_schedule_deactivation"() TO "anon";
 GRANT ALL ON FUNCTION "public"."guard_owner_contribution_schedule_deactivation"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."guard_owner_contribution_schedule_deactivation"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."guard_owner_contribution_schedule_history"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."guard_owner_contribution_schedule_history"() TO "service_role";
 
 
 
