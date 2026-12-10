@@ -4,6 +4,41 @@
 
 import type { Rental } from "../types";
 
+const toTime = (iso: string): number => new Date(iso).getTime();
+
+/**
+ * Locations en attente ou confirmées dont les dates chevauchent celles proposées
+ * (ROADMAP DATA-09, décision D1 : on avertit sans bloquer).
+ * Deux séjours qui se suivent (fin = début, ex. dimanche midi) ne se chevauchent pas.
+ *
+ * @param rentals - Toutes les locations connues.
+ * @param candidate - Dates proposées, et `id` de la location modifiée (exclue de la recherche).
+ * @returns Les locations en conflit, triées par date de début.
+ */
+export const findOverlappingRentals = (rentals: Rental[], candidate: { id?: string; startDate: string; endDate: string }): Rental[] => {
+  const start = toTime(candidate.startDate);
+  const end = toTime(candidate.endDate);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return [];
+
+  return rentals
+    .filter(
+      (rental) =>
+        rental.id !== candidate.id &&
+        (rental.status === "pending" || rental.status === "confirmed") &&
+        toTime(rental.startDate) < end &&
+        start < toTime(rental.endDate)
+    )
+    .sort((a, b) => toTime(a.startDate) - toTime(b.startDate));
+};
+
+/**
+ * Une location confirmée dont on déplace les dates doit être revalidée
+ * (ROADMAP DATA-10, décision D2). Compare des instants, pas des chaînes :
+ * la base et le formulaire ne formatent pas les dates de la même façon.
+ */
+export const requiresRevalidation = (previous: Pick<Rental, "status" | "startDate" | "endDate">, next: { startDate: string; endDate: string }): boolean =>
+  previous.status === "confirmed" && (toTime(previous.startDate) !== toTime(next.startDate) || toTime(previous.endDate) !== toTime(next.endDate));
+
 /**
  * Retrouve une location par son id dans la liste à jour.
  * Sert à afficher une fiche toujours fraîche après un rechargement (ROADMAP DATA-02).

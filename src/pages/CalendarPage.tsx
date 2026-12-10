@@ -79,6 +79,7 @@ export const CalendarPage = ({ rentals, members, currentMember, onRefresh }: Ren
       {permissions.viewCalendarDetails && (
         <RentalDialogs
           members={members}
+          rentals={rentals}
           currentMember={currentMember}
           formOpen={formOpen}
           detailOpen={detailOpen}

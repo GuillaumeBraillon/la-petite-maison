@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import type { RentalStatus, RentalFormValues, RentalFormProps } from "../../types";
+import type { Rental, RentalStatus, RentalFormValues, RentalFormProps } from "../../types";
 import {
   getDurationDays,
   formatDateLabelLong,
@@ -8,7 +8,10 @@ import {
   getAutoRentalPrice,
   getEffectiveRentalDates,
   getActualDateDiffLabel,
+  findOverlappingRentals,
+  requiresRevalidation,
 } from "../../utils/rentalUtils";
+import { RentalOverlapWarning } from "./RentalOverlapWarning";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
@@ -22,9 +25,13 @@ import { buildDefaultRentalFormValues, buildInitialRentalFormValues, createSubMe
 // Component
 // ------------------------------------------------------------
 
+const NO_RENTALS: Rental[] = [];
+
 export const RentalForm = ({
   initialValues,
+  rentalId,
   members,
+  rentals = NO_RENTALS,
   canEdit = true,
   isEditing = false,
   currentMember,
@@ -177,8 +184,26 @@ export const RentalForm = ({
     sublabel: m.label,
   }));
   const canCreateSubMemberFromRequest = !!onCreateSubMember && !isCurrentMemberSubMember;
-  const isSubMemberFieldDisabled = !canEdit || isCurrentMemberSubMember || !values.ownerId;
-  const isCreateSubMemberDisabled = !canEdit || !values.ownerId || !!values.subMemberId;
+  // En modification, un profil restreint ne peut pas changer le membre rattaché (RLS
+  // restricted_rental_update_is_safe) : le champ est figé plutôt que de produire une erreur.
+  const overlappingRentals = useMemo(
+    () => findOverlappingRentals(rentals, { id: rentalId, startDate: values.startDate, endDate: values.endDate }),
+    [rentals, rentalId, values.startDate, values.endDate]
+  );
+  // Décision D2 : prévenir avant l'enregistrement qu'un déplacement repasse la location en attente.
+  const initialStatus = initialValues?.status;
+  const initialStartDate = initialValues?.startDate;
+  const initialEndDate = initialValues?.endDate;
+  const willRequireRevalidation =
+    isRestricted &&
+    isEditing &&
+    initialStatus === "confirmed" &&
+    !!initialStartDate &&
+    !!initialEndDate &&
+    requiresRevalidation({ status: initialStatus, startDate: initialStartDate, endDate: initialEndDate }, values);
+  const isSubMemberLocked = isRestricted && isEditing;
+  const isSubMemberFieldDisabled = !canEdit || isCurrentMemberSubMember || !values.ownerId || isSubMemberLocked;
+  const isCreateSubMemberDisabled = !canEdit || !values.ownerId || !!values.subMemberId || isSubMemberLocked;
 
   const handleCreateSubMemberTrigger = () => {
     setNewMember(createSubMemberDraftState({ active: true }));
@@ -270,6 +295,16 @@ export const RentalForm = ({
             {durationDays} nuit{durationDays > 1 ? "s" : ""}
           </span>
         </p>
+      )}
+
+      {/* Décision D1 : on signale les chevauchements sans bloquer */}
+      {(values.status === "pending" || values.status === "confirmed") && <RentalOverlapWarning overlappingRentals={overlappingRentals} members={members} />}
+
+      {willRequireRevalidation && (
+        <div role="status" className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
+          ℹ️ Cette location est confirmée : si vous changez ses dates, elle repassera <span className="font-semibold">en attente</span> et un validateur devra
+          la valider à nouveau.
+        </div>
       )}
 
       {/* Propriétaire */}

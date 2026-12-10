@@ -47,6 +47,10 @@ export const TOAST_MESSAGES = {
       title: "Erreur",
       message: "Impossible de modifier le statut.",
     },
+    requeued: {
+      title: "Location repassée en attente",
+      message: "Les dates ont changé : un validateur doit valider à nouveau cette location. Il vient d'être prévenu.",
+    },
   },
   member: {
     updated: {

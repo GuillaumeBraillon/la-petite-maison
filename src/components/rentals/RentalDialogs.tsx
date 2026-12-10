@@ -7,6 +7,8 @@ import { RentalForm } from "./RentalForm";
 
 interface RentalDialogsProps {
   members: Member[];
+  /** Toutes les locations, pour signaler les chevauchements dans le formulaire */
+  rentals?: Rental[];
   currentMember?: Member;
   formOpen: boolean;
   detailOpen: boolean;
@@ -54,6 +56,7 @@ const buildDeleteMessage = (rentalToDelete: Rental | null): string => {
 
 export const RentalDialogs = ({
   members,
+  rentals,
   currentMember,
   formOpen,
   detailOpen,
@@ -103,7 +106,9 @@ export const RentalDialogs = ({
       <Modal isOpen={formOpen} onClose={onCloseForm} title={formTitle} size="lg">
         <RentalForm
           initialValues={editing ?? undefined}
+          rentalId={editing?.id || undefined}
           members={members}
+          rentals={rentals}
           canEdit={editing?.id ? Boolean(editingRentalActions?.canEdit) : true}
           isEditing={Boolean(editing?.id)}
           currentMember={currentMember}

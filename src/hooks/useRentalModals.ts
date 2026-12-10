@@ -6,7 +6,7 @@ import { createRental, updateRental, deleteRental } from "../services/apiCrud";
 import { notifyPaymentToggled } from "../services/rentalNotifications";
 import { TOAST_MESSAGES } from "../services/messageCatalog";
 import { getRentalStatusLabel } from "../services/rentalStatus";
-import { findRentalById, formatDate, getAutoRentalPrice } from "../utils/rentalUtils";
+import { findRentalById, formatDate, getAutoRentalPrice, requiresRevalidation } from "../utils/rentalUtils";
 import { getPermissions, getRentalActionPermissions } from "../services/permissions";
 import { buildAppError, buildToastErrorMessage } from "../services/appError";
 
@@ -125,10 +125,15 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
             return;
           }
 
-          await updateRental(editing.id, values, editing.status);
+          // Décision D2 : un profil qui ne valide pas et qui déplace une location
+          // confirmée la repasse en attente ; les validateurs sont notifiés.
+          const mustRequeue = !actions.canEditStatus && requiresRevalidation(editing, values);
+          const submittedValues = mustRequeue ? { ...values, status: "pending" as const } : values;
+
+          await updateRental(editing.id, submittedValues, editing.status);
           showToast({
             variant: "success",
-            ...TOAST_MESSAGES.rental.updated,
+            ...(mustRequeue ? TOAST_MESSAGES.rental.requeued : TOAST_MESSAGES.rental.updated),
           });
         } else {
           const permissions = getPermissions(currentMember);

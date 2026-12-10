@@ -5,6 +5,28 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.68] - 2026-12-10
+
+### Ajouté
+
+- **Alerte de chevauchement** (ROADMAP DATA-09, décision D1 : avertir sans bloquer) : le formulaire de location signale les locations en attente ou confirmées qui chevauchent les dates choisies (`findOverlappingRentals`, composant `RentalOverlapWarning`). L'enregistrement reste possible ; deux séjours qui se suivent (fin = début) ne sont pas signalés.
+
+### Modifié
+
+- **Déplacer une location confirmée la repasse en attente** (ROADMAP DATA-10, décision D2) :
+  - migration `20261210140000_restricted_rental_date_change_requeues.sql` : pour un membre ou un propriétaire non validateur, la garde `restricted_rental_update_is_safe` exige le statut `pending` quand les dates d'une location confirmée changent ;
+  - l'application repasse alors la location en attente (`requiresRevalidation`), ce qui prévient les validateurs (push + email « demande en attente ») ; le formulaire l'annonce avant l'enregistrement ;
+  - les admins et validateurs déplacent toujours les dates sans changer le statut.
+
+### Corrigé
+
+- **Champ vidé jamais enregistré** (ROADMAP DATA-04) : `mapRentalToDb` envoie `null` quand `subMemberId` ou `notes` sont présents mais vides. Effacer les notes, retirer le membre « Famille & Amis » ou changer de propriétaire (ce qui détache l'ancien membre) est désormais bien enregistré. Une clé absente d'une mise à jour partielle ne touche toujours pas la colonne.
+- **Formulaire de location** : en modification, le champ « Famille & Amis » est figé pour un propriétaire non validateur ou un membre, que la base n'autorise pas à changer ce rattachement (au lieu d'une erreur à l'enregistrement).
+
+### Technique
+
+- Tests du mapper de location (membre rattaché et notes), des chevauchements et de la règle de revalidation : 71 tests.
+
 ## [0.3.67] - 2026-12-10
 
 ### Ajouté

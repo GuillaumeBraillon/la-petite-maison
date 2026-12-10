@@ -251,7 +251,7 @@ Points à traiter :
 
 **Un champ vidé n'est jamais enregistré** · Effort S
 
-- [ ] À faire
+- [x] Corrigé en 0.3.68 : `"subMemberId" in rental` / `"notes" in rental` dans `mapRentalToDb` (clé vide → `null`). Champ « Famille & Amis » figé en modification pour les profils restreints (la RLS l'interdit). Testé (`apiMappers.test.ts`).
 - **Constat** : `mapRentalToDb` ignore les valeurs `undefined`. Or le formulaire met `undefined` pour vider le membre (`subMemberId`) ou les notes.
 - **Preuve** : `src/services/apiMappers.ts:141-147`, `src/components/rentals/RentalForm.tsx:275`, `:303`, `:413`.
 - **Impact** : effacer des notes ou retirer le membre « Famille & Amis » n'a aucun effet. Au changement de propriétaire, l'ancien sub_member reste rattaché à la location.
@@ -314,7 +314,7 @@ Points à traiter :
 
 **Rien n'empêche deux réservations sur les mêmes dates** · Effort M
 
-- [ ] À trancher ([décision D1](#-décisions-métier-à-trancher))
+- [x] Décision D1 (10/12/2026) : **avertir sans bloquer**. Fait en 0.3.68 : `findOverlappingRentals` + `RentalOverlapWarning` dans le formulaire (locations en attente ou confirmées ; séjours qui se suivent non signalés). Pas de contrainte en base, des demandes concurrentes restent possibles.
 - **Constat** : aucune contrainte d'exclusion en base, aucun contrôle de chevauchement dans l'UI. La seule contrainte est `end_date > start_date`.
 - **Preuve** : `supabase/schema.sql`, contrainte `rentals_date_order_chk`.
 - **Correctif** (si le chevauchement est interdit) :
@@ -326,7 +326,7 @@ Points à traiter :
 
 **Les dates d'une location confirmée sont modifiables sans prévenir** · Effort S/M
 
-- [ ] À trancher ([décision D2](#-décisions-métier-à-trancher))
+- [x] Décision D2 (10/12/2026) : **repasser en attente**. Fait en 0.3.68 : garde RLS (migration `20261210140000_restricted_rental_date_change_requeues.sql`) + `requiresRevalidation` dans `useRentalModals`, avertissement dans le formulaire, validateurs notifiés via le changement de statut. **Migration à appliquer, juste avant le push git.**
 - **Constat** : un `sub_member` ou un owner non-éditeur peut déplacer les dates d'une location **confirmée**, tant que le prix suit la formule automatique. Aucune notification n'est envoyée, puisque le statut ne change pas.
 - **Preuve** : `supabase/schema.sql` : fonction `restricted_rental_update_is_safe`, policies `rentals_owner_update_own_scope` et `rentals_sub_member_update_own_scope`. `src/components/rentals/RentalForm.tsx:210-212`. `src/services/apiCrud.ts:140`.
 - **Correctif** : repasser la location en `pending` lors d'un déplacement, ou notifier les validateurs.
@@ -469,7 +469,7 @@ Points à traiter :
 
 **Aucun test automatisé** · Effort M
 
-- [x] Mis en place en 0.3.67 : Vitest 3, `npm test` en CI, 59 tests sur `financialCalculations`, `rentalUtils`, `permissions`, `apiMappers`, `rentalFormUtils`, `safeUrl`, `apiCrud.updateRental` (Supabase simulé).
+- [x] Mis en place en 0.3.67 : Vitest 3, `npm test` en CI, 62 tests (0.3.68) sur `financialCalculations`, `rentalUtils`, `permissions`, `apiMappers`, `rentalFormUtils`, `safeUrl`, `apiCrud.updateRental` (Supabase simulé).
 - [ ] Reste : tests de composants/hooks (React Testing Library), `changelogParser`, tests SQL des policies.
 - **Cibles prioritaires** (fonctions pures, Vitest) :
   - `src/services/financialCalculations.ts` (échéances, périodes, centimes) ;
@@ -654,29 +654,30 @@ Points à traiter :
 
 ## ❓ Décisions métier à trancher
 
-| ID  | Question                                                                                                               | Impacte  |
-| --- | ---------------------------------------------------------------------------------------------------------------------- | -------- |
-| D1  | Deux réservations peuvent-elles se chevaucher (demandes `pending` concurrentes, plusieurs groupes) ?                   | DATA-09  |
-| D2  | Un sub_member ou un owner non-éditeur peut-il déplacer une location **déjà confirmée** ?                               | DATA-10  |
-| D3  | Qui peut supprimer une location **payée ou terminée** ?                                                                | DATA-08  |
-| D4  | Faut-il notifier l'auteur de sa propre action ? Un seul canal par défaut (push **ou** email) ?                         | NOTIF-02 |
-| D5  | Les sub_members doivent-ils voir les coordonnées (email, adresse) des autres membres ?                                 | SEC-09   |
-| D6  | Un validateur peut-il promouvoir un membre (`sub_member` → `owner`, ou donner le statut Validateur) ? Aujourd'hui oui. | SEC-04   |
+| ID  | Question                                                                                                                                                | Impacte  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| D1  | Deux réservations peuvent-elles se chevaucher (demandes `pending` concurrentes, plusieurs groupes) ? **Tranché le 10/12 : oui, avec un avertissement.** | DATA-09  |
+| D2  | Un sub_member ou un owner non-éditeur peut-il déplacer une location **déjà confirmée** ? **Tranché le 10/12 : oui, elle repasse en attente.**           | DATA-10  |
+| D3  | Qui peut supprimer une location **payée ou terminée** ?                                                                                                 | DATA-08  |
+| D4  | Faut-il notifier l'auteur de sa propre action ? Un seul canal par défaut (push **ou** email) ?                                                          | NOTIF-02 |
+| D5  | Les sub_members doivent-ils voir les coordonnées (email, adresse) des autres membres ?                                                                  | SEC-09   |
+| D6  | Un validateur peut-il promouvoir un membre (`sub_member` → `owner`, ou donner le statut Validateur) ? Aujourd'hui oui.                                  | SEC-04   |
 
 ---
 
 ## 📓 Journal des évolutions
 
-| Date       | Version | IDs traités                                 | Commit / PR   | Notes                                                                                                                                                                                                                               |
-| ---------- | ------- | ------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-10 | 0.3.67  | OPS-01, DATA-02, DATA-03, DATA-06 (partiel) | _non commité_ | Vitest + CI ; fiche relue depuis la liste ; update de statut conditionnel ; garde anti double clic ; projection des locations terminées alignée sur le trigger.                                                                     |
-| 2026-12-10 | 0.3.66  | DATA-01, DATA-05                            | `283bf02`     | Paiement : repli tarif + électricité dans le trigger, total final à l'enregistrement, bouton limité aux locations terminées. Tarif 0 € conservé à l'édition. Migration appliquée et vérifiée ; aucun paiement existant à rattraper. |
-| 2026-12-10 | 0.3.65  | SEC-06                                      | `870cff8`     | `send-push` : destinataires autorisés uniquement, ciblage par ID et envoi à tous restreints, plus d'oracle d'emails, anti-spam des demandes d'accès. Déployé (v20) et vérifié.                                                      |
-| 2026-12-10 | 0.3.64  | SEC-04                                      | `cc549cb`     | Validateur : `auth_user_id` et email d'un membre autorisé figés (garde RLS + formulaire). Promotion de rôle conservée (D6). Migration appliquée et vérifiée le 10/12.                                                               |
-| 2026-12-10 | 0.3.63  | SEC-07                                      | `3a43b07`     | Vérification : confirmation d'email activée en production (`mailer_autoconfirm: false`). Aucun changement de code.                                                                                                                  |
-| 2026-12-10 | 0.3.63  | SEC-05                                      | `3a43b07`     | `notify-deploy` protégé par un secret partagé avec la CI. Secrets en place, refus vérifiés (401), envoi CI confirmé (10/10).                                                                                                        |
-| 2026-12-09 | 0.3.62  | SEC-03                                      | `1ab53f3`     | Policy d'insertion de la demande d'accès : identifiant ET email de session. `createMember` ne fusionne qu'avec une demande en attente. Migration appliquée le 10/12 (vérifiée), aucune fiche usurpée en base.                       |
-| 2026-12-09 | 0.3.62  | SEC-02                                      | `1ab53f3`     | URL des notifications limitées aux chemins internes (`send-push`, app, service worker) + validation du payload. CSP reportée. `send-push` déployé (v17), base saine (0 lien externe).                                               |
-| 2026-12-09 | 0.3.61  | SEC-01 (phase 1)                            | `a8635e8`     | `send-email` : authentification, destinataires limités aux membres, un envoi par destinataire, validation. Déployé (v9), tests de refus OK.                                                                                         |
-| 2026-12-09 | 0.3.61  | —                                           | `34446b2`     | Emails activés par défaut (opt-out) : migration + formulaires. Demande métier (public de retraités). Migration appliquée en prod le 09/12 (vérifiée : défaut `true`, `schema.sql` identique au dump).                               |
-| 2026-12-09 | 0.3.60  | SEC-08, DB-01 (partiel), OPS-04             | `b41a795`     | Synchronisation local ↔ Supabase : 5 Edge Functions versionnées (identiques au déployé), `schema.sql` remplacé par l'instantané de prod. Découverte : `verify_jwt: false` sur toutes les fonctions (SEC-01).                        |
+| Date       | Version | IDs traités                                 | Commit / PR   | Notes                                                                                                                                                                                                                                              |
+| ---------- | ------- | ------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-10 | 0.3.68  | DATA-04, DATA-09, DATA-10                   | _non commité_ | Vider le membre rattaché ou les notes envoie `null` ; champ « Famille & Amis » figé en modification pour les profils restreints. D1 : alerte de chevauchement. D2 : déplacer une location confirmée la repasse en attente (migration à appliquer). |
+| 2026-12-10 | 0.3.67  | OPS-01, DATA-02, DATA-03, DATA-06 (partiel) | `153e881`     | Vitest + CI ; fiche relue depuis la liste ; update de statut conditionnel ; garde anti double clic ; projection des locations terminées alignée sur le trigger.                                                                                    |
+| 2026-12-10 | 0.3.66  | DATA-01, DATA-05                            | `283bf02`     | Paiement : repli tarif + électricité dans le trigger, total final à l'enregistrement, bouton limité aux locations terminées. Tarif 0 € conservé à l'édition. Migration appliquée et vérifiée ; aucun paiement existant à rattraper.                |
+| 2026-12-10 | 0.3.65  | SEC-06                                      | `870cff8`     | `send-push` : destinataires autorisés uniquement, ciblage par ID et envoi à tous restreints, plus d'oracle d'emails, anti-spam des demandes d'accès. Déployé (v20) et vérifié.                                                                     |
+| 2026-12-10 | 0.3.64  | SEC-04                                      | `cc549cb`     | Validateur : `auth_user_id` et email d'un membre autorisé figés (garde RLS + formulaire). Promotion de rôle conservée (D6). Migration appliquée et vérifiée le 10/12.                                                                              |
+| 2026-12-10 | 0.3.63  | SEC-07                                      | `3a43b07`     | Vérification : confirmation d'email activée en production (`mailer_autoconfirm: false`). Aucun changement de code.                                                                                                                                 |
+| 2026-12-10 | 0.3.63  | SEC-05                                      | `3a43b07`     | `notify-deploy` protégé par un secret partagé avec la CI. Secrets en place, refus vérifiés (401), envoi CI confirmé (10/10).                                                                                                                       |
+| 2026-12-09 | 0.3.62  | SEC-03                                      | `1ab53f3`     | Policy d'insertion de la demande d'accès : identifiant ET email de session. `createMember` ne fusionne qu'avec une demande en attente. Migration appliquée le 10/12 (vérifiée), aucune fiche usurpée en base.                                      |
+| 2026-12-09 | 0.3.62  | SEC-02                                      | `1ab53f3`     | URL des notifications limitées aux chemins internes (`send-push`, app, service worker) + validation du payload. CSP reportée. `send-push` déployé (v17), base saine (0 lien externe).                                                              |
+| 2026-12-09 | 0.3.61  | SEC-01 (phase 1)                            | `a8635e8`     | `send-email` : authentification, destinataires limités aux membres, un envoi par destinataire, validation. Déployé (v9), tests de refus OK.                                                                                                        |
+| 2026-12-09 | 0.3.61  | —                                           | `34446b2`     | Emails activés par défaut (opt-out) : migration + formulaires. Demande métier (public de retraités). Migration appliquée en prod le 09/12 (vérifiée : défaut `true`, `schema.sql` identique au dump).                                              |
+| 2026-12-09 | 0.3.60  | SEC-08, DB-01 (partiel), OPS-04             | `b41a795`     | Synchronisation local ↔ Supabase : 5 Edge Functions versionnées (identiques au déployé), `schema.sql` remplacé par l'instantané de prod. Découverte : `verify_jwt: false` sur toutes les fonctions (SEC-01).                                       |

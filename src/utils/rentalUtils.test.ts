@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeRental } from "../test/factories";
-import { findRentalById, getAutoRentalPrice, getDurationDays, getEffectiveRentalDates } from "./rentalUtils";
+import { findOverlappingRentals, findRentalById, getAutoRentalPrice, getDurationDays, getEffectiveRentalDates, requiresRevalidation } from "./rentalUtils";
 
 describe("getDurationDays", () => {
   it("compte les nuits entre deux dates", () => {
@@ -59,5 +59,58 @@ describe("findRentalById (ROADMAP DATA-02)", () => {
     expect(findRentalById([after], "r-2")).toBeNull();
     expect(findRentalById([after], null)).toBeNull();
     expect(findRentalById([after], undefined)).toBeNull();
+  });
+});
+
+describe("findOverlappingRentals (ROADMAP DATA-09, décision D1)", () => {
+  // Semaine du dimanche 5 juillet midi au dimanche 12 juillet midi (heure de Paris)
+  const week = makeRental({ id: "week", startDate: "2026-07-05T10:00:00.000Z", endDate: "2026-07-12T10:00:00.000Z", status: "confirmed" });
+
+  it("signale une location qui chevauche les dates proposées", () => {
+    const result = findOverlappingRentals([week], { startDate: "2026-07-10T10:00:00.000Z", endDate: "2026-07-14T10:00:00.000Z" });
+    expect(result.map((r) => r.id)).toEqual(["week"]);
+  });
+
+  it("accepte deux séjours qui se suivent (fin = début)", () => {
+    expect(findOverlappingRentals([week], { startDate: "2026-07-12T10:00:00.000Z", endDate: "2026-07-19T10:00:00.000Z" })).toEqual([]);
+  });
+
+  it("compare des instants même si les formats de date diffèrent", () => {
+    expect(findOverlappingRentals([week], { startDate: "2026-07-12T12:00:00+02:00", endDate: "2026-07-19T12:00:00+02:00" })).toEqual([]);
+  });
+
+  it("ignore la location en cours de modification", () => {
+    expect(findOverlappingRentals([week], { id: "week", startDate: week.startDate, endDate: week.endDate })).toEqual([]);
+  });
+
+  it("ignore les locations refusées ou terminées, mais garde celles en attente", () => {
+    const rentals = [
+      { ...week, id: "rejected", status: "rejected" as const },
+      { ...week, id: "completed", status: "completed" as const },
+      { ...week, id: "pending", status: "pending" as const },
+    ];
+    expect(findOverlappingRentals(rentals, { startDate: week.startDate, endDate: week.endDate }).map((r) => r.id)).toEqual(["pending"]);
+  });
+
+  it("ne signale rien pour des dates invalides", () => {
+    expect(findOverlappingRentals([week], { startDate: week.endDate, endDate: week.startDate })).toEqual([]);
+  });
+});
+
+describe("requiresRevalidation (ROADMAP DATA-10, décision D2)", () => {
+  const confirmed = makeRental({ status: "confirmed", startDate: "2026-07-05T10:00:00.000Z", endDate: "2026-07-12T10:00:00.000Z" });
+
+  it("demande une revalidation si une location confirmée change de dates", () => {
+    expect(requiresRevalidation(confirmed, { startDate: "2026-07-06T10:00:00.000Z", endDate: confirmed.endDate })).toBe(true);
+    expect(requiresRevalidation(confirmed, { startDate: confirmed.startDate, endDate: "2026-07-13T10:00:00.000Z" })).toBe(true);
+  });
+
+  it("ne demande rien si les dates sont identiques, même écrites autrement", () => {
+    expect(requiresRevalidation(confirmed, { startDate: "2026-07-05T12:00:00+02:00", endDate: "2026-07-12T12:00:00+02:00" })).toBe(false);
+  });
+
+  it("ne concerne que les locations confirmées", () => {
+    const pending = { ...confirmed, status: "pending" as const };
+    expect(requiresRevalidation(pending, { startDate: "2026-07-06T10:00:00.000Z", endDate: confirmed.endDate })).toBe(false);
   });
 });

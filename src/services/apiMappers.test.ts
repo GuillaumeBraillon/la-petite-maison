@@ -55,7 +55,17 @@ describe("mapRentalToDb", () => {
     expect(mapRentalToDb({ price: 0 })).toEqual({ price: 0 });
   });
 
-  it.todo("ROADMAP DATA-04 : vider le membre rattaché ou les notes doit envoyer null");
+  it("envoie null pour vider le membre rattaché ou les notes (ROADMAP DATA-04)", () => {
+    expect(mapRentalToDb({ subMemberId: undefined, notes: undefined })).toEqual({ sub_member_id: null, notes: null });
+  });
+
+  it("transmet un nouveau membre rattaché et de nouvelles notes", () => {
+    expect(mapRentalToDb({ subMemberId: "sub-1", notes: "Clés chez la voisine" })).toEqual({ sub_member_id: "sub-1", notes: "Clés chez la voisine" });
+  });
+
+  it("ne touche pas au membre rattaché ni aux notes s'ils sont absents de la mise à jour", () => {
+    expect(mapRentalToDb({ isPaid: true })).toEqual({ is_paid: true });
+  });
 });
 
 describe("mapUserNotificationFromDb (ROADMAP SEC-02)", () => {

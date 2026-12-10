@@ -358,7 +358,11 @@ export interface MemberListProps {
 
 export interface RentalFormProps {
   initialValues?: Partial<RentalFormValues>;
+  /** Id de la location modifiée (absent en création) */
+  rentalId?: string;
   members: Member[];
+  /** Toutes les locations, pour signaler les chevauchements de dates */
+  rentals?: Rental[];
   canEdit?: boolean;
   isEditing?: boolean;
   currentMember?: Member;

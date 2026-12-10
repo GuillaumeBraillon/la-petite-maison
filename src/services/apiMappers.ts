@@ -139,13 +139,15 @@ export const mapRentalToDb = (
   ...(rental.startDate !== undefined && { start_date: rental.startDate }),
   ...(rental.endDate !== undefined && { end_date: rental.endDate }),
   ...(rental.ownerId !== undefined && { owner_id: rental.ownerId }),
-  ...(rental.subMemberId !== undefined && {
+  // ROADMAP DATA-04 : la clé présente mais vide signifie « vider le champ » → null.
+  // Une clé absente (mise à jour partielle) ne touche pas la colonne.
+  ...("subMemberId" in rental && {
     sub_member_id: rental.subMemberId ?? null,
   }),
   ...(rental.guestCount !== undefined && { guest_count: rental.guestCount }),
   ...(rental.price !== undefined && { price: rental.price }),
   ...(rental.status !== undefined && { status: rental.status }),
-  ...(rental.notes !== undefined && { notes: rental.notes ?? null }),
+  ...("notes" in rental && { notes: rental.notes ?? null }),
   ...("electricityCost" in rental && {
     electricity_cost: rental.electricityCost ?? null,
   }),

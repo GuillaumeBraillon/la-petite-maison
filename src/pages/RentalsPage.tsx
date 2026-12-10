@@ -201,6 +201,7 @@ export const RentalsPage = ({
       />
       <RentalDialogs
         members={members}
+        rentals={rentals}
         currentMember={currentMember}
         formOpen={formOpen}
         detailOpen={detailOpen}

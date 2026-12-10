@@ -3,6 +3,14 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.68] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Effacer, c'est enregistré** : quand vous videz les notes d'une location ou retirez la personne « Famille & Amis », la modification est bien prise en compte. Avant, l'ancienne valeur revenait.
+- **Alerte « dates déjà prises »** : quand vous choisissez des dates qui chevauchent une autre location (en attente ou confirmée), le formulaire vous le signale. Vous pouvez quand même envoyer la demande : un validateur tranchera.
+- **Déplacer un séjour confirmé** : si vous changez les dates d'une location déjà confirmée, elle repasse « en attente » et les validateurs sont prévenus pour la valider à nouveau. Le formulaire vous l'indique avant d'enregistrer.
+
 ## [0.3.67] - 10 décembre 2026
 
 ### Ce qui change pour vous
