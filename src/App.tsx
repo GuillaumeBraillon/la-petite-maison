@@ -13,6 +13,7 @@ import { ToastProvider } from "./contexts/ToastContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ErrorModal } from "./components/ui/ErrorModal";
 import { ToastViewport } from "./components/ui/ToastViewport";
+import { AppUpdateBanner } from "./components/ui/AppUpdateBanner";
 import { useAuthorization } from "./hooks/useAuthorization";
 import { getAuthProvider } from "./services/authProvider";
 import { LoginScreen } from "./components/Auth/LoginScreen";
@@ -473,6 +474,7 @@ const App = () => {
             <AppRoot />
           )}
           <ToastViewport />
+          <AppUpdateBanner />
           <Analytics />
           <SpeedInsights />
         </ToastProvider>

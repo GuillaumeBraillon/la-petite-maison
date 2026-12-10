@@ -3,6 +3,13 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.93] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Mises à jour plus simples** : quand une nouvelle version de l'application est en ligne, un bandeau bleu apparaît en haut de l'écran. Appuyez sur « Mettre à jour » pour en profiter tout de suite.
+- **Icône de l'application** : sur Android, l'icône de l'application installée n'est plus rognée.
+
 ## [0.3.92] - 10 décembre 2026
 
 ### Ce qui change pour vous

@@ -556,11 +556,16 @@ alter table rentals enable row level security;
   "background_color": "#ffffff",
   "theme_color": "#2563eb",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    // … voir public/manifest.json (lang, scope, icônes 192/512 « any » et « maskable »)
   ]
 }
 ```
+
+- Les icônes `maskable` ont un fond blanc et une marge (zone sûre) : ne pas réutiliser `icon-512.png`, que le masque rognerait.
+- Le Service Worker n'a **pas** de gestionnaire `fetch` (aucun cache, pas de mode hors-ligne).
+- Nouvelle version : `vite.config.ts` publie `/version.json` (`buildId` = commit) ; `useAppUpdate` le compare à `__APP_BUILD_ID__` au retour au premier plan, et `AppUpdateBanner` propose « Mettre à jour » (rechargement).
 
 ---
 

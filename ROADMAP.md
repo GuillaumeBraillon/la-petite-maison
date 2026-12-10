@@ -622,7 +622,7 @@ Points à traiter :
 
 **Service worker et manifest** · Effort S
 
-- [ ] À faire
+- [x] Corrigé en 0.3.93 : plus de gestionnaire `fetch` (requêtes directes) ; bandeau « Nouvelle version disponible » (`version.json` publié au build, comparé au retour au premier plan, `useAppUpdate` + `AppUpdateBanner`) ; repli `openWindow` si `navigate` échoue ; icônes `any` et `maskable` séparées (nouvelles icônes avec marge), `lang` et `scope` dans le manifest. Non testé sur téléphone.
 - **Requêtes** : le handler `fetch` de `sw.js` relaie chaque requête, Supabase comprise. Cela ajoute de la latence, sans apporter de mode hors-ligne. Le supprimer, ou mettre en cache l'app shell.
 - **Mises à jour** : pas de flux « nouvelle version disponible » (`skipWaiting` + `clients.claim`, sans rechargement).
 - **Clic sur une notification** : `client.navigate` peut échouer sans repli vers `openWindow`.
@@ -684,6 +684,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.93  | PWA-01                                      | _à pousser_ | Bandeau « Mettre à jour » (`version.json`), `sw.js` sans gestionnaire `fetch`, icônes maskable dédiées.                                                                                                                                                      |
 | 2026-12-10 | 0.3.92  | SEC-09                                      | _à pousser_ | Script `supabase:deploy` ; `schema.sql` régénéré après la migration de durcissement, SEC-09 terminé.                                                                                                                                                         |
 | 2026-12-10 | 0.3.91  | SEC-09                                      | _à pousser_ | Migration de durcissement et `calendar-ics` corrigée, à appliquer par l'utilisateur ; D7/FIN-04 tranché sans changement.                                                                                                                                     |
 | 2026-12-10 | 0.3.90  | FE-03                                       | _à pousser_ | Une erreur = une seule fenêtre (`ErrorModal`) avec un grand bouton « Envoyer l'erreur » ; D5 et OPS-03 tranchés (aucun changement de code).                                                                                                                  |

@@ -5,6 +5,17 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.93] - 2026-12-10
+
+### Ajouté
+
+- **Bandeau « Nouvelle version disponible »** (ROADMAP PWA-01) : le build publie `/version.json` (identifiant du commit, plugin dans `vite.config.ts`, constante `__APP_BUILD_ID__`). Quand l'app revient au premier plan (ou toutes les 30 min), `useAppUpdate` compare ce fichier au build en cours et `AppUpdateBanner` propose « Mettre à jour » (rechargement). Production uniquement. Comparaison testée (`appUpdate.test.ts`).
+
+### Modifié
+
+- **Service worker** (`public/sw.js`) : suppression du gestionnaire `fetch` qui relayait chaque requête sans rien mettre en cache (latence inutile ; Chrome ne l'exige plus pour installer l'app). Au clic sur une notification, repli sur une nouvelle fenêtre si l'onglet existant ne peut pas être redirigé.
+- **Manifest** : icônes `any` et `maskable` séparées, avec de nouvelles icônes `icon-maskable-192.png` / `icon-maskable-512.png` (fond blanc et marge pour que le masque ne rogne pas le drapeau) ; ajout de `lang`, `dir` et `scope`.
+
 ## [0.3.92] - 2026-12-10
 
 ### Ajouté

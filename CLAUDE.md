@@ -65,7 +65,7 @@ Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris
 - The `inactive-login-reminder.yml` workflow calls the `inactive-login-reminder` function on a daily cron.
 - `ROADMAP.md` tracks the audit findings and the prioritized backlog. Cite its IDs (e.g. `SEC-01`) in commits and changelog entries, and tick items there when fixed.
 
-**PWA.** `public/sw.js` (registered in `main.tsx`) handles `push` and `notificationclick`. It also posts a `user-notifications-updated` message to open tabs so they refresh their notification state.
+**PWA.** `public/sw.js` (registered in `main.tsx`) handles `push` and `notificationclick` only (no `fetch` handler, no cache). New deploys are detected in the page: the build emits `/version.json` (`vite.config.ts`), `useAppUpdate` compares it with `__APP_BUILD_ID__` and `AppUpdateBanner` offers a reload. It also posts a `user-notifications-updated` message to open tabs so they refresh their notification state.
 
 ## Code conventions
 

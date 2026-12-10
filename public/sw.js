@@ -1,5 +1,8 @@
-// Ce Service Worker est requis pour que Chrome détecte l'app comme "Installable" (PWA).
-// Nous n'utilisons pas de stratégie de cache complexe ici car l'app dépend de Supabase (online).
+// Service Worker de La Petite Maison : notifications push uniquement.
+// Pas de cache ni de mode hors-ligne : l'app dépend de Supabase (en ligne).
+// Pas de gestionnaire `fetch` non plus (ROADMAP PWA-01) : Chrome n'en exige plus
+// pour l'installation, et relayer chaque requête ajoutait de la latence.
+// La détection d'une nouvelle version de l'app est faite côté page (`useAppUpdate`).
 
 self.addEventListener("install", () => {
   // Force l'activation immédiate
@@ -9,12 +12,6 @@ self.addEventListener("install", () => {
 self.addEventListener("activate", (event) => {
   // Prend le contrôle des clients immédiatement
   event.waitUntil(self.clients.claim());
-});
-
-// On doit intercepter les fetch pour que Chrome considère l'app comme installable
-// Mais on laisse tout passer vers le réseau sans cache
-self.addEventListener("fetch", (event) => {
-  event.respondWith(fetch(event.request));
 });
 
 /**
@@ -88,19 +85,26 @@ self.addEventListener("notificationclick", (event) => {
 
   const targetUrl = toSafeUrl(event.notification.data?.url);
 
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientsList) => {
-      for (const client of clientsList) {
-        const url = new URL(client.url);
-        if (url.origin === self.location.origin) {
-          client.focus();
-          if ("navigate" in client) {
-            return client.navigate(targetUrl);
-          }
-          return undefined;
+  const openTarget = async () => {
+    const clientsList = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const appClient = clientsList.find((client) => new URL(client.url).origin === self.location.origin);
+
+    if (appClient) {
+      try {
+        // `navigate` échoue si l'onglet n'est pas contrôlé par ce Service Worker :
+        // on se rabat alors sur une nouvelle fenêtre.
+        const focused = await appClient.focus();
+        if ("navigate" in focused) {
+          await focused.navigate(targetUrl);
         }
+        return;
+      } catch (_error) {
+        // repli ci-dessous
       }
-      return self.clients.openWindow(targetUrl);
-    })
-  );
+    }
+
+    await self.clients.openWindow(targetUrl);
+  };
+
+  event.waitUntil(openTarget());
 });
