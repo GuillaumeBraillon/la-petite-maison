@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.79] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Calendrier plus rapide** : les vacances scolaires sont gardées en mémoire sur votre appareil pendant une semaine au lieu d'être rechargées à chaque ouverture.
+
 ## [0.3.78] - 10 décembre 2026
 
 ### Ce qui change pour vous

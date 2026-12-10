@@ -600,7 +600,9 @@ Points à traiter :
 **Performance** · Effort M
 
 - [x] En partie en 0.3.78 : `PublicPage` chargée à la demande (le reste de l'app reste dans le bundle principal, y compris pour un visiteur de `/presentation`) ; contexte des toasts scindé, donc plus de re-rendu global à chaque toast ; import nommé de la version.
-- [ ] Reste : `schoolHolidaysService` (cache, filtre par dates), `useMemo` des calculs lourds, liens calendrier par carte.
+- [x] `schoolHolidaysService` en 0.3.79 : une requête `group_by`, cache `localStorage` de 7 jours, promesse partagée.
+- [ ] Reste : `useMemo` des calculs lourds, liens calendrier par carte.
+- [ ] **À vérifier** : la date de début des vacances est tronquée en UTC (`2017-10-20T22:00Z` → 20/10). Le calendrier colorie donc le vendredi précédent, alors que les vacances commencent le samedi 21/10 à Paris. Corriger avec `toParisDateString` décalerait l'affichage d'un jour : à valider visuellement avant de changer.
 - **Lazy loading** : `PublicPage` (`/presentation`) n'est pas chargée à la demande. Un visiteur anonyme télécharge toute l'app.
 - **Bundle** : `import packageJson from "../package.json"` embarque le fichier entier, scripts et ref Supabase compris. Utiliser `import { version }`.
 - **`schoolHolidaysService.ts`** : il parcourt tout l'historique des vacances 100 lignes à la fois, de façon séquentielle, à chaque chargement, avec un cache en mémoire seulement. Le filtrer par plage de dates, le mettre en cache dans `localStorage` et partager la promesse en cours.
@@ -673,6 +675,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.79  | PERF-01 (partiel)                           | _à pousser_ | Vacances scolaires : une requête `group_by`, cache `localStorage` 7 jours, promesse partagée.                                                                                                                                                                |
 | 2026-12-10 | 0.3.78  | PERF-01 (partiel)                           | _à pousser_ | Contexte des toasts scindé (actions mémoïsées / liste) ; `PublicPage` en lazy ; import nommé de la version.                                                                                                                                                  |
 | 2026-12-10 | 0.3.77  | FE-08 (partiel)                             | _à pousser_ | Textes de toast centralisés dans `messageCatalog`, statuts lus depuis `rentalStatus.ts`, `logger` au lieu de `console.error`. Reste : snake_case hors mappers.                                                                                               |
 | 2026-12-10 | 0.3.76  | FE-07                                       | _à pousser_ | Suppression du code mort listé (hook, exports, constante du service worker, appel de hook inutile, doublon `handleSignOut`).                                                                                                                                 |

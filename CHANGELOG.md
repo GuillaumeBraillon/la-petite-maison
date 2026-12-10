@@ -5,6 +5,16 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.79] - 2026-12-10
+
+### Performance
+
+- **Vacances scolaires chargées en une requête et mises en cache** (ROADMAP PERF-01) : `schoolHolidaysService` parcourait 600 lignes (une par académie) en 6 requêtes successives à chaque ouverture de l'app.
+  - une seule requête `group_by` (environ 75 lignes, dédoublonnées par l'API) ;
+  - cache `localStorage` de 7 jours (`school_vacations_zone_a_v1`), en plus du cache mémoire ;
+  - promesse partagée entre appels simultanés ;
+  - tests ajoutés (fetch et stockage simulés).
+
 ## [0.3.78] - 2026-12-10
 
 ### Performance
