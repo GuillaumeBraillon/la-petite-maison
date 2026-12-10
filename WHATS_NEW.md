@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.81] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Montants identiques partout** : le montant d'une location est maintenant calculé de la même façon sur le tableau de bord, dans les finances et dans les notifications (électricité comprise).
+
 ## [0.3.80] - 10 décembre 2026
 
 ### Ce qui change pour vous

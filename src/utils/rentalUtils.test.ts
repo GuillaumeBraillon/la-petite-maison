@@ -3,6 +3,7 @@ import { makeRental } from "../test/factories";
 import {
   buildRentalChanges,
   computeRentalTotal,
+  getRentalAmountDue,
   findOverlappingRentals,
   findRentalById,
   getAutoRentalPrice,
@@ -167,5 +168,41 @@ describe("computeRentalTotal (ROADMAP FIN-06)", () => {
   it("traite l'électricité absente comme 0", () => {
     expect(computeRentalTotal(70)).toBe(70);
     expect(computeRentalTotal(70, null)).toBe(70);
+  });
+});
+
+describe("getRentalAmountDue (ROADMAP FIN-01)", () => {
+  it("prend le total final s'il est saisi", () => {
+    expect(getRentalAmountDue({ price: 70, electricityCost: 12, totalPrice: 75 })).toBe(75);
+  });
+
+  it("reprend tarif + électricité sans total final, comme le trigger SQL", () => {
+    expect(getRentalAmountDue({ price: 70, electricityCost: 12.5 })).toBe(82.5);
+  });
+
+  it("garde une location gratuite à 0 €", () => {
+    expect(getRentalAmountDue({ price: 0 })).toBe(0);
+  });
+});
+
+describe("getAutoRentalPrice = auto_rental_price SQL (ROADMAP FIN-01)", () => {
+  // Réplique de la fonction SQL (supabase/schema.sql) :
+  // greatest(1, round(epoch(end - start) / 86400)) * greatest(guests, 1) * 5
+  const sqlAutoRentalPrice = (startIso: string, endIso: string, guests: number): number => {
+    const seconds = (new Date(endIso).getTime() - new Date(startIso).getTime()) / 1000;
+    return Math.max(1, Math.round(seconds / 86400)) * Math.max(guests, 1) * 5;
+  };
+
+  const cases: [string, string, number][] = [
+    ["2026-07-05T10:00:00.000Z", "2026-07-12T10:00:00.000Z", 2], // semaine d'été
+    ["2026-03-22T11:00:00.000Z", "2026-03-29T10:00:00.000Z", 4], // passage à l'heure d'été
+    ["2026-10-18T10:00:00.000Z", "2026-10-25T11:00:00.000Z", 3], // passage à l'heure d'hiver
+    ["2026-07-05T10:00:00.000Z", "2026-07-05T18:00:00.000Z", 1], // moins d'une nuit
+    ["2026-07-05T10:00:00.000Z", "2026-07-06T22:00:00.000Z", 2], // 1,5 nuit
+    ["2026-07-05T10:00:00.000Z", "2026-07-12T10:00:00.000Z", 0], // 0 personne
+  ];
+
+  it.each(cases)("du %s au %s pour %i personne(s)", (start, end, guests) => {
+    expect(getAutoRentalPrice(start, end, guests)).toBe(sqlAutoRentalPrice(start, end, guests));
   });
 });

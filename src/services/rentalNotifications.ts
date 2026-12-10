@@ -18,7 +18,7 @@ import { invokeSendPush } from "./pushService";
 import { getNotificationAudiences, getRentalActors } from "./rentalActorsService";
 import { buildCompletedBody, buildStatusMessage, getStatusNotificationTitle, getStatusNotificationType, isBroadcastStatus } from "./rentalMessageBuilder";
 import { getObserverRecipients } from "../utils/notificationUtils";
-import { formatDate, formatEuro, getDurationDays, normalizeEmail, pluralize } from "../utils/rentalUtils";
+import { formatDate, formatEuro, getDurationDays, getRentalAmountDue, normalizeEmail, pluralize } from "../utils/rentalUtils";
 import { fetchCurrentMember } from "./api";
 import { logger } from "./logger";
 import { supabase } from "./supabaseClient";
@@ -380,7 +380,7 @@ export const notifyCompleted = async (rental: Rental): Promise<void> => {
   const effectiveStartDate = rental.actualStartDate ?? rental.startDate;
   const effectiveEndDate = rental.actualEndDate ?? rental.endDate;
   const durationDays = getDurationDays(effectiveStartDate, effectiveEndDate);
-  const total = formatEuro(rental.totalPrice ?? rental.price);
+  const total = formatEuro(getRentalAmountDue(rental));
   const { startDate, endDate } = getRentalDisplayInfo(rental);
 
   const { validatorRecipients, ownerObserverRecipients } = getObserverRecipients({

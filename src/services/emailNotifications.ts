@@ -15,7 +15,7 @@ import { getNotificationAudiences, getRentalActors } from "./rentalActorsService
 import { completedTemplate, deletedRentalTemplate, newRentalTemplate, statusChangeTemplate, welcomeTemplate } from "./emailTemplates";
 import type { EmailTemplate } from "./emailTemplates";
 import { getObserverRecipients } from "../utils/notificationUtils";
-import { formatDate, formatEuro, getDurationDays, pluralize } from "../utils/rentalUtils";
+import { formatDate, formatEuro, getDurationDays, getRentalAmountDue, pluralize } from "../utils/rentalUtils";
 import { logger } from "./logger";
 import { isLocalEnv } from "../utils/env";
 import type { Rental, RentalStatus } from "../types";
@@ -173,7 +173,7 @@ export const notifyEmailCompleted = async (rental: Rental): Promise<void> => {
     const effectiveStart = rental.actualStartDate ?? rental.startDate;
     const effectiveEnd = rental.actualEndDate ?? rental.endDate;
     const durationDays = getDurationDays(effectiveStart, effectiveEnd);
-    const total = formatEuro(rental.totalPrice ?? rental.price);
+    const total = formatEuro(getRentalAmountDue(rental));
     const electricityCost = rental.electricityCost != null ? formatEuro(rental.electricityCost) : undefined;
 
     const sentEmails = new Set<string>();

@@ -1,5 +1,5 @@
 import { PUSH_MESSAGES } from "./messageCatalog";
-import { formatDate, formatEuro, formatEuroPerDay, getDurationDays, pluralize } from "../utils/rentalUtils";
+import { formatDate, formatEuro, formatEuroPerDay, getDurationDays, getRentalAmountDue, pluralize } from "../utils/rentalUtils";
 import type { Rental, RentalStatus } from "../types";
 
 /**
@@ -137,7 +137,7 @@ export const buildCompletedBody = (rental: Rental, recipient: "owner" | "sub_mem
   if (rental.electricityCost !== undefined && rental.electricityCost !== null) {
     lines.push(`Consommation électrique : ${formatEuro(rental.electricityCost)} (${formatEuroPerDay(electricityPerDay ?? 0)})`);
   }
-  const total = rental.totalPrice ?? rental.price;
+  const total = getRentalAmountDue(rental);
   lines.push(`Total : ${formatEuro(total)}`);
 
   return lines.join("\n");

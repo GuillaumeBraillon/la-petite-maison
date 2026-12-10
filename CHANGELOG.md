@@ -5,6 +5,13 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.81] - 2026-12-10
+
+### Corrigé
+
+- **Montant d'une location calculé différemment selon l'écran** (ROADMAP FIN-01, partiel) : nouvelle fonction `getRentalAmountDue` (`rentalUtils.ts`), alignée sur le trigger SQL (total final, sinon tarif + électricité, arrondi au centime). Elle remplace `totalPrice ?? price` dans le tableau de bord (total impayé, désormais additionné en centimes), les notifications push et email, le récapitulatif texte et les locations à venir des Finances. Auparavant, une location terminée sans total final y oubliait l'électricité.
+- **Tarif automatique** : `getAutoRentalPrice` compte au moins une personne, comme la fonction SQL `auto_rental_price` utilisée par la RLS ; un test de parité compare les deux formules (heure d'été, heure d'hiver, moins d'une nuit, 0 personne).
+
 ## [0.3.80] - 2026-12-10
 
 ### Corrigé

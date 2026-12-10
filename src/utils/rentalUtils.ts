@@ -45,6 +45,14 @@ export const requiresRevalidation = (previous: Pick<Rental, "status" | "startDat
  */
 export const computeRentalTotal = (price: number, electricityCost?: number | null): number => Math.round((price + (electricityCost ?? 0)) * 100) / 100;
 
+/**
+ * Montant dû pour une location (ROADMAP FIN-01) : le total final s'il est saisi,
+ * sinon tarif + électricité. C'est la règle du trigger SQL qui crée le revenu au
+ * paiement (`total_price`, sinon `price + electricity_cost`). Une location gratuite reste à 0 €.
+ */
+export const getRentalAmountDue = (rental: Pick<Rental, "price" | "electricityCost" | "totalPrice">): number =>
+  rental.totalPrice ?? computeRentalTotal(rental.price, rental.electricityCost);
+
 /** Champs que le formulaire de location peut modifier. Le paiement n'en fait pas partie : il a son propre bouton. */
 const RENTAL_FORM_FIELDS = [
   "startDate",
@@ -271,7 +279,9 @@ export const nextSunday = (fromDate: Date): Date => {
  */
 export const getAutoRentalPrice = (startIso: string, endIso: string, guestCount: number): number => {
   const nights = getDurationDays(startIso, endIso);
-  return nights * guestCount * AUTO_RENTAL_PRICE_PER_NIGHT_PER_PERSON;
+  // Doit rester identique à la fonction SQL `auto_rental_price`, que la RLS utilise pour
+  // valider les demandes des profils restreints (ROADMAP FIN-01, test de parité).
+  return nights * Math.max(guestCount, 1) * AUTO_RENTAL_PRICE_PER_NIGHT_PER_PERSON;
 };
 
 export const AUTO_RENTAL_PRICE_PER_NIGHT_PER_PERSON = 5;

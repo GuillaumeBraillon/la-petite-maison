@@ -10,7 +10,8 @@ import {
   RENTAL_STATUS_TEXT_COLOR_SUBTLE_MAP,
   getRentalStatusLabel,
 } from "../../services/rentalStatus";
-import { getDaysForRental, getEffectiveRentalDates } from "../../utils/rentalUtils";
+import { getDaysForRental, getEffectiveRentalDates, getRentalAmountDue } from "../../utils/rentalUtils";
+import { fromCents, toCents } from "../../services/financialCalculations";
 import { Avatar } from "../ui/Avatar";
 
 type CurrentStay = {
@@ -223,7 +224,7 @@ export const DashboardStats = ({ rentals, members: _members, currentMember: _cur
 
   const completedRentals = rentals.filter((rental) => rental.status === "completed");
   const unpaidRentals = completedRentals.filter((rental) => !rental.isPaid);
-  const unpaidTotal = unpaidRentals.reduce((sum, rental) => sum + (rental.totalPrice ?? rental.price), 0);
+  const unpaidTotal = fromCents(unpaidRentals.reduce((sum, rental) => sum + toCents(getRentalAmountDue(rental)), 0));
 
   return (
     <div className="flex flex-col gap-4">

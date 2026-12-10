@@ -339,7 +339,8 @@ Points à traiter :
 
 **Le montant d'une location est calculé de 4 façons** · Effort M
 
-- [ ] À faire
+- [x] En partie en 0.3.81 : une seule fonction « montant dû » (`getRentalAmountDue`, règle du trigger) utilisée par le tableau de bord, les notifications et les Finances ; test de parité entre `getAutoRentalPrice` et `auto_rental_price` (écart sur « 0 personne » corrigé côté TS).
+- [ ] Reste : identifiant stable (`code`) des catégories système, ce qui demande une migration.
 - **Constat** : le même montant est calculé différemment selon l'endroit.
 
   | Endroit                                                                   | Formule                                            |
@@ -675,6 +676,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.81  | FIN-01 (partiel)                            | _à pousser_ | `getRentalAmountDue` (règle du trigger) utilisé partout ; test de parité TS/SQL du tarif automatique. Reste : catégories système identifiées par leur nom.                                                                                                   |
 | 2026-12-10 | 0.3.80  | FIN-02                                      | _à pousser_ | Colonne « Versements » du récap annuel sur la date de transaction (`contributionIncomeCents`) ; les colonnes s'additionnent au solde.                                                                                                                        |
 | 2026-12-10 | 0.3.79  | PERF-01 (partiel)                           | _à pousser_ | Vacances scolaires : une requête `group_by`, cache `localStorage` 7 jours, promesse partagée.                                                                                                                                                                |
 | 2026-12-10 | 0.3.78  | PERF-01 (partiel)                           | _à pousser_ | Contexte des toasts scindé (actions mémoïsées / liste) ; `PublicPage` en lazy ; import nommé de la version.                                                                                                                                                  |

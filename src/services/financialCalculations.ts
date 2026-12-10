@@ -1,4 +1,5 @@
 import type { ExpectedContribution, FinancialTransaction, OwnerContributionSchedule, Rental } from "../types";
+import { getRentalAmountDue } from "../utils/rentalUtils";
 
 const CURRENCY_FORMATTER = new Intl.NumberFormat("fr-FR", {
   style: "currency",
@@ -137,8 +138,8 @@ export const getProjectedRentals = (rentals: Rental[], year: number, month?: num
     .filter((rental) => !rental.isPaid && (rental.status === "confirmed" || rental.status === "completed") && isInPeriod(rental.startDate, year, month))
     .map((rental) => ({
       rental,
-      // Même règle que le trigger SQL (ROADMAP DATA-01) : sans total final, tarif + électricité.
-      amountCents: toCents(rental.status === "completed" ? (rental.totalPrice ?? rental.price + (rental.electricityCost ?? 0)) : rental.price),
+      // Même règle que le trigger SQL (ROADMAP DATA-01, FIN-01) : sans total final, tarif + électricité.
+      amountCents: toCents(getRentalAmountDue(rental)),
     }));
 
 const calculateProjectedRentalCents = (rentals: Rental[], year: number, month?: number): number =>
