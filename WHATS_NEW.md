@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.108] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Rien de visible** : réorganisation interne du code de l'application.
+
 ## [0.3.107] - 10 décembre 2026
 
 ### Ce qui change pour vous

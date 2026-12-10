@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.108] - 2026-12-10
+
+### Modifié
+
+- **`App.tsx` découpé** (ROADMAP FE-06, partiel) : 492 → 94 lignes. La logique passe dans des hooks : `useAuthSession` (session, mot de passe oublié, dernière connexion via `apiCrud.recordMemberLogin`), `useAppData` (membre courant, membres, locations), `useAppNavigation` (vue et filtres des locations), `useDebugImpersonation`. Nouveaux fichiers `components/app/AppShell.tsx`, `components/app/navItems.tsx` (`canAccessView`, `getAvailableNavItems`), `components/Auth/PasswordRecovery.tsx`, `services/authService.ts` et `utils/deepLink.ts` (`parseDeepLink`, testé ; un statut inconnu dans l'URL est désormais ignoré). Aucun changement de comportement.
+
 ## [0.3.107] - 2026-12-10
 
 ### Modifié

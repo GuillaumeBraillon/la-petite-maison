@@ -4,8 +4,11 @@
 // ============================================================
 
 import { supabase } from "./supabaseClient";
+import type { User } from "@supabase/supabase-js";
+import { getAuthProvider } from "./authProvider";
 import { getPublicPageImageUrl } from "./api";
 import {
+  mapMemberAuthLinkToDb,
   mapMemberFromDb,
   mapMemberToDb,
   mapRentalFromDb,
@@ -60,6 +63,25 @@ import { logger } from "./logger";
 // ------------------------------------------------------------
 // Member CRUD
 // ------------------------------------------------------------
+
+/** Note la connexion sur la fiche membre de cet email et la relie au compte (date, identifiant, fournisseur). */
+export const recordMemberLogin = async (user: User): Promise<void> => {
+  if (!user.email) return;
+  const normalizedEmail = user.email.trim().toLowerCase();
+  const { error } = await supabase
+    .from("members")
+    .update(
+      mapMemberAuthLinkToDb({
+        lastLogin: new Date().toISOString(),
+        authUserId: user.id,
+        email: normalizedEmail,
+        authProvider: getAuthProvider(user) ?? undefined,
+      })
+    )
+    .ilike("email", normalizedEmail);
+
+  if (error) throw error;
+};
 
 export const createMember = async (member: Omit<Member, "id" | "createdAt" | "updatedAt">): Promise<Member> => {
   const dbPayload = mapMemberToDb(member);

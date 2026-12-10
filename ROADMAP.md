@@ -579,7 +579,8 @@ Points à traiter :
 
 **Composants et fichiers trop gros, prop drilling, refetch complet** · Effort L
 
-- [ ] À faire
+- [x] En partie en 0.3.108 : `App.tsx` découpé (492 → 94 lignes) en `useAuthSession`, `useAppData`, `useAppNavigation`, `useDebugImpersonation`, `AppShell`, `navItems`, `deepLink`.
+- [ ] Reste : `FinancialsPage`, `FinancialTransactionList`, `types.ts`, contexte de données, patch local au lieu du refetch complet.
 - **Composants à découper** :
   - `FinancialsPage.tsx` (786 lignes) : hook `useFinancialMutations`, puis un composant par onglet.
   - `FinancialTransactionList.tsx` (532 lignes) : vue desktop et vue mobile dupliquées.
@@ -715,6 +716,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.108 | FE-06 (partiel)                             | _à pousser_ | App.tsx découpé en hooks (session, données, navigation, impersonation) ; liens d'email testés.                                                                                                                                                               |
 | 2026-12-10 | 0.3.107 | FIN-01                                      | _à pousser_ | Code fixe des catégories système (trigger, policies, app) ; migration à appliquer avant le push.                                                                                                                                                             |
 | 2026-12-10 | 0.3.106 | FE-08                                       | _à pousser_ | Conversions snake_case regroupées dans les mappers (connexion, notifications, push, finances, page publique).                                                                                                                                                |
 | 2026-12-10 | 0.3.105 | FIN-03                                      | _à pousser_ | Échéanciers verrouillés après un versement reçu (app + trigger) ; migration à appliquer.                                                                                                                                                                     |
