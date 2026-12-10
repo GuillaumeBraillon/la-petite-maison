@@ -360,7 +360,7 @@ Points à traiter :
 
 **Les colonnes du récapitulatif annuel ne s'additionnent pas au solde** · Effort M
 
-- [ ] À faire
+- [x] Corrigé en 0.3.80 : colonne « Versements » sur la date de transaction (`contributionIncomeCents`, testé) ; le suivi attendu / reçu reste rattaché à l'échéance.
 - **Constat** : « Versements reçus » est rattaché au mois de l'**échéance**, alors que le solde utilise la **date de la transaction**. Un versement lié à une échéance disparue n'apparaît dans aucune colonne de revenus, mais reste dans le solde.
 - **Preuve** : `src/services/financialCalculations.ts:148-164`, `src/components/finances/FinancialYearBreakdown.tsx:25-36`.
 
@@ -675,6 +675,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.80  | FIN-02                                      | _à pousser_ | Colonne « Versements » du récap annuel sur la date de transaction (`contributionIncomeCents`) ; les colonnes s'additionnent au solde.                                                                                                                        |
 | 2026-12-10 | 0.3.79  | PERF-01 (partiel)                           | _à pousser_ | Vacances scolaires : une requête `group_by`, cache `localStorage` 7 jours, promesse partagée.                                                                                                                                                                |
 | 2026-12-10 | 0.3.78  | PERF-01 (partiel)                           | _à pousser_ | Contexte des toasts scindé (actions mémoïsées / liste) ; `PublicPage` en lazy ; import nommé de la version.                                                                                                                                                  |
 | 2026-12-10 | 0.3.77  | FE-08 (partiel)                             | _à pousser_ | Textes de toast centralisés dans `messageCatalog`, statuts lus depuis `rentalStatus.ts`, `logger` au lieu de `console.error`. Reste : snake_case hors mappers.                                                                                               |

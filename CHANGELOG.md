@@ -5,6 +5,15 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.80] - 2026-12-10
+
+### Corrigé
+
+- **Le récapitulatif annuel ne s'additionnait pas au solde** (ROADMAP FIN-02) : la colonne réelle « Versements » rattachait chaque versement au mois de son échéance, alors que le solde utilise la date de la transaction. Un versement payé en retard ou lié à une échéance disparue manquait dans la colonne, mais restait dans le solde.
+  - nouveau champ `contributionIncomeCents` (`FinancialMonthSummary`), calculé sur la date de la transaction, utilisé par la colonne « Versements » de `FinancialYearBreakdown` : Locations + Versements + Autres revenus − Dépenses = Solde ;
+  - `receivedContributionCents` reste rattaché à l'échéance, pour le suivi « attendus / reçus » ;
+  - test ajouté.
+
 ## [0.3.79] - 2026-12-10
 
 ### Performance

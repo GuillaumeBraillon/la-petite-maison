@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.80] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Récapitulatif annuel cohérent** : dans les Finances, les colonnes de chaque mois s'additionnent maintenant exactement au solde. Un versement payé en retard compte dans le mois où il a été reçu.
+
 ## [0.3.79] - 10 décembre 2026
 
 ### Ce qui change pour vous

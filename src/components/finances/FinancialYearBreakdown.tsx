@@ -23,7 +23,8 @@ type Column = {
 
 const COLUMNS: Column[] = [
   { label: "Locations", kind: "actual", value: (s) => s.rentalIncomeCents, color: () => "text-green-800" },
-  { label: "Versements", kind: "actual", value: (s) => s.receivedContributionCents, color: () => "text-green-800" },
+  // Versements encaissés dans le mois (date de la transaction), comme le solde (ROADMAP FIN-02).
+  { label: "Versements", kind: "actual", value: (s) => s.contributionIncomeCents, color: () => "text-green-800" },
   { label: "Autres revenus", kind: "actual", value: (s) => s.otherIncomeCents, color: () => "text-green-800" },
   { label: "Dépenses", kind: "actual", value: (s) => s.expenseCents, color: () => "text-rose-800" },
   {

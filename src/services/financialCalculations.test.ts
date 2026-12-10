@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { makeRental, makeSchedule, makeTransaction } from "../test/factories";
-import { calculateFinancialSummary, fromCents, getExpectedContributions, getProjectedRentals, toCents, isInPeriod } from "./financialCalculations";
+import {
+  calculateFinancialSummary,
+  calculateYearlyBreakdown,
+  fromCents,
+  getExpectedContributions,
+  getProjectedRentals,
+  toCents,
+  isInPeriod,
+} from "./financialCalculations";
 
 describe("toCents / fromCents", () => {
   it("évite les erreurs d'arrondi des flottants", () => {
@@ -104,5 +112,23 @@ describe("isInPeriod (ROADMAP FIN-06)", () => {
   it("accepte une date seule (transactions)", () => {
     expect(isInPeriod("2026-03-15", 2026, 3)).toBe(true);
     expect(isInPeriod("2026-03-15", 2026, 4)).toBe(false);
+  });
+});
+
+describe("récapitulatif annuel (ROADMAP FIN-02)", () => {
+  it("les colonnes réelles s'additionnent au solde, même pour un versement encaissé hors du mois de son échéance", () => {
+    const schedule = makeSchedule({ id: "s-1", amount: 50, paymentDay: 5 });
+    const transactions = [
+      makeTransaction({ id: "rent", amount: 70, source: "rental", transactionDate: "2026-03-10" }),
+      // échéance du 05/02, encaissée le 03/03
+      makeTransaction({ id: "late", amount: 50, transactionDate: "2026-03-03", contributionScheduleId: "s-1", contributionDueDate: "2026-02-05" }),
+      makeTransaction({ id: "gift", amount: 20, transactionDate: "2026-03-12" }),
+      makeTransaction({ id: "expense", type: "expense", amount: 30.5, transactionDate: "2026-03-20" }),
+    ];
+    const march = calculateYearlyBreakdown(transactions, [schedule], [], 2026)[2];
+    expect(march.contributionIncomeCents).toBe(5000);
+    expect(march.rentalIncomeCents + march.contributionIncomeCents + march.otherIncomeCents - march.expenseCents).toBe(march.balanceCents);
+    // Le suivi attendu / reçu reste rattaché à l'échéance (février)
+    expect(calculateYearlyBreakdown(transactions, [schedule], [], 2026)[1].receivedContributionCents).toBe(5000);
   });
 });

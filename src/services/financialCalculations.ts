@@ -16,9 +16,12 @@ export interface FinancialMonthSummary {
   incomeCents: number;
   rentalIncomeCents: number; // Locations
   otherIncomeCents: number; // Autres revenus
+  /** Versements des propriétaires encaissés dans la période (date de la transaction). */
+  contributionIncomeCents: number;
   expenseCents: number;
   balanceCents: number;
   expectedContributionCents: number;
+  /** Versements rattachés aux échéances de la période (attendu vs reçu), quelle que soit leur date d'encaissement. */
   receivedContributionCents: number;
   projectedRentalCents: number;
 }
@@ -159,6 +162,11 @@ const calculatePeriodSummary = (
     (sum, t) => sum + (t.type === "income" && t.source !== "rental" && !t.contributionScheduleId ? toCents(t.amount) : 0),
     0
   );
+  // ROADMAP FIN-02 : même date que le solde, pour que Locations + Versements + Autres − Dépenses = Solde.
+  const contributionIncomeCents = datedTransactions.reduce(
+    (sum, t) => sum + (t.type === "income" && t.source !== "rental" && t.contributionScheduleId ? toCents(t.amount) : 0),
+    0
+  );
   const expenseCents = datedTransactions.reduce((sum, transaction) => sum + (transaction.type === "expense" ? toCents(transaction.amount) : 0), 0);
   const expectedContributionCents = contributions.reduce((sum, contribution) => sum + toCents(contribution.amount), 0);
   const receivedContributionCents = contributions.reduce(
@@ -171,6 +179,7 @@ const calculatePeriodSummary = (
     incomeCents,
     rentalIncomeCents,
     otherIncomeCents,
+    contributionIncomeCents,
     expenseCents,
     balanceCents: incomeCents - expenseCents,
     expectedContributionCents,
@@ -198,6 +207,7 @@ export const calculateFinancialSummary = (
     incomeCents: summary.incomeCents,
     rentalIncomeCents: summary.rentalIncomeCents,
     otherIncomeCents: summary.otherIncomeCents,
+    contributionIncomeCents: summary.contributionIncomeCents,
     expenseCents: summary.expenseCents,
     balanceCents: summary.balanceCents,
     expectedContributionCents: summary.expectedContributionCents,
