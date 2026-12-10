@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import type { ModalProps } from "../../types";
+import type { ModalProps } from "../../componentProps";
 import { X } from "lucide-react";
 import { getFocusableElements, isTopModal, openModalCount, pushModal } from "./modalStack";
 

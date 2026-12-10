@@ -52,7 +52,8 @@ VITE_SUPABASE_ANON_KEY=<anon-key-publique>
 
 ```
 src/
-├── types.ts                        # ✅ Source de vérité — toutes les interfaces TypeScript
+├── types.ts                        # ✅ Source de vérité — types métier
+├── componentProps.ts               # Props des composants et des pages
 ├── App.tsx                         # Point d'entrée, routing, gestion des vues principales
 ├── main.tsx
 │
@@ -168,6 +169,8 @@ const ParentComponent = () => <SubComponent />;
 ---
 
 ## Types TypeScript (`types.ts`)
+
+Les types métier (membres, locations, finances, notifications…) sont dans `types.ts`. Les props des composants et des pages sont dans `componentProps.ts` (ROADMAP FE-06).
 
 ```typescript
 // types.ts — source de vérité unique

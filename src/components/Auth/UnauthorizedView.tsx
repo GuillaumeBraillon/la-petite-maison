@@ -1,5 +1,5 @@
 import { ShieldX, LogOut } from "lucide-react";
-import type { UnauthorizedViewProps } from "../../types";
+import type { UnauthorizedViewProps } from "../../componentProps";
 import { Button } from "../ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
 

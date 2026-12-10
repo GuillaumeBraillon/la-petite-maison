@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import type { PublicPageImageGridProps } from "../../types";
+import type { PublicPageImageGridProps } from "../../componentProps";
 import { Lightbox } from "./Lightbox";
 
 const MAX_FILE_SIZE_MB = 5;

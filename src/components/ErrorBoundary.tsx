@@ -1,6 +1,6 @@
 import { Component } from "react";
 import type { ErrorInfo, ReactNode } from "react";
-import type { ErrorBoundaryProps } from "../types";
+import type { ErrorBoundaryProps } from "../componentProps";
 import { logger } from "../services/logger";
 
 // ------------------------------------------------------------

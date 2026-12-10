@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useId } from "react";
 import type { KeyboardEvent } from "react";
-import type { ComboboxOption, ComboboxProps } from "../../types";
+import type { ComboboxOption, ComboboxProps } from "../../componentProps";
 
 export type { ComboboxOption };
 

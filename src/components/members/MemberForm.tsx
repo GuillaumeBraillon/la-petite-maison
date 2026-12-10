@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import type { MemberRole, MemberFormValues, MemberFormProps } from "../../types";
+import type { MemberRole, MemberFormValues } from "../../types";
+import type { MemberFormProps } from "../../componentProps";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";

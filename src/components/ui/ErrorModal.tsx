@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { AlertTriangle } from "lucide-react";
-import type { ErrorModalProps } from "../../types";
+import type { ErrorModalProps } from "../../componentProps";
 import { ErrorShareButton } from "./ErrorShareButton";
 import { isTopModal, openModalCount, pushModal } from "./modalStack";
 

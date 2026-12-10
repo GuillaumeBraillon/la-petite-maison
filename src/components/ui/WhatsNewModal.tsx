@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { Modal } from "./Modal";
 import { Button } from "./Button";
-import type { WhatsNewModalProps } from "../../types";
+import type { WhatsNewModalProps } from "../../componentProps";
 
 // ------------------------------------------------------------
 // Helpers

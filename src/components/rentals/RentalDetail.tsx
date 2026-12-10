@@ -1,6 +1,7 @@
 import { CalendarDays, Users, Euro, Zap, FileText, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
-import type { RentalStatus, RentalDetailProps, DetailRowProps } from "../../types";
+import type { RentalStatus } from "../../types";
+import type { RentalDetailProps, DetailRowProps } from "../../componentProps";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";

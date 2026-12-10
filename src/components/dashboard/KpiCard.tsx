@@ -1,4 +1,4 @@
-import type { KpiCardProps } from "../../types";
+import type { KpiCardProps } from "../../componentProps";
 import { Card } from "../ui/Card";
 
 // ------------------------------------------------------------

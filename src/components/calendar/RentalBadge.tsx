@@ -1,4 +1,4 @@
-import type { RentalBadgeProps } from "../../types";
+import type { RentalBadgeProps } from "../../componentProps";
 import { Avatar } from "../ui/Avatar";
 import { RENTAL_STATUS_BADGE_COLOR_MAP } from "../../services/rentalStatus";
 import { getDurationDays, formatDateShort } from "../../utils/rentalUtils";

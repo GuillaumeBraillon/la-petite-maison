@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback } from "react";
-import type { AppError, ErrorProviderProps } from "../types";
+import type { AppError } from "../types";
+import type { ErrorProviderProps } from "../componentProps";
 
 // ------------------------------------------------------------
 // Types

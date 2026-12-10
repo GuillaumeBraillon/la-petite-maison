@@ -1,4 +1,4 @@
-import type { AvatarProps, AvatarSize } from "../../types";
+import type { AvatarProps, AvatarSize } from "../../componentProps";
 
 const SIZE_CLASS_MAP: Record<AvatarSize, string> = {
   xs: "w-4 h-4 text-[10px]",

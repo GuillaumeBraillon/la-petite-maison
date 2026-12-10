@@ -1,6 +1,6 @@
 import { Button } from "./Button";
 import type { FC } from "react";
-import type { SelectControl, FilterBarProps } from "../../types";
+import type { SelectControl, FilterBarProps } from "../../componentProps";
 
 export type { SelectControl };
 

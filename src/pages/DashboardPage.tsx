@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { DashboardPageProps } from "../types";
+import type { DashboardPageProps } from "../componentProps";
 import { ArrowRight, MessageSquare } from "lucide-react";
 import { DashboardStats } from "../components/dashboard/DashboardStats";
 import { fetchSuggestionMessageCount } from "../services/api";

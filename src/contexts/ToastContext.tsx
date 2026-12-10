@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { ToastProviderProps } from "../types";
+import type { ToastProviderProps } from "../componentProps";
 
 export type ToastVariant = "success" | "error" | "info" | "warning";
 

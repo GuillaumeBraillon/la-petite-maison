@@ -5,6 +5,13 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.112] - 2026-12-10
+
+### Modifié
+
+- **`types.ts` séparé** (ROADMAP FE-06, partiel) : les 49 types de props des composants et des pages passent dans `src/componentProps.ts` ; `types.ts` (761 → 372 lignes) ne garde que les types métier et n'importe plus rien (fin de l'import inversé depuis `services/changelogParser`). Imports mis à jour dans 45 fichiers. Documentation : `CLAUDE.md`, `.github/copilot-instructions.md`.
+- **Nouveautés** (ROADMAP OPS-05) : 19 anciennes entrées de `WHATS_NEW.md` sans changement notable pour les membres (sécurité en coulisses, performance, ménage du code, outillage : 0.3.34, 0.3.37, 0.3.60, 0.3.62, 0.3.76 à 0.3.79, 0.3.84 à 0.3.87, 0.3.91, 0.3.92, 0.3.102 à 0.3.104, 0.3.106, 0.3.107) passent en versions techniques et disparaissent de l'historique des nouveautés.
+
 ## [0.3.111] - 2026-12-10
 
 ### Modifié

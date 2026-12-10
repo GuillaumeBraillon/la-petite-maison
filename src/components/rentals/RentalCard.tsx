@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { CalendarDays, Users, Euro, Pencil, Trash2, Zap, FileText, CalendarPlus } from "lucide-react";
-import type { RentalCardProps } from "../../types";
+import type { RentalCardProps } from "../../componentProps";
 import { Card } from "../ui/Card";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";

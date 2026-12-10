@@ -1,4 +1,4 @@
-import type { BadgeVariant, BadgeProps } from "../../types";
+import type { BadgeVariant, BadgeProps } from "../../componentProps";
 
 // ------------------------------------------------------------
 // Styles

@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
-import type { SuggestionCategory, SuggestionMessage, SuggestionsPageProps } from "../types";
+import type { SuggestionCategory, SuggestionMessage } from "../types";
+import type { SuggestionsPageProps } from "../componentProps";
 import { getPermissions } from "../services/permissions";
 import { fetchSuggestionMessages, fetchSuggestionVotes } from "../services/api";
 import { createSuggestionMessage, updateSuggestionMessage, deleteSuggestionMessage, setSuggestionVote } from "../services/apiCrud";

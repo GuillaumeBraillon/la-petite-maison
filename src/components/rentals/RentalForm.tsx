@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import type { Rental, RentalStatus, RentalFormValues, RentalFormProps } from "../../types";
+import type { Rental, RentalStatus, RentalFormValues } from "../../types";
+import type { RentalFormProps } from "../../componentProps";
 import {
   getDurationDays,
   formatDateLabelLong,

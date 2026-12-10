@@ -1,4 +1,4 @@
-import type { CalendarCellProps } from "../../types";
+import type { CalendarCellProps } from "../../componentProps";
 import { RentalBadge } from "./RentalBadge";
 import { clickOnEnterOrSpace } from "../../utils/keyboardActivation";
 

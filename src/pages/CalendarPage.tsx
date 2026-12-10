@@ -1,4 +1,4 @@
-import type { RentalsMembersPageSharedProps } from "../types";
+import type { RentalsMembersPageSharedProps } from "../componentProps";
 import { CalendarView } from "../components/calendar/CalendarView";
 import { RentalDialogs } from "../components/rentals/RentalDialogs";
 import { useRentalModals } from "../hooks/useRentalModals";

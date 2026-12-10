@@ -76,5 +76,5 @@ Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris
 - Never define a React component inside another component's body ("Atomic Design" rule). Extract it to its own file, using `components/ui/` for reusable atoms and molecules.
 - Use arrow-function `const` components with explicitly typed props.
 - Do not use `any`; use `unknown` instead. Unused args must be prefixed with `_` (ESLint rule).
-- `types.ts` is the single source of truth for app types.
+- `types.ts` is the single source of truth for app (domain) types. Props of components and pages live in `componentProps.ts`.
 - Use Tailwind classes. Avoid inline styles.

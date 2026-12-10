@@ -1,5 +1,5 @@
 import { Pencil, Trash2 } from "lucide-react";
-import type { RentalTableRowProps } from "../../types";
+import type { RentalTableRowProps } from "../../componentProps";
 import { Avatar } from "../ui/Avatar";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";

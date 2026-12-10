@@ -1,5 +1,5 @@
 import { X, AlertCircle } from "lucide-react";
-import type { ErrorDisplayProps } from "../../types";
+import type { ErrorDisplayProps } from "../../componentProps";
 import { ErrorShareButton } from "./ErrorShareButton";
 
 // ------------------------------------------------------------

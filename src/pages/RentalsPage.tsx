@@ -1,6 +1,7 @@
 import { LayoutGrid, PlusCircle, Table2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import type { RentalStatusFilter, RentalPaymentFilter, RentalsPageProps, RentalViewMode } from "../types";
+import type { RentalStatusFilter, RentalPaymentFilter, RentalViewMode } from "../types";
+import type { RentalsPageProps } from "../componentProps";
 import { getPermissions, getRentalActionPermissions } from "../services/permissions";
 import { useError } from "../contexts/ErrorContext";
 import { useCreateSubMember } from "../hooks/useCreateSubMember";

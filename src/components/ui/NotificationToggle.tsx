@@ -1,5 +1,5 @@
 import { Bell, BellOff } from "lucide-react";
-import type { NotificationToggleProps } from "../../types";
+import type { NotificationToggleProps } from "../../componentProps";
 import { Button } from "./Button";
 import { usePushNotifications } from "../../hooks/usePushNotifications";
 

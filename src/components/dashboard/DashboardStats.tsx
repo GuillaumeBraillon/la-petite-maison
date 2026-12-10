@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Euro, Clock, Zap } from "lucide-react";
-import type { Rental, Member, RentalStatus, RentalPaymentFilter, DashboardStatsProps } from "../../types";
+import type { Rental, Member, RentalStatus, RentalPaymentFilter } from "../../types";
+import type { DashboardStatsProps } from "../../componentProps";
 import { KpiCard } from "./KpiCard";
 import { Card } from "../ui/Card";
 import {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Home, Eye, EyeOff, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
-import type { LoginViewProps } from "../../types";
+import type { LoginViewProps } from "../../componentProps";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";

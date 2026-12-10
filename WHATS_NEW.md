@@ -3,6 +3,10 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.112] - 10 décembre 2026
+
+_Version technique : rien ne change pour vous._
+
 ## [0.3.111] - 10 décembre 2026
 
 _Version technique : rien ne change pour vous._
@@ -21,15 +25,11 @@ _Version technique : rien ne change pour vous._
 
 ## [0.3.107] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Finances** : rien ne change à l'écran. Les catégories « Locations » et « Versements des propriétaires » sont mieux protégées en interne.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.106] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Rien de visible** : nettoyage interne du code, pour le rendre plus sûr à faire évoluer.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.105] - 10 décembre 2026
 
@@ -39,21 +39,15 @@ _Version technique : rien ne change pour vous._
 
 ## [0.3.104] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Comptes plus fiables** : le coût de l'électricité est arrondi au centime, et les listes restent complètes même quand elles deviennent très longues.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.103] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Notifications** : une personne dont l'accès au site est retiré ne garde plus d'inscription aux notifications. Rien ne change pour vous.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.102] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Site mieux protégé** : des protections supplémentaires ont été ajoutées en coulisses. Rien ne change dans votre utilisation.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.101] - 10 décembre 2026
 
@@ -116,15 +110,11 @@ _Version technique : rien ne change pour vous._
 
 ## [0.3.92] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Maintenance** : pas de changement visible, seulement des outils pour mettre à jour l'application plus sûrement.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.91] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Sécurité renforcée** : quelques protections supplémentaires en coulisses, notamment pour les fichiers d'agenda des réservations et les photos de la page de présentation (5 Mo maximum).
+_Version technique : rien ne change pour vous._
 
 ## [0.3.90] - 10 décembre 2026
 
@@ -146,27 +136,19 @@ _Version technique : rien ne change pour vous._
 
 ## [0.3.87] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Emails plus sûrs** : un nom contenant des caractères spéciaux (par exemple « & » ou « < ») s'affiche correctement dans les emails, sans pouvoir en modifier la mise en page.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.86] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Pages plus réactives** : le calendrier, le tableau de bord et la liste des locations recalculent moins souvent leur contenu.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.85] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Coulisses** : les outils de préparation des mises à jour sont maintenant partagés avec le code. Rien ne change dans l'application.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.84] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Coulisses** : les notes de version sont maintenant publiées pour chaque mise à jour, même quand plusieurs arrivent en même temps. Rien ne change dans l'application.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.83] - 10 décembre 2026
 
@@ -195,27 +177,19 @@ _Version technique : rien ne change pour vous._
 
 ## [0.3.79] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Calendrier plus rapide** : les vacances scolaires sont gardées en mémoire sur votre appareil pendant une semaine au lieu d'être rechargées à chaque ouverture.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.78] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Application plus légère** : la page de présentation de la maison se charge séparément, et l'affichage des messages de confirmation ralentit moins l'application.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.77] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Textes harmonisés** : les messages et les noms de statut sont désormais écrits à un seul endroit, pour rester identiques partout dans l'application.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.76] - 10 décembre 2026
 
-### Ce qui change pour vous
-
-- **Ménage technique** : du code inutilisé a été retiré. Rien ne change pour vous, si ce n'est qu'une erreur n'apparaît plus en double sur le tableau de bord.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.75] - 10 décembre 2026
 
@@ -306,10 +280,7 @@ _Version technique : rien ne change pour vous._
 
 ## [0.3.62] - 9 décembre 2026
 
-### Ce qui change pour vous
-
-- **Notifications plus sûres** : le bouton « Ouvrir » d'une notification vous emmène toujours vers une page de La Petite Maison, jamais vers un autre site.
-- **Inscriptions plus sûres** : une demande d'accès correspond toujours à l'adresse email avec laquelle la personne s'est connectée.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.61] - 9 décembre 2026
 
@@ -320,9 +291,7 @@ _Version technique : rien ne change pour vous._
 
 ## [0.3.60] - 9 décembre 2026
 
-### Ce qui change pour vous
-
-- **Petites améliorations en coulisses** : rien ne change dans l'utilisation de l'application. Cette version prépare le terrain pour les prochaines améliorations de sécurité et de fiabilité.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.59] - 2 novembre 2026
 
@@ -504,9 +473,7 @@ _Version technique : rien ne change pour vous._
 
 ## [0.3.37] - 7 avril 2026
 
-### Ce qui change pour vous
-
-- **Support plus simple** : un outil de test réservé à l'administration a été ajouté en développement pour faciliter les vérifications et le debug des différents profils de l'application.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.36] - 6 avril 2026
 
@@ -523,10 +490,7 @@ _Version technique : rien ne change pour vous._
 
 ## [0.3.34] - 6 avril 2026
 
-### Ce qui change pour vous
-
-- **Petites améliorations en coulisses** : plusieurs optimisations ont été faites dans l'application pour la rendre plus fluide et plus cohérente au quotidien.
-- **Un souci à signaler ?** : si vous remarquez un bug ou quelque chose d'inhabituel, pensez à prévenir l'administrateur du site pour qu'il puisse regarder ça rapidement.
+_Version technique : rien ne change pour vous._
 
 ## [0.3.33] - 6 avril 2026
 

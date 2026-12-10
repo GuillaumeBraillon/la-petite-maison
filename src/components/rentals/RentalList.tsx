@@ -1,5 +1,5 @@
 import { CalendarX } from "lucide-react";
-import type { RentalListProps } from "../../types";
+import type { RentalListProps } from "../../componentProps";
 import { getRentalActionPermissions } from "../../services/permissions";
 import { RentalCard } from "./RentalCard";
 import { RentalTableRow } from "./RentalTableRow";

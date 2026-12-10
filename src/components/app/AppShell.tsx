@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from "react";
-import type { AppShellProps, Member } from "../../types";
+import type { Member } from "../../types";
+import type { AppShellProps } from "../../componentProps";
 import { version as appVersion } from "../../../package.json";
 import { useError } from "../../contexts/ErrorContext";
 import { usePWAInstall } from "../../hooks/usePWAInstall";

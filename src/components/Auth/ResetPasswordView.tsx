@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Lock, Eye, EyeOff } from "lucide-react";
-import type { ResetPasswordViewProps } from "../../types";
+import type { ResetPasswordViewProps } from "../../componentProps";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";

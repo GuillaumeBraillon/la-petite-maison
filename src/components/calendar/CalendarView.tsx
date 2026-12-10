@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, PlusCircle } from "lucide-react";
-import type { CalendarViewProps } from "../../types";
+import type { CalendarViewProps } from "../../componentProps";
 import { CalendarCell } from "./CalendarCell";
 import { RentalBadge } from "./RentalBadge";
 import { DAYS_OF_WEEK, isSameDay, buildCalendarDays, buildRentalsByDay, formatDayLabel, getDayKey, getISOWeekNumber } from "../../utils/calendarUtils";

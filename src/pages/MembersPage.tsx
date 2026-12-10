@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
-import type { Member, MembersPageSharedProps } from "../types";
+import type { Member } from "../types";
+import type { MembersPageSharedProps } from "../componentProps";
 import { getPermissions } from "../services/permissions";
 import { MemberList } from "../components/members/MemberList";
 import { FilterBar } from "../components/ui/FilterBar";

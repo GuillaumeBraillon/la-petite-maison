@@ -1,5 +1,5 @@
 import { Mail, MapPin, Pencil, Trash2 } from "lucide-react";
-import type { MemberCardProps } from "../../types";
+import type { MemberCardProps } from "../../componentProps";
 import { Card } from "../ui/Card";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";

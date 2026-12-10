@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Save, X } from "lucide-react";
-import type { PublicPageEditorProps, PublicPageContent } from "../../types";
+import type { PublicPageContent } from "../../types";
+import type { PublicPageEditorProps } from "../../componentProps";
 import { PublicPageImageGrid } from "./PublicPageImageGrid";
 import { RichTextArea } from "./RichTextArea";
 

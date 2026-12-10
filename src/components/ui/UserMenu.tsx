@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
-import type { UserMenuProps } from "../../types";
+import type { UserMenuProps } from "../../componentProps";
 import { UserInfoCard } from "./UserInfoCard";
 import { Avatar } from "./Avatar";
 import { useUserNotifications } from "../../hooks/useUserNotifications";

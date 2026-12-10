@@ -1,5 +1,5 @@
 import { Users } from "lucide-react";
-import type { MemberListProps } from "../../types";
+import type { MemberListProps } from "../../componentProps";
 import { MemberCard } from "./MemberCard";
 
 // ------------------------------------------------------------

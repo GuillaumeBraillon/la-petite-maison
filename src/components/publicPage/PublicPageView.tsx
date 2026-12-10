@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft, Pencil, Share2, Check } from "lucide-react";
-import type { PublicPageViewProps } from "../../types";
+import type { PublicPageViewProps } from "../../componentProps";
 import { PublicPageImageGrid } from "./PublicPageImageGrid";
 import { MarkdownContent } from "./MarkdownContent";
 
