@@ -2,6 +2,7 @@ import { LayoutGrid, PlusCircle, Table2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { RentalStatusFilter, RentalPaymentFilter, RentalViewMode } from "../types";
 import type { RentalsPageProps } from "../componentProps";
+import { useAppDataContext } from "../contexts/AppDataContext";
 import { getPermissions, getRentalActionPermissions } from "../services/permissions";
 import { useError } from "../contexts/ErrorContext";
 import { useCreateSubMember } from "../hooks/useCreateSubMember";
@@ -26,17 +27,15 @@ const VIEW_MODE_OPTIONS: ViewModeOption<RentalViewMode>[] = [
 // ------------------------------------------------------------
 
 export const RentalsPage = ({
-  rentals,
-  members,
-  currentMember,
-  onRefresh,
   initialStatusFilter,
   initialOwnerFilter,
   initialPaymentFilter,
   initialRentalIdToOpen,
   onInitialRentalOpenHandled,
 }: RentalsPageProps) => {
-  const handleCreateSubMember = useCreateSubMember({ onRefresh });
+  const { rentals, members, currentMember: contextMember } = useAppDataContext();
+  const currentMember = contextMember ?? undefined;
+  const handleCreateSubMember = useCreateSubMember();
   const {
     formOpen,
     detailOpen,
@@ -56,7 +55,7 @@ export const RentalsPage = ({
     confirmDelete,
     handleStatusChange,
     handleTogglePayment,
-  } = useRentalModals({ currentMember: currentMember ?? null, rentals, onRefresh });
+  } = useRentalModals();
 
   const permissions = getPermissions(currentMember ?? null);
   const selectedRentalActions = selected ? getRentalActionPermissions(currentMember ?? null, selected) : null;

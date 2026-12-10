@@ -1,8 +1,9 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import type { Member } from "../../types";
 import type { AppShellProps } from "../../componentProps";
 import { version as appVersion } from "../../../package.json";
 import { useError } from "../../contexts/ErrorContext";
+import { AppDataProvider, type AppDataContextValue } from "../../contexts/AppDataContext";
 import { usePWAInstall } from "../../hooks/usePWAInstall";
 import { useWhatsNew } from "../../hooks/useWhatsNew";
 import { usePushNotifications } from "../../hooks/usePushNotifications";
@@ -38,8 +39,24 @@ export const AppShell = ({ session }: AppShellProps) => {
     [openDeepLink]
   );
 
-  const { currentMember, members, rentals, loading, refresh, setCurrentMemberEmailNotifications } = useAppData(session, handleDataLoaded);
+  const { currentMember, members, rentals, loading, refresh, setCurrentMemberEmailNotifications, saveRentalLocally, removeRentalLocally } = useAppData(
+    session,
+    handleDataLoaded
+  );
   const { canUseDebugImpersonation, effectiveCurrentMember, setDebugMemberId } = useDebugImpersonation(currentMember, members);
+  const appData = useMemo<AppDataContextValue>(
+    () => ({
+      currentMember: effectiveCurrentMember,
+      members,
+      rentals,
+      refresh: async () => {
+        await refresh();
+      },
+      saveRentalLocally,
+      removeRentalLocally,
+    }),
+    [effectiveCurrentMember, members, rentals, refresh, saveRentalLocally, removeRentalLocally]
+  );
 
   // Rediriger vers le calendrier si la vue n'est pas accessible au rôle du membre.
   useEffect(() => {
@@ -79,24 +96,20 @@ export const AppShell = ({ session }: AppShellProps) => {
         {loading ? (
           <LoadingScreen />
         ) : (
-          <AppViewRouter
-            view={view}
-            rentals={rentals}
-            members={members}
-            currentMember={effectiveCurrentMember}
-            onRefresh={async () => {
-              await refresh();
-            }}
-            rentalsStatusFilter={navigation.rentalsStatusFilter}
-            rentalsOwnerFilter={navigation.rentalsOwnerFilter}
-            rentalsPaymentFilter={navigation.rentalsPaymentFilter}
-            rentalToOpenId={navigation.rentalToOpenId}
-            onOpenRentalsWithStatus={navigation.openRentalsWithStatus}
-            onOpenRentalsWithPayment={navigation.openRentalsWithPayment}
-            onOpenSuggestions={() => navigation.changeView("suggestions")}
-            onOpenRental={navigation.openRental}
-            onInitialRentalOpenHandled={navigation.handleInitialRentalOpenHandled}
-          />
+          <AppDataProvider value={appData}>
+            <AppViewRouter
+              view={view}
+              rentalsStatusFilter={navigation.rentalsStatusFilter}
+              rentalsOwnerFilter={navigation.rentalsOwnerFilter}
+              rentalsPaymentFilter={navigation.rentalsPaymentFilter}
+              rentalToOpenId={navigation.rentalToOpenId}
+              onOpenRentalsWithStatus={navigation.openRentalsWithStatus}
+              onOpenRentalsWithPayment={navigation.openRentalsWithPayment}
+              onOpenSuggestions={() => navigation.changeView("suggestions")}
+              onOpenRental={navigation.openRental}
+              onInitialRentalOpenHandled={navigation.handleInitialRentalOpenHandled}
+            />
+          </AppDataProvider>
         )}
       </AppShellLayout>
 

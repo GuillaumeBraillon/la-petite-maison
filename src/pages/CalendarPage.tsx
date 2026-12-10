@@ -1,17 +1,19 @@
-import type { RentalsMembersPageSharedProps } from "../componentProps";
 import { CalendarView } from "../components/calendar/CalendarView";
 import { RentalDialogs } from "../components/rentals/RentalDialogs";
 import { useRentalModals } from "../hooks/useRentalModals";
 import { getPermissions, getRentalActionPermissions } from "../services/permissions";
 import { useCreateSubMember } from "../hooks/useCreateSubMember";
+import { useAppDataContext } from "../contexts/AppDataContext";
 
 // ------------------------------------------------------------
 // Page
 // ------------------------------------------------------------
 
-export const CalendarPage = ({ rentals, members, currentMember, onRefresh }: RentalsMembersPageSharedProps) => {
+export const CalendarPage = () => {
+  const { rentals, members, currentMember: contextMember } = useAppDataContext();
+  const currentMember = contextMember ?? undefined;
   const permissions = getPermissions(currentMember ?? null);
-  const handleCreateSubMember = useCreateSubMember({ onRefresh });
+  const handleCreateSubMember = useCreateSubMember();
   const {
     formOpen,
     detailOpen,
@@ -31,7 +33,7 @@ export const CalendarPage = ({ rentals, members, currentMember, onRefresh }: Ren
     confirmDelete,
     handleStatusChange,
     handleTogglePayment,
-  } = useRentalModals({ currentMember: currentMember ?? null, rentals, onRefresh });
+  } = useRentalModals();
 
   const selectedRentalActions = selected ? getRentalActionPermissions(currentMember ?? null, selected) : null;
   const editingRentalActions = editing && editing.id ? getRentalActionPermissions(currentMember ?? null, editing) : null;

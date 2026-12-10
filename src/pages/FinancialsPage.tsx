@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import type { FinancialTransactionFilters, Member, Rental } from "../types";
+import type { FinancialTransactionFilters } from "../types";
 import { useFinancials } from "../hooks/useFinancials";
+import { useAppDataContext } from "../contexts/AppDataContext";
 import { useFinancialMutations } from "../hooks/useFinancialMutations";
 import {
   calculateFinancialSummary,
@@ -31,15 +32,13 @@ import { ProjectedRentalList } from "../components/finances/ProjectedRentalList"
 import { UndatedTransactionsNotice } from "../components/finances/UndatedTransactionsNotice";
 
 interface FinancialsPageProps {
-  members: Member[];
-  rentals: Rental[];
-  currentMember: Member | null;
   onOpenRental: (rentalId: string) => void;
 }
 
 const ALL_TRANSACTIONS: FinancialTransactionFilters = { type: "all", categoryId: "all", ownerId: "all" };
 
-export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }: FinancialsPageProps) => {
+export const FinancialsPage = ({ onOpenRental }: FinancialsPageProps) => {
+  const { members, rentals, currentMember } = useAppDataContext();
   const { categories, transactions, schedules, loading, error, refresh } = useFinancials(currentMember);
   const permissions = getPermissions(currentMember);
   const canManage = permissions.manageFinances;

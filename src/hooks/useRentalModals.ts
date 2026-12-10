@@ -1,7 +1,8 @@
 import { useState, useCallback, useMemo, useRef } from "react";
-import type { Member, Rental, RentalStatus } from "../types";
+import type { Rental, RentalStatus } from "../types";
 import { useError } from "../contexts/ErrorContext";
 import { useToast } from "../contexts/ToastContext";
+import { useAppDataContext } from "../contexts/AppDataContext";
 import { createRental, updateRental, deleteRental } from "../services/apiCrud";
 import { notifyPaymentToggled } from "../services/rentalNotifications";
 import { TOAST_MESSAGES } from "../services/messageCatalog";
@@ -15,16 +16,14 @@ import { isLocalEnv } from "../utils/env";
 // Hook
 // ------------------------------------------------------------
 
-interface UseRentalModalsOptions {
-  currentMember?: Member | null;
-  /** Liste à jour des locations : la fiche affichée en est toujours relue (ROADMAP DATA-02). */
-  rentals?: Rental[];
-  onRefresh: () => Promise<void>;
-}
-
-const NO_RENTALS: Rental[] = [];
-
-export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, onRefresh }: UseRentalModalsOptions) => {
+/**
+ * Fenêtres et actions des locations (formulaire, fiche, suppression, statut, paiement).
+ * Les locations viennent de `AppDataContext` : la fiche affichée en est toujours relue
+ * (ROADMAP DATA-02), et chaque action remplace localement la ligne renvoyée par la base
+ * au lieu de tout recharger (ROADMAP FE-06).
+ */
+export const useRentalModals = () => {
+  const { currentMember, rentals, saveRentalLocally, removeRentalLocally } = useAppDataContext();
   const [formOpen, setFormOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [editing, setEditing] = useState<Rental | null>(null);
@@ -129,7 +128,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
             return;
           }
 
-          await updateRental(editing.id, changes, editing.status);
+          saveRentalLocally(await updateRental(editing.id, changes, editing.status));
           showToast({
             variant: "success",
             ...(mustRequeue ? TOAST_MESSAGES.rental.requeued : TOAST_MESSAGES.rental.updated),
@@ -156,13 +155,12 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
                 actualEndDate: undefined,
               };
 
-          await createRental(createPayload);
+          saveRentalLocally(await createRental(createPayload));
           showToast({
             variant: "success",
             ...TOAST_MESSAGES.rental.created,
           });
         }
-        await onRefresh();
         closeForm();
       } catch (err) {
         const appError = buildAppError({
@@ -174,7 +172,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
         setError(appError);
       }
     },
-    [editing, currentMember, onRefresh, closeForm, setError, showToast, denyAction]
+    [editing, currentMember, saveRentalLocally, closeForm, setError, showToast, denyAction]
   );
 
   const requestDelete = useCallback((rental: Rental) => {
@@ -197,7 +195,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
 
       setDeletingRental(true);
       await deleteRental(rentalToDelete.id);
-      await onRefresh();
+      removeRentalLocally(rentalToDelete.id);
       closeDetail();
       closeForm();
       setRentalToDelete(null);
@@ -216,7 +214,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
     } finally {
       setDeletingRental(false);
     }
-  }, [rentalToDelete, deletingRental, currentMember, onRefresh, closeDetail, closeForm, setError, showToast, denyAction]);
+  }, [rentalToDelete, deletingRental, currentMember, removeRentalLocally, closeDetail, closeForm, setError, showToast, denyAction]);
 
   const handleDelete = useCallback(
     async (rental: Rental) => {
@@ -247,8 +245,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
         pendingActionsRef.current.add(rentalId);
         acquired = true;
 
-        await updateRental(rentalId, { status: newStatus }, targetRental.status);
-        await onRefresh();
+        saveRentalLocally(await updateRental(rentalId, { status: newStatus }, targetRental.status));
         const statusToast = TOAST_MESSAGES.rental.statusUpdated(getRentalStatusLabel(newStatus));
         showToast({
           variant: "success",
@@ -266,7 +263,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
         if (acquired) pendingActionsRef.current.delete(rentalId);
       }
     },
-    [rentals, currentMember, onRefresh, setError, showToast, denyAction]
+    [rentals, currentMember, saveRentalLocally, setError, showToast, denyAction]
   );
 
   const handleTogglePayment = useCallback(
@@ -288,7 +285,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
         const updated = await updateRental(rental.id, { isPaid: markingAsPaid, notes: updatedNotes });
         // Seul déclencheur hors apiCrud : même garde, pour ne pas prévenir la famille depuis un poste de dev (ROADMAP DATA-06).
         if (!isLocalEnv()) void notifyPaymentToggled(updated);
-        await onRefresh();
+        saveRentalLocally(updated);
         showToast({
           variant: "success",
           ...(rental.isPaid ? TOAST_MESSAGES.rental.paymentCancelled : TOAST_MESSAGES.rental.paymentConfirmed),
@@ -305,7 +302,7 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
         if (acquired) pendingActionsRef.current.delete(rental.id);
       }
     },
-    [rentals, currentMember, onRefresh, setError, showToast, denyAction]
+    [rentals, currentMember, saveRentalLocally, setError, showToast, denyAction]
   );
 
   return {

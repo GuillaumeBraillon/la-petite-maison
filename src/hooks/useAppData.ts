@@ -3,6 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import type { Member, Rental } from "../types";
 import { fetchCurrentMember, fetchMembers, fetchRentals } from "../services/api";
 import { useError } from "../contexts/ErrorContext";
+import { removeRental, upsertRental } from "../utils/rentalCollection";
 
 /**
  * Données partagées par toutes les vues : membre courant, membres et locations.
@@ -59,5 +60,15 @@ export const useAppData = (session: Session, onLoaded: (member: Member | null) =
     setCurrentMember((prev) => (prev ? { ...prev, emailNotificationsEnabled: enabled } : prev));
   }, []);
 
-  return { currentMember, members, rentals, loading, refresh, setCurrentMemberEmailNotifications };
+  // ROADMAP FE-06 : après une action sur une location, on remplace la ligne renvoyée par
+  // la base au lieu de recharger le membre courant, tous les membres et toutes les locations.
+  const saveRentalLocally = useCallback((rental: Rental): void => {
+    setRentals((current) => upsertRental(current, rental));
+  }, []);
+
+  const removeRentalLocally = useCallback((rentalId: string): void => {
+    setRentals((current) => removeRental(current, rentalId));
+  }, []);
+
+  return { currentMember, members, rentals, loading, refresh, setCurrentMemberEmailNotifications, saveRentalLocally, removeRentalLocally };
 };

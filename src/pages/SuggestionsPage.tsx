@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import type { SuggestionCategory, SuggestionMessage } from "../types";
-import type { SuggestionsPageProps } from "../componentProps";
+import { useAppDataContext } from "../contexts/AppDataContext";
 import { getPermissions } from "../services/permissions";
 import { fetchSuggestionMessages, fetchSuggestionVotes } from "../services/api";
 import { createSuggestionMessage, updateSuggestionMessage, deleteSuggestionMessage, setSuggestionVote } from "../services/apiCrud";
@@ -18,7 +18,9 @@ import { useToast } from "../contexts/ToastContext";
 const messageCountFor = (messages: SuggestionMessage[], category: SuggestionCategory): number =>
   messages.filter((message) => message.category === category).length;
 
-export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps) => {
+export const SuggestionsPage = () => {
+  const { members, currentMember: contextMember } = useAppDataContext();
+  const currentMember = contextMember ?? undefined;
   const [messages, setMessages] = useState<SuggestionMessage[]>([]);
   const [votes, setVotes] = useState<Awaited<ReturnType<typeof fetchSuggestionVotes>>>([]);
   const [loading, setLoading] = useState(true);

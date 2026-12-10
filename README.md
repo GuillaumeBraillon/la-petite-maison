@@ -150,18 +150,18 @@ src/
 
 ```mermaid
 flowchart TD
-  A["App.tsx (AppShell)<br/>refresh() : membre courant + membres + locations"] --> R["AppViewRouter<br/>(vue = état local, pas de routeur)"]
+  A["AppShell + AppDataContext<br/>membre courant + membres + locations"] --> R["AppViewRouter<br/>(vue = état local, pas de routeur)"]
   R --> P1["DashboardPage"]
   R --> P2["CalendarPage"]
   R --> P3["RentalsPage"]
   R --> P4["MembersPage"]
   R --> P5["SuggestionsPage<br/>(charge ses propres données)"]
   R --> P6["FinancialsPage (lazy)<br/>useFinancials()"]
-  P3 -->|"mutation via apiCrud<br/>puis onRefresh()"| A
+  P3 -->|"mutation via apiCrud<br/>puis mise à jour locale de la ligne"| A
 ```
 
-- `App.tsx` charge **une fois** le membre courant, la liste des membres et celle des locations, puis les transmet aux pages par props.
-- Après chaque création, modification ou suppression, la page appelle `onRefresh()`, qui recharge tout.
+- `AppShell` charge **une fois** le membre courant, la liste des membres et celle des locations, et les partage par `AppDataContext` (`useAppDataContext()` dans les pages et les hooks).
+- Après une action sur une location, la ligne renvoyée par la base remplace l'ancienne dans la liste (`saveRentalLocally`, `removeRentalLocally`), sans tout recharger. Les actions sur les membres rechargent tout (`refresh()`).
 - Les Finances (chargées à la demande) et les Suggestions ont leurs propres chargements.
 - **Navigation** : la vue courante est un état (`AppView`). Des liens profonds sont gérés au démarrage (`?view=rentals&status=pending`, `?view=calendar`…), notamment depuis les emails.
 - **Page publique** : si `location.pathname === "/presentation"`, `App.tsx` affiche `PublicPage` sans authentification. Vercel redirige toutes les routes vers `index.html` (`vercel.json`).

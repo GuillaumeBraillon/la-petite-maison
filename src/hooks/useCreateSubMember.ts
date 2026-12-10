@@ -1,15 +1,13 @@
 import { useCallback } from "react";
 import type { CreateSubMemberInput, Member } from "../types";
 import { useToast } from "../contexts/ToastContext";
+import { useAppDataContext } from "../contexts/AppDataContext";
 import { createMember } from "../services/apiCrud";
 import { TOAST_MESSAGES } from "../services/messageCatalog";
 
-interface UseCreateSubMemberOptions {
-  onRefresh: () => Promise<void>;
-}
-
-export const useCreateSubMember = ({ onRefresh }: UseCreateSubMemberOptions) => {
+export const useCreateSubMember = () => {
   const { showToast } = useToast();
+  const { refresh: onRefresh } = useAppDataContext();
 
   return useCallback(
     async (data: CreateSubMemberInput): Promise<Member> => {

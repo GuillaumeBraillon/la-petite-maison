@@ -5,6 +5,13 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.113] - 2026-12-10
+
+### Modifié
+
+- **Contexte de données partagé** (ROADMAP FE-06) : membre courant (effectif en mode debug), membres et locations passent par `contexts/AppDataContext.tsx` (`useAppDataContext()`) au lieu de descendre de `AppShell` aux pages par props. `AppViewRouter` ne transmet plus que la navigation ; `BasePageProps`, `MembersPageSharedProps`, `RentalsMembersPageSharedProps` et `SuggestionsPageProps` disparaissent ; `useRentalModals()` et `useCreateSubMember()` n'ont plus de paramètres.
+- **Plus de rechargement complet après une action sur une location** : création, modification, changement de statut, paiement et suppression remplacent localement la ligne renvoyée par la base (`saveRentalLocally` / `removeRentalLocally`, `utils/rentalCollection.ts`, testé, même tri que `fetchRentals`) au lieu de relire le membre courant, tous les membres et toutes les locations. Les actions sur les membres rechargent toujours tout. Documentation : `CLAUDE.md`, `README.md`.
+
 ## [0.3.112] - 2026-12-10
 
 ### Modifié

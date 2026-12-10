@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import type { Member, Rental, RentalPaymentFilter, RentalStatus, RentalStatusFilter } from "../../types";
+import type { RentalPaymentFilter, RentalStatus, RentalStatusFilter } from "../../types";
 import { CalendarPage } from "../../pages/CalendarPage";
 import { DashboardPage } from "../../pages/DashboardPage";
 import { MembersPage } from "../../pages/MembersPage";
@@ -16,10 +16,6 @@ const FinancialsPage = lazy(async () => {
 
 interface AppViewRouterProps {
   view: AppView;
-  rentals: Rental[];
-  members: Member[];
-  currentMember: Member | null;
-  onRefresh: () => Promise<void>;
   rentalsStatusFilter: RentalStatusFilter;
   rentalsOwnerFilter: string | "all";
   rentalsPaymentFilter: RentalPaymentFilter;
@@ -31,12 +27,9 @@ interface AppViewRouterProps {
   onInitialRentalOpenHandled: (rentalId: string) => void;
 }
 
+/** Page de la vue courante. Les données partagées viennent de `AppDataContext` (ROADMAP FE-06). */
 export const AppViewRouter = ({
   view,
-  rentals,
-  members,
-  currentMember,
-  onRefresh,
   rentalsStatusFilter,
   rentalsOwnerFilter,
   rentalsPaymentFilter,
@@ -47,59 +40,36 @@ export const AppViewRouter = ({
   onOpenRental,
   onInitialRentalOpenHandled,
 }: AppViewRouterProps) => {
-  /**
-   * Renders the appropriate page component based on the current view.
-   */
-  // Render the suggestions page if the view is "dashboard"
-  if (view === "dashboard") {
-    return (
-      <DashboardPage
-        rentals={rentals}
-        members={members}
-        currentMember={currentMember ?? undefined}
-        onRefresh={onRefresh}
-        onOpenRentalsWithStatus={onOpenRentalsWithStatus}
-        onOpenRentalsWithPayment={onOpenRentalsWithPayment}
-        onOpenSuggestions={onOpenSuggestions}
-      />
-    );
+  switch (view) {
+    case "dashboard":
+      return (
+        <DashboardPage
+          onOpenRentalsWithStatus={onOpenRentalsWithStatus}
+          onOpenRentalsWithPayment={onOpenRentalsWithPayment}
+          onOpenSuggestions={onOpenSuggestions}
+        />
+      );
+    case "rentals":
+      return (
+        <RentalsPage
+          initialStatusFilter={rentalsStatusFilter}
+          initialOwnerFilter={rentalsOwnerFilter}
+          initialPaymentFilter={rentalsPaymentFilter}
+          initialRentalIdToOpen={rentalToOpenId}
+          onInitialRentalOpenHandled={onInitialRentalOpenHandled}
+        />
+      );
+    case "calendar":
+      return <CalendarPage />;
+    case "suggestions":
+      return <SuggestionsPage />;
+    case "finances":
+      return (
+        <Suspense fallback={<LoadingScreen />}>
+          <FinancialsPage onOpenRental={onOpenRental} />
+        </Suspense>
+      );
+    case "members":
+      return <MembersPage />;
   }
-
-  // Render the rentals page if the view is "rentals"
-  if (view === "rentals") {
-    return (
-      <RentalsPage
-        rentals={rentals}
-        members={members}
-        currentMember={currentMember ?? undefined}
-        onRefresh={onRefresh}
-        initialStatusFilter={rentalsStatusFilter}
-        initialOwnerFilter={rentalsOwnerFilter}
-        initialPaymentFilter={rentalsPaymentFilter}
-        initialRentalIdToOpen={rentalToOpenId}
-        onInitialRentalOpenHandled={onInitialRentalOpenHandled}
-      />
-    );
-  }
-
-  // Render the calendar page if the view is "calendar"
-  if (view === "calendar") {
-    return <CalendarPage rentals={rentals} members={members} currentMember={currentMember ?? undefined} onRefresh={onRefresh} />;
-  }
-
-  // Render the suggestions page if the view is "suggestions"
-  if (view === "suggestions") {
-    return <SuggestionsPage members={members} currentMember={currentMember ?? undefined} />;
-  }
-
-  if (view === "finances") {
-    return (
-      <Suspense fallback={<LoadingScreen />}>
-        <FinancialsPage rentals={rentals} members={members} currentMember={currentMember} onOpenRental={onOpenRental} />
-      </Suspense>
-    );
-  }
-
-  // Render the members page by default if no other view matches
-  return <MembersPage members={members} currentMember={currentMember ?? undefined} onRefresh={onRefresh} />;
 };

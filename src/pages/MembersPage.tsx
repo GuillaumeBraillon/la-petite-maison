@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
 import type { Member } from "../types";
-import type { MembersPageSharedProps } from "../componentProps";
+import { useAppDataContext } from "../contexts/AppDataContext";
 import { getPermissions } from "../services/permissions";
 import { MemberList } from "../components/members/MemberList";
 import { FilterBar } from "../components/ui/FilterBar";
@@ -20,7 +20,8 @@ import { supabase } from "../services/supabaseClient";
 // Page
 // ------------------------------------------------------------
 
-export const MembersPage = ({ members, currentMember, onRefresh }: MembersPageSharedProps) => {
+export const MembersPage = () => {
+  const { members, currentMember, refresh: onRefresh } = useAppDataContext();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Member | null>(null);
   const [memberToDelete, setMemberToDelete] = useState<Member | null>(null);

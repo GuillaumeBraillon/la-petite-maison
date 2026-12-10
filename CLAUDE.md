@@ -39,7 +39,7 @@ Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris
 
 ## Architecture
 
-**Data flow.** `App.tsx` (`AppShell`) loads the current member, all `members` and all `rentals` once through `services/api.ts`. It holds them in state and passes them down as props through `components/app/AppViewRouter.tsx` to the `pages/*`. After a mutation, a page calls `onRefresh` to reload. There is no router library: the view is a state value (`AppView`). Deep links like `?view=rentals&status=pending` (used in emails) are parsed in `App.tsx`. The finance domain is the exception: `FinancialsPage` is lazy-loaded and fetches its own data through `hooks/useFinancials.ts`.
+**Data flow.** `components/app/AppShell.tsx` loads the current member, all `members` and all `rentals` once through `services/api.ts` (`hooks/useAppData.ts`) and shares them through `contexts/AppDataContext.tsx`; pages and hooks read them with `useAppDataContext()` (its `currentMember` is the impersonated member in dev debug mode). After a rental mutation, `useRentalModals` replaces the returned row with `saveRentalLocally` / `removeRentalLocally` instead of reloading everything; other mutations (members) call `refresh()`. There is no router library: the view is a state value (`AppView`, `hooks/useAppNavigation.ts`). Deep links like `?view=rentals&status=pending` (used in emails) are parsed by `utils/deepLink.ts`. The finance domain is the exception: `FinancialsPage` is lazy-loaded and fetches its own data through `hooks/useFinancials.ts`.
 
 **Service layer (`src/services/`).**
 

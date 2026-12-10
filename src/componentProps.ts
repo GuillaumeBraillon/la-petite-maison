@@ -22,27 +22,13 @@ import type {
   PublicPageImage,
 } from "./types";
 
-export interface BasePageProps {
-  currentMember?: Member;
-  onRefresh: () => Promise<void>;
-}
-
-export interface MembersPageSharedProps extends BasePageProps {
-  members: Member[];
-}
-
-export interface RentalsMembersPageSharedProps extends BasePageProps {
-  rentals: Rental[];
-  members: Member[];
-}
-
-export interface DashboardPageProps extends RentalsMembersPageSharedProps {
+export interface DashboardPageProps {
   onOpenRentalsWithStatus?: (status: RentalStatus, ownerId?: string) => void;
   onOpenRentalsWithPayment?: (payment: RentalPaymentFilter) => void;
   onOpenSuggestions?: () => void;
 }
 
-export interface RentalsPageProps extends RentalsMembersPageSharedProps {
+export interface RentalsPageProps {
   initialStatusFilter?: RentalStatusFilter;
   initialOwnerFilter?: string | "all";
   initialPaymentFilter?: RentalPaymentFilter;
@@ -397,9 +383,4 @@ export interface PublicPageImageGridProps {
   uploading?: boolean;
   onAdd?: (file: File) => Promise<void>;
   onDelete?: (image: PublicPageImage) => Promise<void>;
-}
-
-export interface SuggestionsPageProps {
-  currentMember?: Member;
-  members: Member[];
 }

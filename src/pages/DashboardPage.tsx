@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { DashboardPageProps } from "../componentProps";
+import { useAppDataContext } from "../contexts/AppDataContext";
 import { ArrowRight, MessageSquare } from "lucide-react";
 import { DashboardStats } from "../components/dashboard/DashboardStats";
 import { fetchSuggestionMessageCount } from "../services/api";
@@ -8,14 +9,8 @@ import { fetchSuggestionMessageCount } from "../services/api";
 // Page
 // ------------------------------------------------------------
 
-export const DashboardPage = ({
-  rentals,
-  members,
-  currentMember,
-  onOpenRentalsWithStatus,
-  onOpenRentalsWithPayment,
-  onOpenSuggestions,
-}: DashboardPageProps) => {
+export const DashboardPage = ({ onOpenRentalsWithStatus, onOpenRentalsWithPayment, onOpenSuggestions }: DashboardPageProps) => {
+  const { rentals, members, currentMember } = useAppDataContext();
   const [suggestionCount, setSuggestionCount] = useState<number | null>(null);
 
   useEffect(() => {
@@ -57,7 +52,7 @@ export const DashboardPage = ({
       <DashboardStats
         rentals={rentals}
         members={members}
-        currentMember={currentMember}
+        currentMember={currentMember ?? undefined}
         onStatusCardClick={onOpenRentalsWithStatus}
         onPaymentCardClick={onOpenRentalsWithPayment}
       />
