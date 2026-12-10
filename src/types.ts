@@ -101,6 +101,40 @@ export interface FinancialTransactionFilters {
   ownerId: "all" | string;
 }
 
+/** Paiement d'une location dans la liste des mouvements : part location et électricité regroupées. */
+export interface RentalPaymentGroupView {
+  kind: "rental";
+  key: string;
+  rentalId: string;
+  date: string;
+  details: string;
+  components: { id: string; label: string; amount: number }[];
+  totalCents: number;
+  /** Note de la location, affichée quand rien n'a été encaissé pour la part location. */
+  zeroAmountNote?: string;
+  hasPriceAdjustment: boolean;
+  /** « Retiré le … » pour un mouvement annulé. */
+  voidedLabel?: string;
+}
+
+/** Mouvement seul dans la liste des mouvements. */
+export interface FinancialTransactionView {
+  kind: "single";
+  key: string;
+  transaction: FinancialTransaction;
+  date: string;
+  isIncome: boolean;
+  categoryName: string;
+  description: string;
+  ownerLabel?: string;
+  zeroAmountNote?: string;
+  voidedLabel?: string;
+  /** Seuls les mouvements saisis à la main et non retirés se modifient. */
+  isEditable: boolean;
+}
+
+export type FinancialTransactionListItemView = RentalPaymentGroupView | FinancialTransactionView;
+
 /** Échéance d'un échéancier dont on enregistre la réception. */
 export interface ContributionReceiptDraft {
   scheduleId: string;

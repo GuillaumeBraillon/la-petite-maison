@@ -5,6 +5,16 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.111] - 2026-12-10
+
+### Modifié
+
+- **`FinancialTransactionList.tsx` découpé** (ROADMAP FE-06, partiel) : 535 → 83 lignes. Les informations affichées (dates, libellés, totaux, notes, droits de modification) sont préparées une seule fois par `buildTransactionListItems` (`utils/financialTransactionList.ts`, testé) pour le tableau et les cartes mobiles, au lieu d'être recalculées dans chaque vue. Nouveaux composants `FinancialTransactionCreateRow` (saisie rapide), `RentalPaymentTableRow` / `TransactionTableRow` et `RentalPaymentCard` / `TransactionCard` ; types `RentalPaymentGroupView` et `FinancialTransactionView`.
+
+### Corrigé
+
+- **Historique des mouvements retirés** : la colonne « Actions » avait une cellule manquante sur les mouvements saisis à la main ; elle affiche maintenant « — ».
+
 ## [0.3.110] - 2026-12-10
 
 ### Ajouté
