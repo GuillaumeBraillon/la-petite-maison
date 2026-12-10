@@ -193,12 +193,12 @@ flowchart TD
 1. Première connexion : une ligne `members` est créée **en attente** (`is_allowed = false`), et les admins et validateurs sont notifiés.
 2. Un admin complète le profil puis **autorise** l'accès. Le membre reçoit un email de bienvenue.
 
-| Rôle                                  | Description                      | Droits principaux                                                                                               |
-| ------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `admin`                               | Administrateur                   | Tous les droits, dont l'autorisation des nouveaux comptes                                                       |
-| `owner` + `isEditor` (« Validateur ») | Propriétaire éditeur             | Valide ou refuse les demandes, gère les locations, les membres (hors autorisation) et les finances              |
-| `owner`                               | Propriétaire                     | Crée des demandes (`pending`), modifie ses propres locations (champs limités), consulte les finances            |
-| `sub_member`                          | Famille & amis d'un propriétaire | Crée des demandes et modifie celles qui le concernent (champs limités). Pas d'accès aux Membres ni aux Finances |
+| Rôle                                  | Description                      | Droits principaux                                                                                                                                     |
+| ------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin`                               | Administrateur                   | Tous les droits, dont l'autorisation des nouveaux comptes                                                                                             |
+| `owner` + `isEditor` (« Validateur ») | Propriétaire éditeur             | Valide ou refuse les demandes, gère les locations, les membres (hors autorisation, rôle et statut « Validateur », réservés à l'admin) et les finances |
+| `owner`                               | Propriétaire                     | Crée des demandes (`pending`), modifie ses propres locations (champs limités), consulte les finances                                                  |
+| `sub_member`                          | Famille & amis d'un propriétaire | Crée des demandes et modifie celles qui le concernent (champs limités). Pas d'accès aux Membres ni aux Finances                                       |
 
 - **Côté UI** : `src/services/permissions.ts`, plus `requiredRoles` dans la navigation (`App.tsx`).
 - **Côté base** : les policies RLS de `supabase/schema.sql`, avec des fonctions de garde (`restricted_rental_*_is_safe`, `owner_editor_member_update_is_safe`…).

@@ -130,7 +130,7 @@ Points à traiter :
 **Un owner-éditeur peut réattribuer un membre autorisé** · Effort S
 
 - [x] Corrigé en 0.3.64 : un validateur ne peut plus modifier `auth_user_id`, ni l'email d'un membre autorisé (migration `20261210100000_owner_editor_cannot_change_member_identity.sql`, champ grisé dans `MemberForm`). Migration appliquée le 10/12/2026 : dump de prod vérifié (nouvelle garde à 5 arguments, policy à jour, ancienne signature supprimée, plus d'`EXECUTE` pour `anon`), `schema.sql` régénéré. Le formulaire part au prochain push git.
-- [ ] Reste : la promotion par un validateur (`sub_member` → `owner`, case « Validateur ») est conservée, car l'interface la propose explicitement → décision D6.
+- [x] Décision D6 appliquée en 0.3.94 : rôle et statut « Validateur » réservés à l'admin (permission `changeMemberRoles`, champs verrouillés dans `MemberForm`), et en base (migration `20261210200000_validators_cannot_change_roles.sql`, **à appliquer** : un validateur ne crée que des membres « Famille & Amis » et ne change ni rôle ni statut Validateur).
 - **Constat** : `owner_editor_member_update_is_safe` ne contrôle que le rôle `admin` et la valeur de `is_allowed`. `email`, `auth_user_id`, `is_editor` et `owner_id` restent modifiables.
 - **Preuve** : `supabase/schema.sql` : fonction `owner_editor_member_update_is_safe` et policy `members_owner_editor_update_non_admin`. L'UI permet déjà de modifier l'email (`MemberForm.tsx:140-142`).
 - **Impact** : un éditeur peut basculer un membre autorisé vers un second compte à lui. Cela contourne `authorizeUsers: false` (`src/services/permissions.ts:108`).
@@ -434,7 +434,8 @@ Points à traiter :
 
 **Notifications redondantes ou incohérentes** · Effort M
 
-- [ ] À faire
+- [x] Tranché le 10/12 (D4) : les 3 canaux et la notification de l'auteur sont **voulus**, aucun changement.
+- [ ] Reste : email absent lors du passage en attente (le push, lui, part) et nom de repli « membre » si la recherche des acteurs échoue.
 - **Constat** :
   - Chaque destinataire reçoit sur 3 canaux : ligne in-app, push et email.
   - L'auteur d'une action est notifié de sa propre action.
@@ -673,10 +674,10 @@ Points à traiter :
 | D1  | Deux réservations peuvent-elles se chevaucher (demandes `pending` concurrentes, plusieurs groupes) ? **Tranché le 10/12 : oui, avec un avertissement.**                                                                                                                                         | DATA-09  |
 | D2  | Un sub_member ou un owner non-éditeur peut-il déplacer une location **déjà confirmée** ? **Tranché le 10/12 : oui, elle repasse en attente.**                                                                                                                                                   | DATA-10  |
 | D3  | Qui peut supprimer une location **payée ou terminée** ? **Tranché le 10/12 : admins et validateurs uniquement ; un membre peut annuler sa demande non payée.**                                                                                                                                  | DATA-08  |
-| D4  | Faut-il notifier l'auteur de sa propre action ? Un seul canal par défaut (push **ou** email) ?                                                                                                                                                                                                  | NOTIF-02 |
+| D4  | Faut-il notifier l'auteur de sa propre action ? Un seul canal par défaut (push **ou** email) ? **Tranché le 10/12 : oui et oui, tous les canaux (« ils n'ont jamais trop de notifs »).**                                                                                                        | NOTIF-02 |
 | D5  | Les sub_members doivent-ils voir les coordonnées (email, adresse) des autres membres ? **Tranché le 10/12 : oui, site familial.**                                                                                                                                                               | SEC-09   |
 | D7  | Échéancier dont le jour de versement précède le jour de début (ex. annuel, début le 15/03, versement le 1er) : première échéance le 01/04 de la même année, ou le 01/03 de l'année suivante (comportement actuel) ? **Tranché le 10/12 : aucun changement, versements libres (site familial).** | FIN-04   |
-| D6  | Un validateur peut-il promouvoir un membre (`sub_member` → `owner`, ou donner le statut Validateur) ? Aujourd'hui oui.                                                                                                                                                                          | SEC-04   |
+| D6  | Un validateur peut-il promouvoir un membre (`sub_member` → `owner`, ou donner le statut Validateur) ? Aujourd'hui oui. **Tranché le 10/12 : non, réservé à l'admin (membres peu à l'aise avec l'informatique).**                                                                                | SEC-04   |
 
 ---
 
@@ -684,6 +685,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.94  | SEC-04 / D6                                 | _à pousser_ | Rôle et statut Validateur réservés à l'admin (UI + migration à appliquer) ; D4 tranché.                                                                                                                                                                      |
 | 2026-12-10 | 0.3.93  | PWA-01                                      | _à pousser_ | Bandeau « Mettre à jour » (`version.json`), `sw.js` sans gestionnaire `fetch`, icônes maskable dédiées.                                                                                                                                                      |
 | 2026-12-10 | 0.3.92  | SEC-09                                      | _à pousser_ | Script `supabase:deploy` ; `schema.sql` régénéré après la migration de durcissement, SEC-09 terminé.                                                                                                                                                         |
 | 2026-12-10 | 0.3.91  | SEC-09                                      | _à pousser_ | Migration de durcissement et `calendar-ics` corrigée, à appliquer par l'utilisateur ; D7/FIN-04 tranché sans changement.                                                                                                                                     |

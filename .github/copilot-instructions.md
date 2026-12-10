@@ -389,12 +389,12 @@ Checklist PR — Toast vs ErrorContext :
 
 ### Rôles
 
-| Rôle         | `isEditor` | Description                    | Permissions                                                                                       |
-| ------------ | ---------- | ------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `admin`      | —          | Administrateur                 | Tous les droits (CRUD locations + membres, tous statuts, validation)                              |
-| `owner`      | `true`     | Propriétaire éditeur           | Tous les droits sur locations & membres (statuts libres, suppression, création membres)           |
-| `owner`      | `false`    | Propriétaire non-éditeur       | Créer des demandes (statut forcé `pending`), voir + éditer ses propres locations (champs limités) |
-| `sub_member` | —          | Enfant/petit-enfant d'un owner | Créer des demandes, voir le calendrier + détails, éditer ses propres locations (champs limités)   |
+| Rôle         | `isEditor` | Description                    | Permissions                                                                                                                                                                         |
+| ------------ | ---------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin`      | —          | Administrateur                 | Tous les droits (CRUD locations + membres, tous statuts, validation)                                                                                                                |
+| `owner`      | `true`     | Propriétaire éditeur           | Tous les droits sur locations & membres (statuts libres, suppression, création de membres « Famille & Amis »), sauf autorisation des comptes, rôle et statut Validateur (admin, D6) |
+| `owner`      | `false`    | Propriétaire non-éditeur       | Créer des demandes (statut forcé `pending`), voir + éditer ses propres locations (champs limités)                                                                                   |
+| `sub_member` | —          | Enfant/petit-enfant d'un owner | Créer des demandes, voir le calendrier + détails, éditer ses propres locations (champs limités)                                                                                     |
 
 ### Règles d'édition par rôle
 

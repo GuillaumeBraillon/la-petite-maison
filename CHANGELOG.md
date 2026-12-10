@@ -5,6 +5,17 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.94] - 2026-12-10
+
+### Modifié
+
+- **Rôles réservés à l'admin** (décision D6, ROADMAP SEC-04) : un validateur ne peut plus choisir le rôle d'un membre ni donner ou retirer le statut « Validateur ». Nouvelle permission `changeMemberRoles` (admin uniquement, testée) ; dans `MemberForm`, le rôle et la case « Validateur » sont verrouillés avec une explication, et un nouveau membre créé par un validateur est « Famille & Amis ».
+- **Base** : migration `20261210200000_validators_cannot_change_roles.sql` (garde `owner_editor_member_update_is_safe` avec `is_editor`, policies `members_owner_editor_update_non_admin` et `members_owner_editor_insert_non_admin`). **À appliquer** avec `npm run supabase:push`.
+
+### Documentation
+
+- ROADMAP : décision D4 (tous les canaux de notification, auteur compris) et D6 enregistrées.
+
 ## [0.3.93] - 2026-12-10
 
 ### Ajouté

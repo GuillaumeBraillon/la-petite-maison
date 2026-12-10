@@ -297,6 +297,7 @@ export const MembersPage = ({ members, currentMember, onRefresh }: MembersPageSh
           members={members}
           canEdit={permissions.editMembers}
           canToggleAuth={permissions.authorizeUsers}
+          canChangeRole={permissions.changeMemberRoles}
           onSubmit={handleSubmit}
           onAuthorize={handleAuthorizeFromForm}
           onToggleAuthorization={

@@ -319,6 +319,8 @@ export interface MemberFormProps {
   members?: Member[];
   canEdit?: boolean;
   canToggleAuth?: boolean;
+  /** Rôle et statut « Validateur » modifiables (admin uniquement, décision D6). */
+  canChangeRole?: boolean;
   onSubmit: (values: MemberFormValues) => Promise<void>;
   onAuthorize?: (email: string, values: MemberFormValues) => Promise<void>;
   onToggleAuthorization?: (isAllowed: boolean, values: MemberFormValues) => Promise<void>;

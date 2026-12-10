@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.94] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Rôles des membres** : seul l'administrateur peut désormais changer le rôle d'un membre ou lui donner le statut « Validateur ». Les validateurs peuvent toujours ajouter et modifier des membres « Famille & Amis ».
+
 ## [0.3.93] - 10 décembre 2026
 
 ### Ce qui change pour vous

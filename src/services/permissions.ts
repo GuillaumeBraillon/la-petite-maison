@@ -20,6 +20,8 @@ export interface Permissions {
   viewCalendar: boolean;
   viewCalendarDetails: boolean;
   authorizeUsers: boolean;
+  /** true = peut choisir le rôle d'un membre et le statut « Validateur » (admin uniquement, décision D6) */
+  changeMemberRoles: boolean;
   /** true = peut marquer une location comme payée (validateur uniquement) */
   togglePayment: boolean;
   viewSuggestions: boolean;
@@ -59,6 +61,7 @@ export const getPermissions = (member: Member | null): Permissions => {
       viewCalendar: false,
       viewCalendarDetails: false,
       authorizeUsers: false,
+      changeMemberRoles: false,
       togglePayment: false,
       viewSuggestions: false,
       createSuggestions: false,
@@ -82,6 +85,7 @@ export const getPermissions = (member: Member | null): Permissions => {
       viewCalendar: true,
       viewCalendarDetails: true,
       authorizeUsers: true,
+      changeMemberRoles: true,
       togglePayment: true,
       viewSuggestions: true,
       createSuggestions: true,
@@ -106,6 +110,7 @@ export const getPermissions = (member: Member | null): Permissions => {
       viewCalendar: true,
       viewCalendarDetails: true,
       authorizeUsers: false,
+      changeMemberRoles: false,
       togglePayment: isEditor,
       viewSuggestions: true,
       createSuggestions: true,
@@ -127,6 +132,7 @@ export const getPermissions = (member: Member | null): Permissions => {
     viewCalendar: true,
     viewCalendarDetails: true,
     authorizeUsers: false,
+    changeMemberRoles: false,
     togglePayment: false,
     viewSuggestions: true,
     createSuggestions: false,

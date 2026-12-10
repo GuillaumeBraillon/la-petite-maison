@@ -21,6 +21,13 @@ describe("getPermissions", () => {
     expect(getPermissions(owner).authorizeUsers).toBe(false);
   });
 
+  it("réserve le choix du rôle et du statut Validateur à l'admin (décision D6)", () => {
+    expect(getPermissions(admin).changeMemberRoles).toBe(true);
+    expect(getPermissions(validator).changeMemberRoles).toBe(false);
+    expect(getPermissions(owner).changeMemberRoles).toBe(false);
+    expect(getPermissions(subMember).changeMemberRoles).toBe(false);
+  });
+
   it("donne au validateur la gestion des membres, des paiements et des finances", () => {
     expect(getPermissions(validator)).toMatchObject({ editMembers: true, togglePayment: true, manageFinances: true, createWithAnyStatus: true });
   });

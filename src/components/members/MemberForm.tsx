@@ -32,6 +32,7 @@ export const MemberForm = ({
   members = [],
   canEdit = true,
   canToggleAuth = false,
+  canChangeRole = false,
   onSubmit,
   onAuthorize,
   onToggleAuthorization,
@@ -91,6 +92,12 @@ export const MemberForm = ({
     try {
       // Si le rôle n'est pas "owner", forcer isEditor à false
       const submitValues = { ...values };
+      // Décision D6 : sans le droit de changer les rôles, on renvoie ceux d'origine
+      // (« Famille & Amis » non validateur pour un nouveau membre), comme l'exige la base.
+      if (!canChangeRole) {
+        submitValues.role = initialValues?.role ?? defaultValues.role;
+        submitValues.isEditor = initialValues?.isEditor ?? defaultValues.isEditor;
+      }
       if (submitValues.role !== "owner") {
         submitValues.isEditor = false;
       }
@@ -157,7 +164,14 @@ export const MemberForm = ({
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Select label="Rôle" value={values.role} onChange={(e) => set("role", e.target.value as MemberRole)} disabled={!canEdit} required>
+        <Select
+          label="Rôle"
+          value={values.role}
+          onChange={(e) => set("role", e.target.value as MemberRole)}
+          disabled={!canEdit || !canChangeRole}
+          hint={canEdit && !canChangeRole ? "Seul un administrateur peut changer le rôle." : undefined}
+          required
+        >
           {MEMBER_ROLE_LIST.map((role) => (
             <option key={role} value={role}>
               {MEMBER_ROLE_LABEL_MAP[role]}
@@ -185,10 +199,18 @@ export const MemberForm = ({
       {values.role === "owner" && (
         <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
           <label className="flex items-center gap-3 cursor-pointer">
-            <input type="checkbox" checked={values.isEditor} onChange={(e) => set("isEditor", e.target.checked)} className="w-4 h-4 cursor-pointer" />
+            <input
+              type="checkbox"
+              checked={values.isEditor}
+              onChange={(e) => set("isEditor", e.target.checked)}
+              disabled={!canEdit || !canChangeRole}
+              className="w-4 h-4 cursor-pointer disabled:cursor-not-allowed"
+            />
             <span className="text-sm font-medium text-gray-700">Peut valider les locations et les membres</span>
           </label>
-          <p className="text-xs text-gray-500 mt-1 ml-7">Si décoché : accès en lecture seule</p>
+          <p className="text-xs text-gray-500 mt-1 ml-7">
+            {canChangeRole ? "Si décoché : accès en lecture seule" : "Seul un administrateur peut donner ou retirer le statut « Validateur »."}
+          </p>
         </div>
       )}
 
