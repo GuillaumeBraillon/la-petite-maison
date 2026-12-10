@@ -23,6 +23,8 @@ jobs:
         run: npm run tsc
       - name: Run lint
         run: npm run lint
+      - name: Run tests
+        run: npm test
 
   notify-deploy:
     runs-on: ubuntu-latest

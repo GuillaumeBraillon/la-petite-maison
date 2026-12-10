@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { makeRental, makeSchedule, makeTransaction } from "../test/factories";
+import { calculateFinancialSummary, fromCents, getExpectedContributions, getProjectedRentals, toCents } from "./financialCalculations";
+
+describe("toCents / fromCents", () => {
+  it("évite les erreurs d'arrondi des flottants", () => {
+    expect(toCents(0.1 + 0.2)).toBe(30);
+    expect(toCents(19.99)).toBe(1999);
+    expect(fromCents(1999)).toBe(19.99);
+  });
+});
+
+describe("getExpectedContributions", () => {
+  it("génère une échéance par mois, au jour prévu", () => {
+    const occurrences = getExpectedContributions([makeSchedule()], [], 2026);
+    expect(occurrences).toHaveLength(12);
+    expect(occurrences[0].dueDate).toBe("2026-01-05");
+  });
+
+  it("ramène le jour de paiement au dernier jour d'un mois court", () => {
+    const occurrences = getExpectedContributions([makeSchedule({ paymentDay: 31 })], [], 2026, 2);
+    expect(occurrences.map((o) => o.dueDate)).toEqual(["2026-02-28"]);
+  });
+
+  it("espace les échéances trimestrielles de 3 mois", () => {
+    const occurrences = getExpectedContributions([makeSchedule({ frequency: "quarterly" })], [], 2026);
+    expect(occurrences.map((o) => o.dueDate)).toEqual(["2026-01-05", "2026-04-05", "2026-07-05", "2026-10-05"]);
+  });
+
+  it("rattache un versement reçu à son échéance, sauf s'il est annulé", () => {
+    const received = makeTransaction({ contributionScheduleId: "schedule-1", contributionDueDate: "2026-03-05" });
+    const voided = makeTransaction({ id: "tx-2", contributionScheduleId: "schedule-1", contributionDueDate: "2026-04-05", voidedAt: "2026-04-10" });
+    const [march, april] = getExpectedContributions([makeSchedule()], [received, voided], 2026).filter((o) => o.dueDate >= "2026-03-01");
+    expect(march.receivedTransaction?.id).toBe("tx-1");
+    expect(april.receivedTransaction).toBeUndefined();
+  });
+
+  it("arrête un échéancier désactivé à sa date de désactivation", () => {
+    const occurrences = getExpectedContributions([makeSchedule({ isActive: false, deactivatedAt: "2026-03-10" })], [], 2026);
+    expect(occurrences.map((o) => o.dueDate)).toEqual(["2026-01-05", "2026-02-05", "2026-03-05"]);
+  });
+});
+
+describe("getProjectedRentals", () => {
+  it("projette le tarif des locations confirmées non payées", () => {
+    const projected = getProjectedRentals([makeRental({ price: 70 })], 2026, 7);
+    expect(projected.map((p) => p.amountCents)).toEqual([7000]);
+  });
+
+  it("ignore les locations payées, en attente ou refusées", () => {
+    const rentals = [makeRental({ isPaid: true }), makeRental({ status: "pending" }), makeRental({ status: "rejected" })];
+    expect(getProjectedRentals(rentals, 2026, 7)).toEqual([]);
+  });
+
+  it("utilise le total final d'une location terminée", () => {
+    const projected = getProjectedRentals([makeRental({ status: "completed", price: 70, electricityCost: 12.5, totalPrice: 82.5 })], 2026, 7);
+    expect(projected[0].amountCents).toBe(8250);
+  });
+
+  it("reprend tarif + électricité si le total final manque (ROADMAP DATA-01)", () => {
+    const projected = getProjectedRentals([makeRental({ status: "completed", price: 70, electricityCost: 12.5 })], 2026, 7);
+    expect(projected[0].amountCents).toBe(8250);
+  });
+
+  it("garde une location gratuite à 0 €", () => {
+    const projected = getProjectedRentals([makeRental({ status: "completed", price: 0 })], 2026, 7);
+    expect(projected[0].amountCents).toBe(0);
+  });
+});
+
+describe("calculateFinancialSummary", () => {
+  const transactions = [
+    makeTransaction({ id: "rent", amount: 70, source: "rental", transactionDate: "2026-03-10" }),
+    makeTransaction({ id: "gift", amount: 20, transactionDate: "2026-03-12" }),
+    makeTransaction({ id: "expense", type: "expense", amount: 30.5, transactionDate: "2026-03-20" }),
+    makeTransaction({ id: "voided", amount: 999, transactionDate: "2026-03-21", voidedAt: "2026-03-22" }),
+    makeTransaction({ id: "previous", amount: 100, transactionDate: "2026-02-01" }),
+    makeTransaction({ id: "undated", amount: 500, transactionDate: null }),
+  ];
+
+  it("calcule les totaux du mois en ignorant les transactions annulées ou sans date", () => {
+    const summary = calculateFinancialSummary(transactions, [], [], 2026, 3);
+    expect(summary).toMatchObject({ incomeCents: 9000, rentalIncomeCents: 7000, otherIncomeCents: 2000, expenseCents: 3050, balanceCents: 5950 });
+  });
+
+  it("calcule le solde cumulé jusqu'à la fin de la période", () => {
+    expect(calculateFinancialSummary(transactions, [], [], 2026, 3).cumulativeBalanceCents).toBe(15950);
+    expect(calculateFinancialSummary(transactions, [], [], 2026, 2).cumulativeBalanceCents).toBe(10000);
+  });
+});

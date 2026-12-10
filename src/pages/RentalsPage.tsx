@@ -49,7 +49,7 @@ export const RentalsPage = ({
     confirmDelete,
     handleStatusChange,
     handleTogglePayment,
-  } = useRentalModals({ currentMember: currentMember ?? null, onRefresh });
+  } = useRentalModals({ currentMember: currentMember ?? null, rentals, onRefresh });
 
   const permissions = getPermissions(currentMember ?? null);
   const selectedRentalActions = selected ? getRentalActionPermissions(currentMember ?? null, selected) : null;

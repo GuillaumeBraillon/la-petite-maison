@@ -34,7 +34,7 @@ export const CalendarPage = ({ rentals, members, currentMember, onRefresh }: Ren
     confirmDelete,
     handleStatusChange,
     handleTogglePayment,
-  } = useRentalModals({ currentMember: currentMember ?? null, onRefresh });
+  } = useRentalModals({ currentMember: currentMember ?? null, rentals, onRefresh });
 
   const selectedRentalActions = selected ? getRentalActionPermissions(currentMember ?? null, selected) : null;
   const editingRentalActions = editing && editing.id ? getRentalActionPermissions(currentMember ?? null, editing) : null;

@@ -5,6 +5,29 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.67] - 2026-12-10
+
+### Ajouté
+
+- **Tests automatisés avec Vitest** (ROADMAP OPS-01) :
+  - `npm test` (et `npm run test:watch`), configuration dans `vite.config.ts` (environnement Node, fuseau `Europe/Paris`) ; étape « Run tests » ajoutée à la CI ;
+  - premiers tests de la logique pure : calculs financiers, tarifs et durées, permissions, mappers (dont le filtrage des liens de notification), valeurs initiales du formulaire de location, `updateRental` avec un client Supabase simulé ;
+  - fabriques de données de test dans `src/test/factories.ts`.
+
+### Corrigé
+
+- **Fiche de location périmée après une action** (ROADMAP DATA-02) : la fiche est relue dans la liste à jour après chaque rechargement (`selectedId` + `findRentalById`) ; « Modifier » part toujours de l'état à jour et ne réécrit plus un ancien statut ou paiement.
+- **Changements de statut en double** (ROADMAP DATA-03) :
+  - re-sélectionner le statut actuel ne fait plus rien ;
+  - `updateRental` reçoit le statut précédent et ne modifie la base que si elle a encore ce statut ; sinon, message clair et aucune notification ;
+  - `maybeSingle()` remplace `single()` : une location introuvable ou non modifiable donne un message compréhensible.
+- **Double clic sur le statut ou le paiement** (ROADMAP DATA-06, en partie) : une action déjà en cours sur une location n'est pas relancée.
+- **Montant « à venir » d'une location terminée sans total final** : les Finances reprennent tarif + électricité, comme le trigger de paiement (ROADMAP DATA-01).
+
+### Documentation
+
+- `CLAUDE.md` et `README.md` : commandes de test et étape CI.
+
 ## [0.3.66] - 2026-12-10
 
 ### Corrigé

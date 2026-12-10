@@ -3,6 +3,14 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.67] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Fiche de location toujours à jour** : après avoir changé le statut ou le paiement d'une location, sa fiche affiche immédiatement le nouvel état. Plus de risque d'annuler sans le vouloir une validation en cliquant sur « Modifier ».
+- **Fini les notifications en double** : un double clic ou un statut re-sélectionné n'envoie plus deux fois la même notification. Si quelqu'un d'autre a modifié la location en même temps, un message vous invite à recharger la page.
+- **Prévisions plus justes** : dans les Finances, les montants « à venir » des locations terminées tiennent compte de l'électricité, même sans total final saisi.
+
 ## [0.3.66] - 10 décembre 2026
 
 ### Ce qui change pour vous

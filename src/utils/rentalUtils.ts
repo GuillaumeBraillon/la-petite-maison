@@ -2,6 +2,19 @@
 // rentalUtils.ts — Utilitaires purs pour locations/notifications
 // ============================================================
 
+import type { Rental } from "../types";
+
+/**
+ * Retrouve une location par son id dans la liste à jour.
+ * Sert à afficher une fiche toujours fraîche après un rechargement (ROADMAP DATA-02).
+ *
+ * @returns La location, ou `null` si l'id est vide ou si elle n'existe plus.
+ */
+export const findRentalById = (rentals: Rental[], id: string | null | undefined): Rental | null => {
+  if (!id) return null;
+  return rentals.find((rental) => rental.id === id) ?? null;
+};
+
 /**
  * Formate une date ISO en chaîne lisible FR (JJ/MM/AAAA).
  * Retourne "date inconnue" si la valeur est absente ou invalide.

@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import type { Member, Rental, RentalStatus } from "../types";
 import { useError } from "../contexts/ErrorContext";
 import { useToast } from "../contexts/ToastContext";
@@ -6,8 +6,7 @@ import { createRental, updateRental, deleteRental } from "../services/apiCrud";
 import { notifyPaymentToggled } from "../services/rentalNotifications";
 import { TOAST_MESSAGES } from "../services/messageCatalog";
 import { getRentalStatusLabel } from "../services/rentalStatus";
-import { formatDate } from "../utils/rentalUtils";
-import { getAutoRentalPrice } from "../utils/rentalUtils";
+import { findRentalById, formatDate, getAutoRentalPrice } from "../utils/rentalUtils";
 import { getPermissions, getRentalActionPermissions } from "../services/permissions";
 import { buildAppError, buildToastErrorMessage } from "../services/appError";
 
@@ -17,14 +16,23 @@ import { buildAppError, buildToastErrorMessage } from "../services/appError";
 
 interface UseRentalModalsOptions {
   currentMember?: Member | null;
+  /** Liste à jour des locations : la fiche affichée en est toujours relue (ROADMAP DATA-02). */
+  rentals?: Rental[];
   onRefresh: () => Promise<void>;
 }
 
-export const useRentalModals = ({ currentMember = null, onRefresh }: UseRentalModalsOptions) => {
+const NO_RENTALS: Rental[] = [];
+
+export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, onRefresh }: UseRentalModalsOptions) => {
   const [formOpen, setFormOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [editing, setEditing] = useState<Rental | null>(null);
-  const [selected, setSelected] = useState<Rental | null>(null);
+  // On mémorise l'id, pas une copie : après une action et un rechargement, la fiche
+  // affiche l'état à jour (ROADMAP DATA-02). Si la location disparaît, la fiche se ferme.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = useMemo(() => findRentalById(rentals, selectedId), [rentals, selectedId]);
+  // Actions en cours par location : un double clic ne relance pas la mutation (ROADMAP DATA-06).
+  const pendingActionsRef = useRef(new Set<string>());
   const [rentalToDelete, setRentalToDelete] = useState<Rental | null>(null);
   const [deletingRental, setDeletingRental] = useState(false);
   const { error, setError, clearError } = useError();
@@ -76,15 +84,16 @@ export const useRentalModals = ({ currentMember = null, onRefresh }: UseRentalMo
       }
 
       setDetailOpen(false);
-      setEditing(rental);
+      // Toujours partir de l'état à jour : sinon « Modifier » réécrirait un ancien état.
+      setEditing(findRentalById(rentals, rental.id) ?? rental);
       clearError();
       setFormOpen(true);
     },
-    [clearError, currentMember, denyAction]
+    [clearError, currentMember, denyAction, rentals]
   );
 
   const openDetail = useCallback((rental: Rental) => {
-    setSelected(rental);
+    setSelectedId(rental.id);
     setDetailOpen(true);
   }, []);
 
@@ -95,7 +104,7 @@ export const useRentalModals = ({ currentMember = null, onRefresh }: UseRentalMo
 
   const closeDetail = useCallback(() => {
     setDetailOpen(false);
-    setSelected(null);
+    setSelectedId(null);
   }, []);
 
   const handleSubmit = useCallback(
@@ -229,16 +238,22 @@ export const useRentalModals = ({ currentMember = null, onRefresh }: UseRentalMo
 
   const handleStatusChange = useCallback(
     async (rentalId: string, newStatus: RentalStatus) => {
+      let acquired = false;
       try {
-        const targetRental =
-          selected?.id === rentalId ? selected : editing?.id === rentalId ? editing : rentalToDelete?.id === rentalId ? rentalToDelete : null;
+        const targetRental = findRentalById(rentals, rentalId);
 
         if (!targetRental || !getRentalActionPermissions(currentMember, targetRental).canEditStatus) {
           denyAction("Modification du statut", "Vous n'avez pas les droits pour modifier le statut de cette location.");
           return;
         }
 
-        await updateRental(rentalId, { status: newStatus });
+        // ROADMAP DATA-03 : rien à faire si le statut est déjà celui demandé, ou si une
+        // action est déjà en cours sur cette location.
+        if (targetRental.status === newStatus || pendingActionsRef.current.has(rentalId)) return;
+        pendingActionsRef.current.add(rentalId);
+        acquired = true;
+
+        await updateRental(rentalId, { status: newStatus }, targetRental.status);
         await onRefresh();
         const statusToast = TOAST_MESSAGES.rental.statusUpdated(getRentalStatusLabel(newStatus));
         showToast({
@@ -258,18 +273,26 @@ export const useRentalModals = ({ currentMember = null, onRefresh }: UseRentalMo
           message: buildToastErrorMessage(TOAST_MESSAGES.rental.statusError.message, err),
         });
         setError(appError);
+      } finally {
+        if (acquired) pendingActionsRef.current.delete(rentalId);
       }
     },
-    [selected, editing, rentalToDelete, currentMember, onRefresh, setError, showToast, denyAction]
+    [rentals, currentMember, onRefresh, setError, showToast, denyAction]
   );
 
   const handleTogglePayment = useCallback(
-    async (rental: Rental) => {
+    async (clickedRental: Rental) => {
+      let acquired = false;
+      // L'état à jour fait foi (ROADMAP DATA-02) : la carte ou la fiche peut dater.
+      const rental = findRentalById(rentals, clickedRental.id) ?? clickedRental;
       try {
         if (!getRentalActionPermissions(currentMember, rental).canTogglePayment) {
           denyAction("Modification du paiement", "Vous n'avez pas les droits pour modifier le paiement de cette location.");
           return;
         }
+        if (pendingActionsRef.current.has(rental.id)) return;
+        pendingActionsRef.current.add(rental.id);
+        acquired = true;
 
         const markingAsPaid = !rental.isPaid;
         const updatedNotes = markingAsPaid ? [rental.notes, `Payé le ${formatDate(new Date().toISOString())}`].filter(Boolean).join("\n") : rental.notes;
@@ -294,9 +317,11 @@ export const useRentalModals = ({ currentMember = null, onRefresh }: UseRentalMo
           message: buildToastErrorMessage("Impossible de modifier l'état du paiement.", err),
         });
         setError(appError);
+      } finally {
+        if (acquired) pendingActionsRef.current.delete(rental.id);
       }
     },
-    [currentMember, onRefresh, setError, showToast, denyAction]
+    [rentals, currentMember, onRefresh, setError, showToast, denyAction]
   );
 
   return {

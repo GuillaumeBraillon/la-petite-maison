@@ -48,6 +48,7 @@ import type {
 } from "../types";
 import { notifyNewRental, notifyStatusChange, notifyCompleted, notifyDeletedRental } from "./rentalNotifications";
 import { notifyEmailNewRental, notifyEmailStatusChange, notifyEmailCompleted, notifyEmailDeletedRental } from "./emailNotifications";
+import { SERVICE_ERROR_MESSAGES } from "./messageCatalog";
 
 const isLocalEnv = (): boolean => {
   if (typeof window === "undefined") return false;
@@ -136,9 +137,20 @@ export const updateRental = async (
   previousStatus?: RentalStatus
 ): Promise<Rental> => {
   const dbPayload = mapRentalToDb(updates);
-  const { data, error } = await supabase.from("rentals").update(dbPayload).eq("id", id).select().single();
+  // ROADMAP DATA-03 : si le statut change, on ne met à jour que si la base a encore
+  // le statut connu par l'appelant (évite d'écraser une action concurrente et
+  // d'envoyer des notifications en double).
+  const isStatusTransition = updates.status !== undefined && previousStatus !== undefined && updates.status !== previousStatus;
+  let query = supabase.from("rentals").update(dbPayload).eq("id", id);
+  if (isStatusTransition) {
+    query = query.eq("status", previousStatus);
+  }
+  const { data, error } = await query.select().maybeSingle();
 
   if (error) throw error;
+  if (!data) {
+    throw new Error(isStatusTransition ? SERVICE_ERROR_MESSAGES.rentalStatusConflict : SERVICE_ERROR_MESSAGES.rentalNotUpdated);
+  }
 
   const updated = mapRentalFromDb(data as DbRental);
 

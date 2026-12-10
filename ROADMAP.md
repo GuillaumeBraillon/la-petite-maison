@@ -226,7 +226,7 @@ Points à traiter :
 
 **La fiche location reste périmée après une action** · Effort S
 
-- [ ] À faire
+- [x] Corrigé en 0.3.67 : `useRentalModals` mémorise `selectedId` et relit la fiche dans `rentals` (`findRentalById`) ; `openEdit` part de l'état à jour. Testé (`rentalUtils.test.ts`).
 - **Constat** : la location affichée (`selected`) n'est enregistrée qu'à l'ouverture de la fiche. Après un changement de statut ou de paiement, `onRefresh()` recharge la liste mais pas la fiche.
 - **Preuve** : `src/hooks/useRentalModals.ts:27`, `:87`, `:98`. `src/components/rentals/RentalDialogs.tsx:85-100`.
 - **Impact** :
@@ -240,7 +240,7 @@ Points à traiter :
 
 **`handleStatusChange` ne transmet pas `previousStatus`** · Effort S
 
-- [ ] À faire. _Déjà signalé en août 2026._
+- [x] Corrigé en 0.3.67 : statut précédent transmis, update conditionnel `.eq("status", previousStatus)` + `maybeSingle()` (conflit → message, aucune notification), statut identique ignoré. Testé (`apiCrud.test.ts`).
 - **Preuve** : `src/hooks/useRentalModals.ts:241` : `await updateRental(rentalId, { status: newStatus });`. Dans `apiCrud.ts:140`, la condition `updates.status !== previousStatus` est donc toujours vraie.
 - **Impact** : la notification part même si le statut n'a pas changé. La garde ajoutée en 94d7732 dépend d'un état client qui peut être périmé.
 - **Correctif** :
@@ -270,7 +270,8 @@ Points à traiter :
 
 **Double clic sur le paiement et le vote, push réels en local** · Effort S
 
-- [ ] À faire
+- [x] En partie en 0.3.67 : garde « action en cours » sur le statut et le paiement dans `useRentalModals`.
+- [ ] Reste : vote des suggestions, et `notifyPaymentToggled` non filtré par `isLocalEnv()`.
 - **Constat** :
   - Le bouton de paiement et le vote ne sont pas désactivés pendant la requête.
   - `notifyPaymentToggled` est le seul déclencheur sans garde `isLocalEnv()`. Comme il n'existe qu'un projet Supabase (prod), un test local envoie de vrais push à la famille.
@@ -468,7 +469,8 @@ Points à traiter :
 
 **Aucun test automatisé** · Effort M
 
-- [ ] À faire. _Déjà signalé en août 2026._
+- [x] Mis en place en 0.3.67 : Vitest 3, `npm test` en CI, 59 tests sur `financialCalculations`, `rentalUtils`, `permissions`, `apiMappers`, `rentalFormUtils`, `safeUrl`, `apiCrud.updateRental` (Supabase simulé).
+- [ ] Reste : tests de composants/hooks (React Testing Library), `changelogParser`, tests SQL des policies.
 - **Cibles prioritaires** (fonctions pures, Vitest) :
   - `src/services/financialCalculations.ts` (échéances, périodes, centimes) ;
   - `src/utils/rentalUtils.ts` (tarif automatique, durées, dimanche midi) ;
@@ -665,15 +667,16 @@ Points à traiter :
 
 ## 📓 Journal des évolutions
 
-| Date       | Version | IDs traités                     | Commit / PR   | Notes                                                                                                                                                                                                                               |
-| ---------- | ------- | ------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-10 | 0.3.66  | DATA-01, DATA-05                | _non commité_ | Paiement : repli tarif + électricité dans le trigger, total final à l'enregistrement, bouton limité aux locations terminées. Tarif 0 € conservé à l'édition. Migration appliquée et vérifiée ; aucun paiement existant à rattraper. |
-| 2026-12-10 | 0.3.65  | SEC-06                          | `870cff8`     | `send-push` : destinataires autorisés uniquement, ciblage par ID et envoi à tous restreints, plus d'oracle d'emails, anti-spam des demandes d'accès. Déployé (v20) et vérifié.                                                      |
-| 2026-12-10 | 0.3.64  | SEC-04                          | `cc549cb`     | Validateur : `auth_user_id` et email d'un membre autorisé figés (garde RLS + formulaire). Promotion de rôle conservée (D6). Migration appliquée et vérifiée le 10/12.                                                               |
-| 2026-12-10 | 0.3.63  | SEC-07                          | `3a43b07`     | Vérification : confirmation d'email activée en production (`mailer_autoconfirm: false`). Aucun changement de code.                                                                                                                  |
-| 2026-12-10 | 0.3.63  | SEC-05                          | `3a43b07`     | `notify-deploy` protégé par un secret partagé avec la CI. Secrets en place, refus vérifiés (401), envoi CI confirmé (10/10).                                                                                                        |
-| 2026-12-09 | 0.3.62  | SEC-03                          | `1ab53f3`     | Policy d'insertion de la demande d'accès : identifiant ET email de session. `createMember` ne fusionne qu'avec une demande en attente. Migration appliquée le 10/12 (vérifiée), aucune fiche usurpée en base.                       |
-| 2026-12-09 | 0.3.62  | SEC-02                          | `1ab53f3`     | URL des notifications limitées aux chemins internes (`send-push`, app, service worker) + validation du payload. CSP reportée. `send-push` déployé (v17), base saine (0 lien externe).                                               |
-| 2026-12-09 | 0.3.61  | SEC-01 (phase 1)                | `a8635e8`     | `send-email` : authentification, destinataires limités aux membres, un envoi par destinataire, validation. Déployé (v9), tests de refus OK.                                                                                         |
-| 2026-12-09 | 0.3.61  | —                               | `34446b2`     | Emails activés par défaut (opt-out) : migration + formulaires. Demande métier (public de retraités). Migration appliquée en prod le 09/12 (vérifiée : défaut `true`, `schema.sql` identique au dump).                               |
-| 2026-12-09 | 0.3.60  | SEC-08, DB-01 (partiel), OPS-04 | `b41a795`     | Synchronisation local ↔ Supabase : 5 Edge Functions versionnées (identiques au déployé), `schema.sql` remplacé par l'instantané de prod. Découverte : `verify_jwt: false` sur toutes les fonctions (SEC-01).                        |
+| Date       | Version | IDs traités                                 | Commit / PR   | Notes                                                                                                                                                                                                                               |
+| ---------- | ------- | ------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-10 | 0.3.67  | OPS-01, DATA-02, DATA-03, DATA-06 (partiel) | _non commité_ | Vitest + CI ; fiche relue depuis la liste ; update de statut conditionnel ; garde anti double clic ; projection des locations terminées alignée sur le trigger.                                                                     |
+| 2026-12-10 | 0.3.66  | DATA-01, DATA-05                            | `283bf02`     | Paiement : repli tarif + électricité dans le trigger, total final à l'enregistrement, bouton limité aux locations terminées. Tarif 0 € conservé à l'édition. Migration appliquée et vérifiée ; aucun paiement existant à rattraper. |
+| 2026-12-10 | 0.3.65  | SEC-06                                      | `870cff8`     | `send-push` : destinataires autorisés uniquement, ciblage par ID et envoi à tous restreints, plus d'oracle d'emails, anti-spam des demandes d'accès. Déployé (v20) et vérifié.                                                      |
+| 2026-12-10 | 0.3.64  | SEC-04                                      | `cc549cb`     | Validateur : `auth_user_id` et email d'un membre autorisé figés (garde RLS + formulaire). Promotion de rôle conservée (D6). Migration appliquée et vérifiée le 10/12.                                                               |
+| 2026-12-10 | 0.3.63  | SEC-07                                      | `3a43b07`     | Vérification : confirmation d'email activée en production (`mailer_autoconfirm: false`). Aucun changement de code.                                                                                                                  |
+| 2026-12-10 | 0.3.63  | SEC-05                                      | `3a43b07`     | `notify-deploy` protégé par un secret partagé avec la CI. Secrets en place, refus vérifiés (401), envoi CI confirmé (10/10).                                                                                                        |
+| 2026-12-09 | 0.3.62  | SEC-03                                      | `1ab53f3`     | Policy d'insertion de la demande d'accès : identifiant ET email de session. `createMember` ne fusionne qu'avec une demande en attente. Migration appliquée le 10/12 (vérifiée), aucune fiche usurpée en base.                       |
+| 2026-12-09 | 0.3.62  | SEC-02                                      | `1ab53f3`     | URL des notifications limitées aux chemins internes (`send-push`, app, service worker) + validation du payload. CSP reportée. `send-push` déployé (v17), base saine (0 lien externe).                                               |
+| 2026-12-09 | 0.3.61  | SEC-01 (phase 1)                            | `a8635e8`     | `send-email` : authentification, destinataires limités aux membres, un envoi par destinataire, validation. Déployé (v9), tests de refus OK.                                                                                         |
+| 2026-12-09 | 0.3.61  | —                                           | `34446b2`     | Emails activés par défaut (opt-out) : migration + formulaires. Demande métier (public de retraités). Migration appliquée en prod le 09/12 (vérifiée : défaut `true`, `schema.sql` identique au dump).                               |
+| 2026-12-09 | 0.3.60  | SEC-08, DB-01 (partiel), OPS-04             | `b41a795`     | Synchronisation local ↔ Supabase : 5 Edge Functions versionnées (identiques au déployé), `schema.sql` remplacé par l'instantané de prod. Découverte : `verify_jwt: false` sur toutes les fonctions (SEC-01).                        |

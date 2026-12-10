@@ -15,6 +15,9 @@ npm run dev            # Vite dev server on http://localhost:5173 (needs .env, s
 npm run build          # tsc && vite build
 npm run tsc            # type-check only
 npm run lint           # eslint, --max-warnings 0
+npm test               # vitest run (all *.test.ts under src/)
+npx vitest run src/services/financialCalculations.test.ts -t "cumulé"  # one file / one test by name
+npm run test:watch     # vitest in watch mode
 npm run format:check   # prettier check (printWidth 160, double quotes)
 npm run fix            # format + lint:fix + tsc (what the pre-commit hook runs)
 npm run supabase:check # verify the local folder is linked to the prod Supabase project
@@ -23,7 +26,7 @@ npm run supabase:push:dry    # check link, then preview pending migrations on pr
 npm run supabase:push        # check link, then apply pending migrations to production (asks for confirmation)
 ```
 
-There is no test runner. CI (`.github/workflows/ci.yml`) runs `format:check`, `tsc` and `lint` on Node 20. All three must pass.
+Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris`). They cover pure logic only: calculations, permissions, mappers, form helpers, and `apiCrud` with a mocked Supabase client (see `apiCrud.test.ts`). Test files sit next to the code (`*.test.ts`); data builders live in `src/test/factories.ts`. There is no browser/component testing yet. CI (`.github/workflows/ci.yml`) runs `format:check`, `tsc`, `lint` and `npm test` on Node 20. All four must pass.
 
 ## Commits and releases
 

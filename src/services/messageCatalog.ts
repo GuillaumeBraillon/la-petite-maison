@@ -8,6 +8,12 @@
  * Les entrées peuvent être des objets statiques `{ title, message }` ou des
  * fonctions retournant ces objets (utile pour injecter des données runtime).
  */
+/** Messages des erreurs levées par la couche service (affichés dans les toasts d'erreur). */
+export const SERVICE_ERROR_MESSAGES = {
+  rentalStatusConflict: "Le statut de cette location a été modifié entre-temps. Rechargez la page et réessayez.",
+  rentalNotUpdated: "La location est introuvable ou vous n'avez pas le droit de la modifier.",
+};
+
 export const TOAST_MESSAGES = {
   common: {
     errorTitle: "Erreur",

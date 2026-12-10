@@ -52,19 +52,19 @@ Elle est responsive sur ordinateur et installable sur mobile (PWA), avec une pag
 
 ## 🛠 Stack technique
 
-| Couche           | Technologie                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------- |
-| Front            | **React 18** + **TypeScript 5** (strict), sans routeur (vue pilotée par l'état)                         |
-| Build            | **Vite 5**                                                                                              |
-| Styles           | **Tailwind CSS 3**, icônes **lucide-react**                                                             |
-| Backend          | **Supabase** : PostgreSQL + Row Level Security, Auth, Storage, Edge Functions (Deno)                    |
-| Authentification | Supabase Auth : Google OAuth et email/mot de passe                                                      |
-| Push             | Web Push + VAPID (`web-push` dans l'Edge Function), service worker `public/sw.js`                       |
-| Email            | **Brevo**, appelé par l'API depuis l'Edge Function `send-email`                                         |
-| Données externes | API ouverte `data.education.gouv.fr` (vacances scolaires), jours fériés calculés localement             |
-| Hébergement      | **Vercel** (SPA, Analytics, Speed Insights)                                                             |
-| CI/CD            | **GitHub Actions** (qualité, release, notification de déploiement, cron de relance)                     |
-| Qualité          | ESLint 9 (flat config), Prettier 3, `tsc --noEmit`. Pas encore de tests automatisés (voir `ROADMAP.md`) |
+| Couche           | Technologie                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| Front            | **React 18** + **TypeScript 5** (strict), sans routeur (vue pilotée par l'état)             |
+| Build            | **Vite 5**                                                                                  |
+| Styles           | **Tailwind CSS 3**, icônes **lucide-react**                                                 |
+| Backend          | **Supabase** : PostgreSQL + Row Level Security, Auth, Storage, Edge Functions (Deno)        |
+| Authentification | Supabase Auth : Google OAuth et email/mot de passe                                          |
+| Push             | Web Push + VAPID (`web-push` dans l'Edge Function), service worker `public/sw.js`           |
+| Email            | **Brevo**, appelé par l'API depuis l'Edge Function `send-email`                             |
+| Données externes | API ouverte `data.education.gouv.fr` (vacances scolaires), jours fériés calculés localement |
+| Hébergement      | **Vercel** (SPA, Analytics, Speed Insights)                                                 |
+| CI/CD            | **GitHub Actions** (qualité, release, notification de déploiement, cron de relance)         |
+| Qualité          | ESLint 9 (flat config), Prettier 3, `tsc --noEmit`, tests Vitest 3 (logique pure)           |
 
 ---
 
@@ -453,6 +453,8 @@ npm run build                # tsc + build de production (dist/)
 npm run preview              # Prévisualise le build
 npm run tsc                  # Vérification des types
 npm run lint                 # ESLint (aucun avertissement toléré)
+npm test                     # Tests Vitest (fichiers *.test.ts dans src/)
+npm run test:watch           # Tests en continu pendant le développement
 npm run lint:fix             # ESLint avec correction automatique
 npm run format               # Prettier (écriture)
 npm run format:check         # Prettier (vérification, utilisé en CI)
@@ -503,11 +505,11 @@ Référence détaillée : [`.github/copilot-instructions.md`](.github/copilot-in
 
 ### GitHub Actions
 
-| Workflow                      | Déclencheur             | Action                                                                                           |
-| ----------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------ |
-| `ci.yml`                      | push / PR sur `main`    | `format:check`, `tsc`, `lint`. Puis, sur `main`, appel de `notify-deploy` si la version a changé |
-| `release.yml`                 | push sur `main`         | Tag `vX.Y.Z` et GitHub Release avec les notes extraites du CHANGELOG                             |
-| `inactive-login-reminder.yml` | cron quotidien / manuel | Appel de `inactive-login-reminder` (mode dry-run disponible en manuel)                           |
+| Workflow                      | Déclencheur             | Action                                                                                                       |
+| ----------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `ci.yml`                      | push / PR sur `main`    | `format:check`, `tsc`, `lint`, `npm test`. Puis, sur `main`, appel de `notify-deploy` si la version a changé |
+| `release.yml`                 | push sur `main`         | Tag `vX.Y.Z` et GitHub Release avec les notes extraites du CHANGELOG                                         |
+| `inactive-login-reminder.yml` | cron quotidien / manuel | Appel de `inactive-login-reminder` (mode dry-run disponible en manuel)                                       |
 
 ### Déploiement
 
