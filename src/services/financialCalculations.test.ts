@@ -5,6 +5,7 @@ import {
   calculateYearlyBreakdown,
   fromCents,
   getExpectedContributions,
+  getLatestReceivedDueDates,
   getProjectedRentals,
   toCents,
   isInPeriod,
@@ -15,6 +16,19 @@ describe("toCents / fromCents", () => {
     expect(toCents(0.1 + 0.2)).toBe(30);
     expect(toCents(19.99)).toBe(1999);
     expect(fromCents(1999)).toBe(19.99);
+  });
+});
+
+describe("getLatestReceivedDueDates", () => {
+  it("garde la dernière échéance payée de chaque échéancier, sans les versements annulés", () => {
+    const latest = getLatestReceivedDueDates([
+      makeTransaction({ id: "a", contributionScheduleId: "s1", contributionDueDate: "2026-02-05" }),
+      makeTransaction({ id: "b", contributionScheduleId: "s1", contributionDueDate: "2026-05-05" }),
+      makeTransaction({ id: "c", contributionScheduleId: "s1", contributionDueDate: "2026-09-05", voidedAt: "2026-09-10" }),
+      makeTransaction({ id: "d", contributionScheduleId: "s2", contributionDueDate: "2026-01-05" }),
+      makeTransaction({ id: "e" }),
+    ]);
+    expect(Object.fromEntries(latest)).toEqual({ s1: "2026-05-05", s2: "2026-01-05" });
   });
 });
 

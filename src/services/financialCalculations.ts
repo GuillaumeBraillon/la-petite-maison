@@ -85,6 +85,21 @@ export const isInPeriod = (dateString: string, year: number, month?: number): bo
   return parts !== null && parts.year === year && (month === undefined || parts.month === month);
 };
 
+/**
+ * Dernière échéance déjà payée de chaque échéancier (versements annulés exclus), au format `YYYY-MM-DD`.
+ * Un échéancier présent dans cette table a un historique : ses champs structurants sont verrouillés
+ * et sa date de fin ne peut pas précéder cette échéance (ROADMAP FIN-03).
+ */
+export const getLatestReceivedDueDates = (transactions: FinancialTransaction[]): Map<string, string> => {
+  const latest = new Map<string, string>();
+  for (const transaction of transactions) {
+    if (transaction.voidedAt || !transaction.contributionScheduleId || !transaction.contributionDueDate) continue;
+    const current = latest.get(transaction.contributionScheduleId);
+    if (!current || transaction.contributionDueDate > current) latest.set(transaction.contributionScheduleId, transaction.contributionDueDate);
+  }
+  return latest;
+};
+
 export const getExpectedContributions = (
   schedules: OwnerContributionSchedule[],
   transactions: FinancialTransaction[],

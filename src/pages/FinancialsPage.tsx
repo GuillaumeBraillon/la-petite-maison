@@ -25,7 +25,13 @@ import {
   updateOwnerContributionSchedule,
   updateFinancialTransaction,
 } from "../services/apiCrud";
-import { calculateFinancialSummary, calculateYearlyBreakdown, getExpectedContributions, getProjectedRentals } from "../services/financialCalculations";
+import {
+  calculateFinancialSummary,
+  calculateYearlyBreakdown,
+  getExpectedContributions,
+  getLatestReceivedDueDates,
+  getProjectedRentals,
+} from "../services/financialCalculations";
 import { getPermissions } from "../services/permissions";
 import { buildAppError } from "../services/appError";
 import { logger } from "../services/logger";
@@ -173,6 +179,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
     () => new Set(transactions.flatMap((transaction) => (transaction.contributionScheduleId ? [transaction.contributionScheduleId] : []))),
     [transactions]
   );
+  const latestReceivedDueDates = useMemo(() => getLatestReceivedDueDates(transactions), [transactions]);
   const owners = useMemo(() => members.filter((member) => member.role === "owner" && member.isAllowed), [members]);
   const transactionOwners = useMemo(() => members.filter((member) => member.role === "owner"), [members]);
   const contributionCategoryId = useMemo(
@@ -715,6 +722,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
         saving={savingSchedule}
         currentYear={year}
         schedule={scheduleToEdit}
+        latestReceivedDueDate={scheduleToEdit ? latestReceivedDueDates.get(scheduleToEdit.id) : undefined}
         onClose={() => {
           setScheduleModalOpen(false);
           setScheduleToEdit(undefined);

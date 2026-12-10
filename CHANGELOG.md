@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.105] - 2026-12-10
+
+### Corrigé
+
+- **Échéanciers de versements déjà utilisés protégés** (ROADMAP FIN-03) : dès qu'un versement non annulé est reçu, le propriétaire, le montant, la fréquence, le jour et la date de début sont grisés dans « Modifier les versements récurrents », avec une explication ; la date de fin reste modifiable sans pouvoir précéder la dernière échéance payée (`getLatestReceivedDueDates`, testé). Même règle en base : migration `20261211020000_lock_schedules_with_received_contributions.sql` (trigger `trg_owner_contribution_schedules_guard_history`). Arrêt et réactivation restent possibles. **À appliquer** avec `npm run supabase:push`.
+
 ## [0.3.104] - 2026-12-10
 
 ### Corrigé

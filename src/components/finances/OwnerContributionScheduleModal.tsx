@@ -14,9 +14,13 @@ interface OwnerContributionScheduleModalProps {
   saving: boolean;
   currentYear: number;
   schedule?: OwnerContributionSchedule;
+  /** Dernière échéance déjà payée de l'échéancier modifié : s'il y en a une, seule la date de fin reste modifiable (ROADMAP FIN-03). */
+  latestReceivedDueDate?: string;
   onClose: () => void;
   onSubmit: (values: ScheduleValues) => Promise<void>;
 }
+
+const formatDate = (date: string): string => new Date(`${date}T12:00:00`).toLocaleDateString("fr-FR");
 
 const getInitialValues = (year: number): ScheduleValues => ({
   ownerId: "",
@@ -27,7 +31,17 @@ const getInitialValues = (year: number): ScheduleValues => ({
   paymentDay: 1,
 });
 
-export const OwnerContributionScheduleModal = ({ isOpen, owners, saving, currentYear, schedule, onClose, onSubmit }: OwnerContributionScheduleModalProps) => {
+export const OwnerContributionScheduleModal = ({
+  isOpen,
+  owners,
+  saving,
+  currentYear,
+  schedule,
+  latestReceivedDueDate,
+  onClose,
+  onSubmit,
+}: OwnerContributionScheduleModalProps) => {
+  const isLocked = Boolean(schedule && latestReceivedDueDate);
   const [ownerId, setOwnerId] = useState("");
   const [amount, setAmount] = useState("100");
   const [frequency, setFrequency] = useState<ContributionFrequency>("monthly");
@@ -65,6 +79,10 @@ export const OwnerContributionScheduleModal = ({ isOpen, owners, saving, current
       setError("La date de fin doit être égale ou postérieure à la date de début.");
       return;
     }
+    if (isLocked && latestReceivedDueDate && endDate < latestReceivedDueDate) {
+      setError(`La date de fin ne peut pas précéder le dernier versement reçu (${formatDate(latestReceivedDueDate)}).`);
+      return;
+    }
     if (!Number.isInteger(parsedPaymentDay) || parsedPaymentDay < 1 || parsedPaymentDay > 31) {
       setError("Choisissez un jour de versement entre 1 et 31.");
       return;
@@ -99,7 +117,20 @@ export const OwnerContributionScheduleModal = ({ isOpen, owners, saving, current
       }
     >
       <form id="contribution-schedule-form" onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
-        <Select label="Propriétaire" value={ownerId} onChange={(event) => setOwnerId(event.target.value)} placeholder="Choisir un propriétaire" required>
+        {isLocked && latestReceivedDueDate && (
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            Des versements ont déjà été reçus (dernier : {formatDate(latestReceivedDueDate)}). Seule la date de fin peut encore changer. Pour modifier le
+            montant ou le rythme, arrêtez cette configuration puis créez-en une nouvelle.
+          </p>
+        )}
+        <Select
+          label="Propriétaire"
+          disabled={isLocked}
+          value={ownerId}
+          onChange={(event) => setOwnerId(event.target.value)}
+          placeholder="Choisir un propriétaire"
+          required
+        >
           {owners.map((owner) => (
             <option key={owner.id} value={owner.id}>
               {owner.label || `${owner.firstName} ${owner.lastName}`}
@@ -111,18 +142,19 @@ export const OwnerContributionScheduleModal = ({ isOpen, owners, saving, current
           type="number"
           min="0.01"
           step="0.01"
+          disabled={isLocked}
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
           required
         />
-        <Select label="Fréquence" value={frequency} onChange={(event) => setFrequency(event.target.value as ContributionFrequency)}>
+        <Select label="Fréquence" disabled={isLocked} value={frequency} onChange={(event) => setFrequency(event.target.value as ContributionFrequency)}>
           <option value="monthly">Mensuelle</option>
           <option value="quarterly">Trimestrielle</option>
           <option value="annual">Annuelle</option>
         </Select>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input label="Date de début" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
-          <Input label="Date de fin" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} required />
+          <Input label="Date de début" type="date" disabled={isLocked} value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
+          <Input label="Date de fin" type="date" min={latestReceivedDueDate} value={endDate} onChange={(event) => setEndDate(event.target.value)} required />
         </div>
         <Input
           label="Jour du versement"
@@ -130,6 +162,7 @@ export const OwnerContributionScheduleModal = ({ isOpen, owners, saving, current
           min="1"
           max="31"
           step="1"
+          disabled={isLocked}
           value={paymentDay}
           onChange={(event) => setPaymentDay(event.target.value)}
           hint="Si le mois est plus court, le versement est attendu le dernier jour du mois."

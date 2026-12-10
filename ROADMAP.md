@@ -376,7 +376,7 @@ Points à traiter :
 
 **Modifier un échéancier déjà utilisé réécrit l'historique** · Effort M
 
-- [ ] À faire
+- [x] Corrigé en 0.3.105 : dès qu'un versement (non annulé) est reçu, le propriétaire, le montant, la fréquence, le jour et la date de début d'un échéancier sont figés, dans l'app (`OwnerContributionScheduleModal`, `getLatestReceivedDueDates`, testé) et en base (trigger `trg_owner_contribution_schedules_guard_history`). La date de fin reste modifiable sans pouvoir précéder la dernière échéance payée. Pour changer de montant ou de rythme : arrêter puis créer une nouvelle configuration.
 - **Constat** :
   - « Modifier » reste disponible même quand des versements ont été reçus.
   - Changer le jour, la date de début ou la fréquence casse le rapprochement, qui se fait sur la clé `scheduleId:dueDate`.
@@ -715,6 +715,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.105 | FIN-03                                      | _à pousser_ | Échéanciers verrouillés après un versement reçu (app + trigger) ; migration à appliquer.                                                                                                                                                                     |
 | 2026-12-10 | 0.3.104 | FIN-06                                      | _à pousser_ | Électricité au centime (contrainte + arrondi) et lecture paginée ; migration à appliquer.                                                                                                                                                                    |
 | 2026-12-10 | 0.3.103 | SEC-06                                      | `v0.3.103`  | Purge des abonnements push des membres désactivés (trigger) ; migration appliquée.                                                                                                                                                                           |
 | 2026-12-10 | 0.3.102 | SEC-02                                      | `v0.3.102`  | CSP en Report-Only + en-têtes de sécurité ; fonction `csp-report` déployée.                                                                                                                                                                                  |

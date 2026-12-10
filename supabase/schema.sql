@@ -1057,6 +1057,7 @@ CREATE TABLE IF NOT EXISTS "public"."rentals" (
     "total_price" numeric(10,2),
     "is_paid" boolean DEFAULT false NOT NULL,
     CONSTRAINT "rentals_date_order_chk" CHECK (("end_date" > "start_date")),
+    CONSTRAINT "rentals_electricity_cost_check" CHECK ((("electricity_cost" IS NULL) OR (("electricity_cost" >= (0)::numeric) AND ("electricity_cost" = "round"("electricity_cost", 2))))),
     CONSTRAINT "rentals_guest_count_check" CHECK (("guest_count" >= 1)),
     CONSTRAINT "rentals_price_check" CHECK (("price" >= (0)::numeric)),
     CONSTRAINT "rentals_status_check" CHECK (("status" = ANY (ARRAY['pending'::"text", 'confirmed'::"text", 'rejected'::"text", 'completed'::"text"])))
