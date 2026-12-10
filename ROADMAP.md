@@ -389,7 +389,7 @@ Points à traiter :
 
 **Les transactions importées sans date sont invisibles** · Effort S
 
-- [ ] À faire
+- [x] Corrigé en 0.3.73 : encart dans le Résumé des Finances (nombre, total, liste), masqué s'il n'y en a aucun. Pour les dater, il faut encore passer par SQL (les revenus de location ne sont pas modifiables depuis l'app).
 - **Constat** : la migration importe des paiements avec `transaction_date = NULL` et annonce qu'ils seront « signalés ». En réalité, ils sont exclus de la liste, du résumé et du cumul.
 - **Preuve** : `supabase/migrations/20261026_add_financial_management.sql:221-236`, `src/pages/FinancialsPage.tsx:73-77`, `financialCalculations.ts:149`, `:189`.
 - **Contrôle** : `select count(*) from financial_transactions where transaction_date is null and voided_at is null;`
@@ -671,6 +671,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.73  | FIN-05                                      | _à pousser_ | Encart « mouvements sans date » dans le Résumé des Finances (`UndatedTransactionsNotice`), masqué s'il n'y en a aucun.                                                                                                                                       |
 | 2026-12-10 | 0.3.72  | FIN-06 (partiel)                            | _à pousser_ | `isInPeriod` et dates « Retiré le » / nom du `.ics` à l'heure de Paris (`toParisDateString`) ; total arrondi au centime (`computeRentalTotal`). FIN-04 → décision D7.                                                                                        |
 | 2026-12-10 | 0.3.71  | DATA-06, FE-08 (partiel)                    | _à pousser_ | Garde `isLocalEnv()` sur la notification de paiement ; garde double clic sur le vote ; `isLocalEnv` centralisé dans `utils/env.ts`.                                                                                                                          |
 | 2026-12-10 | 0.3.70  | DATA-07                                     | _à pousser_ | Le formulaire n'envoie que les champs modifiés, jamais le paiement (`buildRentalChanges`) ; aucun appel si rien n'a changé.                                                                                                                                  |

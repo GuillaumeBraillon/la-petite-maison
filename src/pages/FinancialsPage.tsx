@@ -44,6 +44,7 @@ import { FinancialYearBreakdown } from "../components/finances/FinancialYearBrea
 import { OwnerContributionScheduleModal } from "../components/finances/OwnerContributionScheduleModal";
 import { OwnerContributionSection } from "../components/finances/OwnerContributionSection";
 import { ProjectedRentalList } from "../components/finances/ProjectedRentalList";
+import { UndatedTransactionsNotice } from "../components/finances/UndatedTransactionsNotice";
 
 interface FinancialsPageProps {
   members: Member[];
@@ -143,6 +144,8 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
   }, [rentals, schedules, today, transactions, year]);
 
   const activeTransactions = useMemo(() => transactions.filter((transaction) => !transaction.voidedAt), [transactions]);
+  // ROADMAP FIN-05 : sans date, un mouvement n'entre dans aucune période ; on le signale.
+  const undatedTransactions = useMemo(() => activeTransactions.filter((transaction) => !transaction.transactionDate), [activeTransactions]);
   const expectedContributions = useMemo(
     () => getExpectedContributions(schedules, activeTransactions, year, mode === "month" ? month : undefined),
     [activeTransactions, mode, month, schedules, year]
@@ -542,6 +545,7 @@ export const FinancialsPage = ({ members, rentals, currentMember, onOpenRental }
               {activeTab === tab.id && tab.id === "summary" && (
                 <>
                   <FinancialSummaryCards summary={summary} periodLabel={periodLabel} />
+                  <UndatedTransactionsNotice transactions={undatedTransactions} />
 
                   <FinancialYearBreakdown
                     months={yearBreakdown}

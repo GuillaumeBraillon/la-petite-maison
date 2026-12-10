@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.73] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Paiements sans date signalés** : s'il reste d'anciens paiements importés sans date, un encart les liste dans les Finances, car ils ne sont comptés dans aucun mois.
+
 ## [0.3.72] - 10 décembre 2026
 
 ### Ce qui change pour vous

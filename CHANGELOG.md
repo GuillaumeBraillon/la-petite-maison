@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.73] - 2026-12-10
+
+### Corrigé
+
+- **Mouvements sans date invisibles dans les Finances** (ROADMAP FIN-05) : les paiements de location importés sans `transaction_date` n'entraient dans aucune période, aucune liste ni aucun solde, sans le moindre signalement. Nouveau composant `UndatedTransactionsNotice`, affiché dans l'onglet Résumé de `FinancialsPage` : nombre, total et liste de ces mouvements. Il ne s'affiche pas s'il n'y en a aucun. Le trigger de paiement date toujours les nouveaux revenus : seuls d'anciens imports sont concernés.
+
 ## [0.3.72] - 2026-12-10
 
 ### Corrigé
