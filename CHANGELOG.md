@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.124] - 2026-12-10
+
+### Modifié
+
+- **CSP : photo de profil servie par `homeassistant.maison.guillaumebraillon.fr` autorisée** (ROADMAP SEC-02). C'était le seul blocage venant de l'app dans les journaux `csp-violation` du 10/12. Sans cet ajout, la photo de profil d'un compte ne s'afficherait plus une fois la CSP rendue bloquante. L'hôte est ajouté à `img-src` dans `vercel.json`, et la liste des sources est mise à jour dans `.github/copilot-instructions.md`.
+
 ## [0.3.123] - 2026-12-10
 
 ### Modifié

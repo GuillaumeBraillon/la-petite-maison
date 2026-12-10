@@ -3,6 +3,10 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.124] - 10 décembre 2026
+
+_Version technique : rien ne change pour vous._
+
 ## [0.3.123] - 10 décembre 2026
 
 _Version technique : rien ne change pour vous._
