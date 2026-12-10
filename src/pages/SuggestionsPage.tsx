@@ -194,6 +194,7 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
               key={c}
               type="button"
               onClick={() => setCategoryFilter(c)}
+              aria-pressed={categoryFilter === c}
               className={[
                 "px-3 py-1.5 rounded-full text-xs font-medium transition-colors",
                 categoryFilter === c ? "bg-primary-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200",

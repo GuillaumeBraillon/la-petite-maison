@@ -624,7 +624,7 @@ Points à traiter :
 
 **Accessibilité** · Effort M
 
-- [ ] À faire
+- [x] Corrigé en 0.3.82 : tous les points ci-dessous. Non testé avec un vrai lecteur d'écran ; `ErrorModal` garde sa propre implémentation.
 - **`Modal`** : pas de piège de focus ni de restauration du focus. L'id `modal-title` est en dur, donc dupliqué quand deux modales sont empilées. Escape ferme toutes les modales d'un coup. Le verrou de scroll est relâché trop tôt.
 - **`Combobox`** : les options ne se sélectionnent qu'avec `onMouseDown`. **Impossible de choisir un membre au clavier.** Aucun rôle ARIA.
 - **Éléments cliquables uniquement à la souris** : `Card` cliquable (cartes de location) et `CalendarCell` (jours du calendrier desktop).
@@ -676,6 +676,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.82  | A11Y-01                                     | _à pousser_ | Modale (pile, focus, Escape), Combobox au clavier, cartes et jours activables au clavier, `aria-current` / `aria-pressed`, toasts d'erreur en `role="alert"`.                                                                                                |
 | 2026-12-10 | 0.3.81  | FIN-01 (partiel)                            | _à pousser_ | `getRentalAmountDue` (règle du trigger) utilisé partout ; test de parité TS/SQL du tarif automatique. Reste : catégories système identifiées par leur nom.                                                                                                   |
 | 2026-12-10 | 0.3.80  | FIN-02                                      | _à pousser_ | Colonne « Versements » du récap annuel sur la date de transaction (`contributionIncomeCents`) ; les colonnes s'additionnent au solde.                                                                                                                        |
 | 2026-12-10 | 0.3.79  | PERF-01 (partiel)                           | _à pousser_ | Vacances scolaires : une requête `group_by`, cache `localStorage` 7 jours, promesse partagée.                                                                                                                                                                |

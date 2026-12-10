@@ -3,6 +3,13 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.82] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Navigation au clavier** : les fenêtres, la liste de choix des membres, les cartes de location et les jours du calendrier s'utilisent maintenant entièrement au clavier. Échap ne ferme plus que la fenêtre du dessus.
+- **Lecteurs d'écran** : les messages d'erreur sont annoncés immédiatement et la page active est indiquée dans le menu.
+
 ## [0.3.81] - 10 décembre 2026
 
 ### Ce qui change pour vous

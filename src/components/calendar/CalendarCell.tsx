@@ -1,11 +1,15 @@
 import type { CalendarCellProps } from "../../types";
 import { RentalBadge } from "./RentalBadge";
+import { clickOnEnterOrSpace } from "../../utils/keyboardActivation";
+
+const DAY_LABEL_FORMATTER = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 // ------------------------------------------------------------
 // Component
 // ------------------------------------------------------------
 
 export const CalendarCell = ({ date, rentals, memberIndex, isToday, isCurrentMonth, events, onRentalClick, onDayClick }: CalendarCellProps) => {
+  const isClickable = Boolean(onDayClick && isCurrentMonth);
   const handleCellClick = () => {
     if (onDayClick && isCurrentMonth) {
       onDayClick(date);
@@ -16,10 +20,19 @@ export const CalendarCell = ({ date, rentals, memberIndex, isToday, isCurrentMon
     // Cellule du calendrier avec date et badges de locations
     <div
       onClick={handleCellClick}
+      // ROADMAP A11Y-01 : un jour cliquable s'atteint avec Tab et s'active avec Entrée / Espace.
+      {...(isClickable && {
+        role: "button",
+        tabIndex: 0,
+        "aria-label": `Nouvelle location le ${DAY_LABEL_FORMATTER.format(date)}`,
+        onKeyDown: clickOnEnterOrSpace,
+      })}
       className={[
         "min-h-[72px] sm:min-h-[90px] p-1 sm:p-1.5 border-b border-r border-gray-100 flex flex-col gap-1",
         isCurrentMonth ? "bg-white" : "bg-gray-50",
-        onDayClick && isCurrentMonth ? "cursor-pointer hover:bg-primary-50 transition-colors" : "",
+        isClickable
+          ? "cursor-pointer hover:bg-primary-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
+          : "",
       ].join(" ")}
     >
       {/* Ligne numéro du jour + badges événements */}

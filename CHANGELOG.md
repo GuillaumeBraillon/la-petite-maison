@@ -5,6 +5,16 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.82] - 2026-12-10
+
+### Accessibilité
+
+- **Modales** (ROADMAP A11Y-01) : id de titre unique (`useId`), pile des modales ouvertes (`modalStack.ts`, testé) : Escape ne ferme que la modale du dessus, le défilement reste bloqué tant qu'une modale est ouverte ; focus placé dans la modale à l'ouverture, gardé à l'intérieur avec Tab / Maj+Tab, rendu à l'élément d'origine à la fermeture.
+- **`Combobox`** (choix d'un membre) : utilisable au clavier (flèches, Entrée, Échap, Tab), rôles `combobox` / `listbox` / `option`, `aria-activedescendant`, libellé relié au champ ; Échap ferme la liste sans fermer la modale ; le bouton « Effacer » fonctionne au clavier.
+- **Éléments cliquables** : `Card` cliquable (cartes de location) et `CalendarCell` (jours du calendrier) deviennent focusables et s'activent avec Entrée / Espace ; nouvelle fonction `clickOnEnterOrSpace` (`src/utils/keyboardActivation.ts`, testée), qui ignore les touches pressées sur un bouton enfant (aussi appliquée à la vue mobile du calendrier).
+- **ARIA** : `aria-current="page"` sur la navigation, `aria-pressed` sur les catégories des Suggestions.
+- **Toasts** : la zone `aria-live` reste montée même vide ; les toasts d'erreur sont en `role="alert"`.
+
 ## [0.3.81] - 2026-12-10
 
 ### Corrigé

@@ -102,7 +102,9 @@ export const AppShellLayout = ({
           {navItems.map((item) => (
             <button
               key={item.id}
+              type="button"
               onClick={() => onViewChange(item.id)}
+              aria-current={view === item.id ? "page" : undefined}
               className={[
                 "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium w-full text-left transition-colors",
                 view === item.id ? "bg-primary-50 text-primary-700" : "text-gray-600 hover:bg-gray-100",
@@ -183,7 +185,9 @@ export const AppShellLayout = ({
           {navItems.map((item) => (
             <button
               key={item.id}
+              type="button"
               onClick={() => onViewChange(item.id)}
+              aria-current={view === item.id ? "page" : undefined}
               aria-label={item.label}
               className={[
                 "flex min-w-0 flex-col items-center gap-0.5 px-0.5 py-1 rounded-lg text-[9px] font-medium transition-colors",

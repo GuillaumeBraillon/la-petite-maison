@@ -6,6 +6,7 @@ import { RentalBadge } from "./RentalBadge";
 import { DAYS_OF_WEEK, isSameDay, buildCalendarDays, buildRentalsByDay, formatDayLabel, getDayKey, getISOWeekNumber } from "../../utils/calendarUtils";
 import { Button } from "../ui/Button";
 import { useCalendarEvents } from "../../hooks/useCalendarEvents";
+import { clickOnEnterOrSpace } from "../../utils/keyboardActivation";
 import { RENTAL_STATUS_LIST, RENTAL_STATUS_LABEL_MAP, RENTAL_STATUS_BADGE_COLOR_MAP } from "../../services/rentalStatus";
 
 // ------------------------------------------------------------
@@ -130,13 +131,8 @@ export const CalendarView = ({ rentals, members, onRentalClick, onCreateClick, o
                     <div
                       key={day.toISOString()}
                       onClick={onDayClick ? () => onDayClick(day) : undefined}
-                      onKeyDown={(event) => {
-                        if (!onDayClick) return;
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          onDayClick(day);
-                        }
-                      }}
+                      // Entrée sur une location du jour ne doit pas aussi créer une location (ROADMAP A11Y-01).
+                      onKeyDown={onDayClick ? clickOnEnterOrSpace : undefined}
                       role={onDayClick ? "button" : undefined}
                       tabIndex={onDayClick ? 0 : -1}
                       className={[

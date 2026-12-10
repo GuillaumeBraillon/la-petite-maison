@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode } from "react";
+import { clickOnEnterOrSpace } from "../../utils/keyboardActivation";
 
 // ------------------------------------------------------------
 // Props
@@ -35,9 +36,12 @@ const paddingClasses = {
 
 export const Card = ({ children, padding = "md", hover = false, className = "", ...props }: CardProps) => {
   const isClickable = typeof props.onClick === "function";
+  // ROADMAP A11Y-01 : une carte cliquable est atteignable avec Tab et s'active avec Entrée / Espace.
+  const keyboardProps = isClickable ? { role: "button", tabIndex: 0, onKeyDown: clickOnEnterOrSpace } : {};
 
   return (
     <div
+      {...keyboardProps}
       className={[
         "bg-white rounded-xl border border-gray-200 shadow-sm",
         paddingClasses[padding],

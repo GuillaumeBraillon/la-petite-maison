@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { ModalProps } from "../../types";
 import { X } from "lucide-react";
+import { getFocusableElements, isTopModal, openModalCount, pushModal } from "./modalStack";
 
 // ------------------------------------------------------------
 // Size map
@@ -17,45 +18,81 @@ const sizeClasses = {
 // ------------------------------------------------------------
 
 export const Modal = ({ isOpen, onClose, title, children, footer, size = "md" }: ModalProps) => {
-  // Fermeture au clavier (Escape)
+  // ROADMAP A11Y-01 : id unique (deux modales peuvent être empilées), Escape ne ferme que
+  // la modale du dessus, focus gardé dans la modale puis rendu à l'élément d'origine.
+  const modalId = useId();
+  const titleId = `${modalId}-title`;
+  const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!isOpen) return;
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const removeFromStack = pushModal(modalId);
+    document.body.style.overflow = "hidden";
+
+    // Focus initial : un champ marqué autoFocus l'a peut-être déjà pris ; sinon le premier élément.
+    const panel = panelRef.current;
+    if (panel && !panel.contains(document.activeElement)) {
+      (getFocusableElements(panel)[0] ?? panel).focus();
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isTopModal(modalId)) return;
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab" || !panelRef.current) return;
+      const focusable = getFocusableElements(panelRef.current);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !panelRef.current.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !panelRef.current.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
     };
 
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
-  // Bloquer le scroll du body
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
     return () => {
-      document.body.style.overflow = "";
+      document.removeEventListener("keydown", handleKeyDown);
+      removeFromStack();
+      // Le défilement reste bloqué tant qu'une autre modale est ouverte.
+      if (openModalCount() === 0) document.body.style.overflow = "";
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
-  }, [isOpen]);
+  }, [isOpen, modalId]);
 
   if (!isOpen) return null;
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="modal-title" className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
 
       {/* Panel */}
-      <div className={`relative bg-white rounded-2xl shadow-xl w-full ${sizeClasses[size]} flex flex-col max-h-[90vh]`}>
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className={`relative bg-white rounded-2xl shadow-xl w-full ${sizeClasses[size]} flex flex-col max-h-[90vh] focus:outline-none`}
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100">
-          <h2 id="modal-title" className="text-base font-semibold text-gray-900">
+          <h2 id={titleId} className="text-base font-semibold text-gray-900">
             {title}
           </h2>
-          <button onClick={onClose} aria-label="Fermer" className="text-gray-400 hover:text-gray-600 transition-colors">
+          <button type="button" onClick={onClose} aria-label="Fermer" className="text-gray-400 hover:text-gray-600 transition-colors">
             <X size={20} />
           </button>
         </div>
