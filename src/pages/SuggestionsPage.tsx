@@ -4,11 +4,13 @@ import { getPermissions } from "../services/permissions";
 import { fetchSuggestionMessages, fetchSuggestionVotes } from "../services/api";
 import { createSuggestionMessage, updateSuggestionMessage, deleteSuggestionMessage, setSuggestionVote } from "../services/apiCrud";
 import { TOAST_MESSAGES } from "../services/messageCatalog";
-import { SUGGESTION_CATEGORY_DESCRIPTION_MAP, SUGGESTION_CATEGORY_LIST, SUGGESTION_CATEGORY_LABEL_MAP } from "../services/suggestionCategories";
-import { SuggestionMessageForm } from "../components/suggestions/SuggestionMessageForm";
+import { SUGGESTION_CATEGORY_DESCRIPTION_MAP, SUGGESTION_CATEGORY_LIST } from "../services/suggestionCategories";
+import { Plus } from "lucide-react";
+import { SuggestionNewTopicForm } from "../components/suggestions/SuggestionNewTopicForm";
+import { SuggestionCategoryFilter } from "../components/suggestions/SuggestionCategoryFilter";
+import { Button } from "../components/ui/Button";
 import { SuggestionMessageList } from "../components/suggestions/SuggestionMessageList";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
-import { Select } from "../components/ui/Select";
 import { useError } from "../contexts/ErrorContext";
 import { useToast } from "../contexts/ToastContext";
 
@@ -19,7 +21,7 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
   const [messages, setMessages] = useState<SuggestionMessage[]>([]);
   const [votes, setVotes] = useState<Awaited<ReturnType<typeof fetchSuggestionVotes>>>([]);
   const [loading, setLoading] = useState(true);
-  const [categoryFilter, setCategoryFilter] = useState<SuggestionCategory | "all">("local");
+  const [categoryFilter, setCategoryFilter] = useState<SuggestionCategory | "all">("all");
   const [posting, setPosting] = useState(false);
   const [messageToDelete, setMessageToDelete] = useState<SuggestionMessage | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -30,6 +32,8 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
   const { showToast } = useToast();
 
   const permissions = getPermissions(currentMember ?? null);
+  // Un seul formulaire ouvert à la fois : pas de nouvelle idée pendant la modification d'un message.
+  const canStartTopic = permissions.createSuggestions && !isEditingMessage;
 
   const loadData = useCallback(async () => {
     try {
@@ -51,7 +55,6 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
   }, [loadData]);
 
   const filteredMessages = categoryFilter === "all" ? messages : messages.filter((m) => m.category === categoryFilter);
-  const selectedCategoryMessageCount = categoryFilter === "all" ? 0 : messageCountFor(messages, categoryFilter);
   const orderedCategories = [...SUGGESTION_CATEGORY_LIST].sort((firstCategory, secondCategory) => {
     const countDifference = messageCountFor(messages, secondCategory) - messageCountFor(messages, firstCategory);
     if (countDifference !== 0) return countDifference;
@@ -62,13 +65,15 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
 
   // Les handlers d'écriture résolvent `true` en cas de succès : le formulaire ne vide
   // la saisie qu'à ce moment-là (ROADMAP FE-05).
-  const handleCreate = async (body: string): Promise<boolean> => {
-    if (!currentMember || categoryFilter === "all") return false;
+  const handleCreate = async (category: SuggestionCategory, body: string): Promise<boolean> => {
+    if (!currentMember) return false;
     try {
       setPosting(true);
-      await createSuggestionMessage({ authorId: currentMember.id, category: categoryFilter, body });
+      await createSuggestionMessage({ authorId: currentMember.id, category, body });
       await loadData();
       setIsNewTopicFormOpen(false);
+      // Le filtre en cours montre-t-il la nouvelle idée ? Sinon, on affiche sa catégorie.
+      if (categoryFilter !== "all" && categoryFilter !== category) setCategoryFilter(category);
       showToast({ variant: "success", ...TOAST_MESSAGES.suggestion.created });
       return true;
     } catch (err) {
@@ -158,78 +163,50 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Suggestions</h1>
-        <p className="text-sm text-gray-500 mt-1">Les idées de chacun pour faire vivre la maison.</p>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <div className="md:hidden">
-          <Select
-            id="suggestion-category-mobile"
-            label="Catégorie"
-            value={categoryFilter}
-            onChange={(event) => setCategoryFilter(event.target.value as SuggestionCategory | "all")}
-          >
-            <option value="all">Toutes les suggestions</option>
-            {orderedCategories.map((category) => (
-              <option key={category} value={category}>
-                {SUGGESTION_CATEGORY_LABEL_MAP[category]} ({messageCountFor(messages, category)})
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        <div className="hidden flex-wrap gap-2 md:flex">
-          {orderedCategories.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setCategoryFilter(c)}
-              aria-pressed={categoryFilter === c}
-              className={[
-                "px-3 py-1.5 rounded-full text-xs font-medium transition-colors",
-                categoryFilter === c ? "bg-primary-600 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200",
-              ].join(" ")}
-            >
-              {SUGGESTION_CATEGORY_LABEL_MAP[c]}
-              <span
-                className={[
-                  "ml-1 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px]",
-                  categoryFilter === c ? "bg-white/20 text-white" : "bg-white text-gray-500",
-                ].join(" ")}
-              >
-                {messageCountFor(messages, c)}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setCategoryFilter("all")}
-          className="hidden self-start rounded-full border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 md:block"
-        >
-          Voir toutes les suggestions
-        </button>
-      </div>
-
-      {categoryFilter !== "all" && (
-        <div className="rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5">
-          <p className="text-xs leading-relaxed text-gray-600">{SUGGESTION_CATEGORY_DESCRIPTION_MAP[categoryFilter]}</p>
-        </div>
-      )}
-
-      {categoryFilter !== "all" && filteredMessages.length > 0 && (
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-gray-800">Sujets en cours</h2>
+          <h1 className="text-2xl font-bold text-gray-900">Suggestions</h1>
+          <p className="text-sm text-gray-500 mt-1">Les idées de chacun pour faire vivre la maison.</p>
         </div>
+        {canStartTopic && !isNewTopicFormOpen && (
+          <Button size="lg" onClick={() => setIsNewTopicFormOpen(true)} className="w-full sm:w-auto">
+            <Plus size={18} aria-hidden="true" />
+            Proposer une idée
+          </Button>
+        )}
+      </div>
+
+      {canStartTopic && isNewTopicFormOpen && (
+        <SuggestionNewTopicForm
+          initialCategory={categoryFilter === "all" ? null : categoryFilter}
+          submitting={posting}
+          onSubmit={handleCreate}
+          onCancel={() => setIsNewTopicFormOpen(false)}
+        />
       )}
+
+      <SuggestionCategoryFilter
+        value={categoryFilter}
+        categories={orderedCategories}
+        countFor={(category) => messageCountFor(messages, category)}
+        totalCount={messages.length}
+        onChange={setCategoryFilter}
+      />
+
+      {categoryFilter !== "all" && <p className="-mt-2 px-1 text-xs leading-relaxed text-gray-500">{SUGGESTION_CATEGORY_DESCRIPTION_MAP[categoryFilter]}</p>}
 
       {loading ? (
         <p className="text-sm text-gray-500 text-center py-8">Chargement...</p>
-      ) : filteredMessages.length === 0 && categoryFilter !== "all" && permissions.createSuggestions ? (
-        <p className="text-sm text-gray-500">Soyez le premier à laisser un message.</p>
+      ) : filteredMessages.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-gray-300 px-4 py-8 text-center">
+          <p className="text-sm text-gray-500">Aucune idée ici pour l&apos;instant.</p>
+          {canStartTopic && !isNewTopicFormOpen && (
+            <Button variant="secondary" onClick={() => setIsNewTopicFormOpen(true)}>
+              <Plus size={16} aria-hidden="true" />
+              Proposer la première idée
+            </Button>
+          )}
+        </div>
       ) : (
         <SuggestionMessageList
           messages={filteredMessages}
@@ -246,26 +223,6 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
           onDelete={setMessageToDelete}
           onReply={handleReply}
         />
-      )}
-
-      {permissions.createSuggestions && !isEditingMessage && categoryFilter !== "all" && (
-        <div>
-          {selectedCategoryMessageCount > 0 && !isNewTopicFormOpen ? (
-            <button
-              type="button"
-              onClick={() => setIsNewTopicFormOpen(true)}
-              className="text-sm font-medium text-primary-700 hover:text-primary-900 hover:underline"
-            >
-              Commencer un nouveau sujet
-            </button>
-          ) : (
-            <SuggestionMessageForm
-              submitting={posting}
-              onSubmit={handleCreate}
-              onCancel={selectedCategoryMessageCount > 0 ? () => setIsNewTopicFormOpen(false) : undefined}
-            />
-          )}
-        </div>
       )}
 
       <ConfirmDialog

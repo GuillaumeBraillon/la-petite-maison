@@ -5,6 +5,18 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.101] - 2026-12-10
+
+### Modifié
+
+- **Page Suggestions repensée** (ROADMAP UX-04, demandes du 10/12) :
+  - **Bouton « Proposer une idée »** en haut de la page (pleine largeur sur mobile), à la place du petit lien « Commencer un nouveau sujet » placé sous la liste. Il ouvre en haut de la page le formulaire « Nouvelle idée » (`SuggestionNewTopicForm`, remplace `SuggestionMessageForm`) en deux étapes : choisir la catégorie (boutons, `aria-pressed`, description affichée), puis écrire l'idée. « Publier » reste grisé tant qu'aucune catégorie n'est choisie, avec une phrase qui l'explique. La catégorie du filtre en cours est présélectionnée ; on peut donc publier depuis la vue « Toutes ». Après publication, si le filtre en cours ne montre pas la catégorie choisie, la page affiche cette catégorie.
+  - **Toutes les catégories par défaut** : la page s'ouvrait sur « local » ; un lien de notification (`?view=suggestions`) montre donc le nouveau message quelle que soit sa catégorie.
+  - **Barre de filtre** (`SuggestionCategoryFilter`) : un encadré « Afficher : » avec une pastille « Toutes » et une par catégorie, chacune avec son nombre de messages (`aria-pressed`) ; sur mobile, une liste déroulante « Afficher » (libellés trop longs pour des pastilles). Le bouton séparé « Voir toutes les suggestions » et l'intertitre « Sujets en cours » disparaissent.
+  - **Liste vide** : « Aucune idée ici pour l'instant. » avec un bouton « Proposer la première idée ».
+  - **Débordement des cartes sur mobile** (retour du 10/12) : dans la vue « Toutes », le badge de catégorie s'ajoute à l'auteur et à la date sur une ligne qui ne pouvait pas passer à la ligne ; le texte se tassait en colonnes et les boutons modifier et supprimer d'une réponse sortaient de la carte (7 px, mesuré dans Chrome sur 340 px). La ligne passe désormais à la ligne (`flex-wrap`, `min-w-0`) et le « · » est masqué sur mobile. Aucun débordement mesuré sur la page à 340 px.
+  - Rendu vérifié dans Chrome à 500 et 1100 px de large.
+
 ## [0.3.100] - 2026-12-10
 
 ### Corrigé

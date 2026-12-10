@@ -99,10 +99,13 @@ export const SuggestionMessageCard = ({
 
       {/* Content */}
       <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs text-gray-500">
+        <div className="flex items-start justify-between gap-2">
+          {/* Passe à la ligne sur mobile : le badge de catégorie (vue « Toutes ») ferait déborder la carte. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
             <span className="font-medium text-gray-700">{authorName}</span>
-            <span>·</span>
+            <span className="hidden sm:inline" aria-hidden="true">
+              ·
+            </span>
             <span>{formattedDate}</span>
             {showCategory && <Badge variant={SUGGESTION_CATEGORY_BADGE_VARIANT_MAP[message.category]}>{SUGGESTION_CATEGORY_LABEL_MAP[message.category]}</Badge>}
           </div>

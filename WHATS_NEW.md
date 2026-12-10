@@ -3,6 +3,13 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.101] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Proposer une idée, c'est plus simple** : un grand bouton « Proposer une idée » est maintenant en haut de la page Suggestions. Choisissez la catégorie, écrivez votre idée, puis touchez « Publier ».
+- **Toutes les idées dès l'ouverture** : la page montre maintenant toutes les suggestions, et la barre « Afficher » permet de n'en voir qu'une catégorie.
+
 ## [0.3.100] - 10 décembre 2026
 
 ### Ce qui change pour vous

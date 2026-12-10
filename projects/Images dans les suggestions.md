@@ -108,7 +108,7 @@ Adapter ensuite `PublicPageImageGrid` pour utiliser cette base commune, si cela 
 
 **Suggestions** :
 
-- `SuggestionMessageForm` : permet de sélectionner une ou plusieurs images avant publication. La création du message doit réussir avant l'upload, puis les images sont envoyées. En cas d'échec partiel, garder le message, afficher un toast d'erreur et permettre de réessayer l'envoi.
+- `SuggestionNewTopicForm` (formulaire « Nouvelle idée ») : permet de sélectionner une ou plusieurs images avant publication. La création du message doit réussir avant l'upload, puis les images sont envoyées. En cas d'échec partiel, garder le message, afficher un toast d'erreur et permettre de réessayer l'envoi.
 - `SuggestionMessageCard` : affiche `ImageGrid` sous le texte du message. Lors de l'édition, l'auteur/admin peut ajouter ou supprimer les images du message.
 - Les contrôles d'ajout/suppression suivent `canEdit`; aucune sous-composante ne doit être définie à l'intérieur du composant parent.
 

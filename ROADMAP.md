@@ -669,6 +669,13 @@ Points à traiter :
 - [x] Corrigé en 0.3.99 : sélecteur « Écrire / Aperçu » dans `RichTextArea`, avec le même rendu que le message publié (`MarkdownContent`). Il sert dans les trois formulaires des Suggestions et dans l'éditeur de la page publique. Les titres `#`, `##` et `###` sont reconnus (`utils/markdownBlocks.ts`) et proposés dans une liste « Titre » de la barre d'outils, Suggestions comprises. Les extraits des notifications sont sans mise en forme (`markdownToPlainText`).
 - **Constat** : la mise en forme (`**gras**`, `## titre`, `- liste`) s'écrit avec des petits caractères. On publiait sans voir le résultat.
 
+### UX-04
+
+**Publier une idée était difficile à trouver** · Effort S · _Demande du 10/12/2026_
+
+- [x] Corrigé en 0.3.101 : bouton « Proposer une idée » en haut de la page Suggestions, formulaire « Nouvelle idée » avec le choix de la catégorie (`SuggestionNewTopicForm`), barre de filtre « Afficher » avec « Toutes » par défaut (`SuggestionCategoryFilter`).
+- **Constat** : on ne pouvait publier qu'après avoir choisi une catégorie dans le filtre, via un petit lien « Commencer un nouveau sujet » placé sous la liste.
+
 ---
 
 ## 🔁 Suivi de l'audit d'août 2026
@@ -706,7 +713,8 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-10 | 0.3.100 | —                                           | _à pousser_ | Cœur de vote des Suggestions calé en haut de la carte (retour du 10/12).                                                                                                                                                                                     |
+| 2026-12-10 | 0.3.101 | UX-04                                       | _à pousser_ | Suggestions repensées : bouton « Proposer une idée » en haut, choix de la catégorie dans le formulaire, barre de filtre, toutes les catégories par défaut (demandes du 10/12).                                                                               |
+| 2026-12-10 | 0.3.100 | —                                           | `v0.3.100`  | Cœur de vote des Suggestions calé en haut de la carte (retour du 10/12).                                                                                                                                                                                     |
 | 2026-12-10 | 0.3.99  | UX-03                                       | _à pousser_ | Bouton « Écrire / Aperçu » dans les Suggestions et la page publique, titres `#` à `###` (demandes du 10/12).                                                                                                                                                 |
 | 2026-12-10 | 0.3.98  | NOTIF-03                                    | `v0.3.98`   | Push et email à chaque publication dans les Suggestions (demande du 10/12) ; migration appliquée, `send-push` déployé.                                                                                                                                       |
 | 2026-12-10 | 0.3.97  | NOTIF-02                                    | `v0.3.97`   | Email « remise en attente » aux validateurs et propriétaires ; repli « membre inconnu » après une seconde tentative.                                                                                                                                         |
