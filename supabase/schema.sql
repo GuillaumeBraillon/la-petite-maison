@@ -8,8 +8,8 @@
 -- Les schémas gérés par Supabase (auth, storage, realtime, extensions…) sont exclus.
 --
 -- Ce fichier décrit l'état RÉEL de la base de production. Il fait foi.
--- Il intègre les migrations de supabase/migrations/ et les policies du forum
--- (anciennement supabase/feedback.sql, jamais versionné).
+-- Il reflète la baseline (supabase/migrations/20261215000000_baseline.sql) et les migrations
+-- suivantes ; les 22 migrations antérieures sont archivées dans supabase/migrations-archive/.
 --
 -- Usage :
 --   - Lecture / revue : c'est la référence pour connaître tables, fonctions,

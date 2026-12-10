@@ -83,6 +83,22 @@ const isOutsideCooldown = (member: MemberRow, nowMs: number, cooldownDays: numbe
   return nowMs - lastReminderMs >= cooldownDays * 24 * 60 * 60 * 1000;
 };
 
+/** Comparaison en temps constant pour ne pas révéler le secret par la durée de réponse. */
+const secretsMatch = (provided: string, expected: string): boolean => {
+  const encoder = new TextEncoder();
+  const a = encoder.encode(provided);
+  const b = encoder.encode(expected);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < b.length; i += 1) {
+    diff |= (a[i] ?? 0) ^ b[i];
+  }
+  return diff === 0;
+};
+
+/** Le prénom vient du membre (ou de son compte Google) : il est échappé avant d'entrer dans le HTML (SEC-09). */
+const escapeHtml = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
 const buildReminderTemplate = (params: { firstName: string; inactiveDays: number; loginUrl: string; resetUrl?: string; isGoogle: boolean }): EmailTemplate => {
   const { firstName, inactiveDays, loginUrl, resetUrl, isGoogle } = params;
   const subject = "On ne vous voit plus sur La Petite Maison";
@@ -114,7 +130,7 @@ const buildReminderTemplate = (params: { firstName: string; inactiveDays: number
           </tr>
           <tr>
             <td style="padding:28px;">
-              <h1 style="margin:0 0 16px;font-size:20px;font-weight:700;color:#111827;">${greeting}, nous avons besoin de vous</h1>
+              <h1 style="margin:0 0 16px;font-size:20px;font-weight:700;color:#111827;">${escapeHtml(greeting)}, nous avons besoin de vous</h1>
               <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#374151;">Vous ne vous etes pas connecte depuis environ ${inactiveDays} jours.</p>
               <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#374151;">Revenez consulter vos demandes et vos locations en un clic :</p>
               <p style="margin:0 0 20px;">
@@ -212,7 +228,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
   }
 
   const providedSecret = request.headers.get("x-cron-secret") ?? "";
-  if (providedSecret !== CRON_SECRET) {
+  if (!secretsMatch(providedSecret, CRON_SECRET)) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { ...corsHeaders, "Content-Type": "application/json" },

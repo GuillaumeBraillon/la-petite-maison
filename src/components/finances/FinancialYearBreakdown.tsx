@@ -117,7 +117,7 @@ export const FinancialYearBreakdown = ({ months, selectedMonth, onSelectMonth }:
                 </button>
               </th>
               {COLUMNS.map((col) => (
-                <td key={col.label} className={`${bodyCellClass(col)} ${amountClass(col, col.value(summary))}`}>
+                <td key={`${col.kind}-${col.label}`} className={`${bodyCellClass(col)} ${amountClass(col, col.value(summary))}`}>
                   {formatCents(col.value(summary))}
                 </td>
               ))}

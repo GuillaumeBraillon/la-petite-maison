@@ -90,6 +90,7 @@ flowchart LR
       DEP["notify-deploy"]
       REM["inactive-login-reminder"]
       CSP["csp-report"]
+      OUT["process-notification-outbox"]
     end
   end
 
@@ -111,6 +112,7 @@ flowchart LR
   MAIL --> BREVO
   GH -->|push sur main| DEP --> PUSH
   GH -->|cron quotidien| REM --> BREVO
+  GH -->|cron horaire, à blanc| OUT --> DB
 ```
 
 Points clés :
@@ -202,7 +204,7 @@ flowchart TD
 | `owner`                               | Propriétaire                     | Crée des demandes (`pending`), modifie ses propres locations (champs limités), consulte les finances                                                  |
 | `sub_member`                          | Famille & amis d'un propriétaire | Crée des demandes et modifie celles qui le concernent (champs limités). Pas d'accès aux Membres ni aux Finances                                       |
 
-- **Côté UI** : `src/services/permissions.ts`, plus `requiredRoles` dans la navigation (`App.tsx`).
+- **Côté UI** : `src/services/permissions.ts`, plus `requiredRoles` dans la navigation (`src/components/app/navItems.tsx`).
 - **Côté base** : les policies RLS de `supabase/schema.sql`, avec des fonctions de garde (`restricted_rental_*_is_safe`, `owner_editor_member_update_is_safe`…).
 - **Toute modification de droits doit être faite des deux côtés.**
 - Matrice détaillée champ par champ : [`.github/copilot-instructions.md`](.github/copilot-instructions.md).
@@ -431,7 +433,7 @@ npm run local:status   # état de Supabase local + aide-mémoire (comptes, mot d
 
 **Nouvelle base Supabase** :
 
-1. Lier le dossier au nouveau projet, puis `supabase db push --remote` : la baseline et les migrations suivantes créent toute la base (tables, droits, policies, bucket Storage).
+1. Lier le dossier au nouveau projet, puis `supabase db push --remote` : la baseline et les migrations suivantes créent toute la base (tables, droits, policies, bucket Storage, catégories système et page publique).
 2. Configurer les providers Auth (Google, email avec confirmation).
 3. Déployer les Edge Functions et renseigner leurs secrets.
 

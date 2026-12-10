@@ -418,7 +418,7 @@ Checklist PR — Toast vs ErrorContext :
 ### Implémentation des permissions (`services/permissions.ts`)
 
 - `getPermissions(member)` → objet `Permissions` basé sur le rôle et `isEditor`
-- `isMemberRental(member, rental)` → `true` si la location appartient au membre :
+- `isRentalInMemberScope(member, rental)` → `true` si la location est dans le périmètre du membre :
   - Admin / owner éditeur : toujours `true`
   - Owner non-éditeur : `rental.ownerId === member.id`
   - Sub_member : `rental.subMemberId === member.id` uniquement
@@ -430,19 +430,11 @@ Checklist PR — Toast vs ErrorContext :
 // Utilisation type dans les pages
 const permissions = getPermissions(currentMember ?? null);
 
-// canEdit dans RentalDetail / RentalForm (édition)
-// → boutons Modifier/Supprimer + champs éditables
-canEdit={permissions.createWithAnyStatus || isMemberRental(currentMember ?? null, rental)}
-
-// canEditStatus dans RentalDetail
-// → Select statut : admin et owner éditeur uniquement
-canEditStatus={permissions.createWithAnyStatus}
+// Actions sur une location (RentalDetail, RentalCard) : une seule source
+const { canEdit, canDelete, canEditStatus, canTogglePayment } = getRentalActionPermissions(currentMember ?? null, rental);
 
 // canEdit dans RentalForm (création)
 canEdit={true} // toujours — le formulaire applique isRestricted en interne
-
-// canViewPrice
-canViewPrice={isMemberRental(currentMember ?? null, rental)}
 ```
 
 ### Auth Google OAuth
@@ -807,7 +799,7 @@ Affichée automatiquement une seule fois par version dès que l'utilisateur est 
 
 ### Principe
 
-- La version courante vient de `package.json` (déjà importé dans `App.tsx`)
+- La version courante vient de `package.json` (lue par `hooks/useWhatsNew.ts`)
 - Le contenu vient de `WHATS_NEW.md` (langage simple, destiné aux utilisateurs)
 - La dernière version vue est stockée dans `localStorage` (clé `whats_new_last_seen_version`)
 - Si `package.json version ≠ localStorage` **et** que la version existe dans `WHATS_NEW.md` → modal affichée → `localStorage` mis à jour au dismiss
@@ -865,10 +857,10 @@ _Version technique : rien ne change pour vous._
 - La modal « Nouveautés » et l'historique l'ignorent (le parser ne garde que les entrées avec des puces).
 - `ci.yml` n'envoie la notification de mise à jour que si au moins une des versions poussées depuis le dernier push a des puces (`scripts/should-notify-deploy.ts`, logique dans `src/services/releaseNotes.ts`). Plusieurs commits techniques peuvent donc être poussés sans déranger la famille.
 
-### Intégration dans `App.tsx`
+### Intégration dans `components/app/AppShell.tsx`
 
 ```typescript
-const { shouldShow: showWhatsNew, entry: whatsNewEntry, dismiss: dismissWhatsNew } = useWhatsNew();
+const { shouldShow: showWhatsNew, entries: whatsNewEntries, dismiss: dismissWhatsNew } = useWhatsNew();
 
 // Dans AppShell — après ErrorModal, uniquement si authentifié :
 {showWhatsNew && whatsNewEntry && <WhatsNewModal entry={whatsNewEntry} onDismiss={dismissWhatsNew} />}
@@ -882,10 +874,10 @@ const { shouldShow: showWhatsNew, entry: whatsNewEntry, dismiss: dismissWhatsNew
 - **Toujours** utiliser `const` pour les fonctions fléchées
 - **Jamais** de `any` — utiliser `unknown` si nécessaire
 - **Jamais** de sous-composant dans le corps d'un composant parent
-- **Toujours** extraire la logique métier dans des hooks custom (`hooks/useRentals.ts`, etc.)
+- **Toujours** extraire la logique métier dans des hooks custom (`hooks/useRentalModals.ts`, `hooks/useFinancials.ts`, etc.)
 - **Toujours** passer par les mappers pour les conversions snake_case ↔ camelCase
 - **Toujours** centraliser les textes utilisateur dans `services/messageCatalog.ts` (toasts + notifications)
-- Les `console.error` sont tolérés uniquement dans les `catch` blocks — passer par `ErrorContext` pour l'affichage
+- Pas de `console.*` : journaliser avec `services/logger.ts` ; passer par `ErrorContext` ou `ToastContext` pour l'affichage
 - **Toujours** utiliser `ToastContext` (`showToast`) pour les feedbacks utilisateurs de succès/échec non bloquants
 - **Toujours** utiliser une modale de confirmation (`ConfirmDialog` / `Modal`) pour les actions destructives ; ne pas utiliser `window.confirm`
 - Tailwind : pas de style inline sauf cas exceptionnel justifié

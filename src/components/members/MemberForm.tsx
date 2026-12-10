@@ -240,7 +240,7 @@ export const MemberForm = ({
         <Button type="submit" loading={loading} disabled={isAuthorizing} className="w-full sm:w-auto">
           {submitLabel}
         </Button>
-        {!values.isAllowed && onAuthorize && initialValues?.isAllowed === undefined && (
+        {!values.isAllowed && canToggleAuth && onAuthorize && initialValues?.isAllowed === undefined && (
           <Button
             type="button"
             variant="primary"

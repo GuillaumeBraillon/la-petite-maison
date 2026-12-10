@@ -5,6 +5,32 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.122] - 2026-12-10
+
+### Corrigé
+
+Contrôle de non-régression après les évolutions de la ROADMAP :
+
+- relecture des 49 sujets « Fait » ;
+- comparaison du code déployé (fonctions, schéma, migrations, secrets) avec le dépôt ;
+- parcours de l'app sur le Supabase local avec les 6 comptes de test.
+
+- **Base neuve : données de référence** (ROADMAP DB-01). La baseline ne contient que le schéma. Une base reconstruite n'avait donc ni catégories système (« Marquer comme payé » échouait : catégorie « Locations » introuvable), ni ligne de page publique (`/presentation` en erreur).
+  - Nouvelle migration `20261216000000_reference_data.sql` : les 8 catégories système, avec leurs codes, et la ligne de `public_page`. Sans effet sur la production, puisque les catégories ne sont créées que si la table est vide et que la page publique existe déjà.
+  - Le seed local ne crée plus que des catégories ajoutées par la famille.
+  - Vérifié en local : paiement enregistré dans « Locations », page publique chargée.
+- **Membres : « Créer et autoriser » n'est plus proposé à un validateur.** La base lui refuse l'autorisation (SEC-04, décision D6) : le bouton créait le membre puis affichait une erreur.
+- **Membres : une suppression refusée par la base est signalée** au lieu d'afficher « Membre supprimé », comme pour les locations (`deleteMember`).
+- **Page publique** : l'éditeur n'est proposé qu'à un membre autorisé, comme l'exigent les policies.
+- **Emails : version texte** (SEC-09). Les caractères échappés pour le HTML (`&amp;`, `&#39;`…) sont rétablis dans la phrase d'introduction (`htmlToText`).
+- **`inactive-login-reminder`** : prénom échappé dans le HTML (SEC-09), secret comparé en temps constant. La fonction est à redéployer.
+- **Récap annuel des finances** : clés React en double (colonnes « Locations » et « Versements » réelles et attendues).
+- **Documentation à jour** :
+  - `requiredRoles` est dans `navItems.tsx` ;
+  - `.github/copilot-instructions.md` : `isRentalInMemberScope`, `getRentalActionPermissions`, `AppShell`, `logger` ;
+  - en-tête de `schema.sql`, schéma Mermaid du README (`process-notification-outbox`), `config.toml`, `.gitignore`.
+- Tests ajoutés : `deleteMember` refusé, bouton « Créer et autoriser » selon le droit, texte brut des emails.
+
 ## [0.3.121] - 2026-12-10
 
 ### Modifié

@@ -25,6 +25,13 @@ describe("templates email (ROADMAP SEC-09)", () => {
     expect(template.textContent).toContain("<b>Jean</b> (via Tom & Léa)");
   });
 
+  it("rétablit dans le texte brut les caractères échappés de la phrase d'introduction", () => {
+    const template = newRentalTemplate(params);
+    expect(template.textContent).toContain("Une nouvelle demande de <b>Jean</b> (via Tom & Léa) vient d'être soumise");
+    expect(template.textContent).not.toContain("&amp;");
+    expect(template.textContent).not.toContain("&lt;");
+  });
+
   it("échappe le prénom du message de bienvenue", () => {
     const template = welcomeTemplate({ firstName: "<script>x</script>", lastName: "Martin", email: "a@b.fr" });
     expect(template.htmlContent).not.toContain("<script>x</script>");

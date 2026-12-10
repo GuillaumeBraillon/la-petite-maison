@@ -33,6 +33,16 @@ const APP_URL = "https://lapetitemaison.guillaumebraillon.fr";
 export const escapeHtml = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
+/** Version texte d'un fragment HTML : balises retirées et caractères échappés par `escapeHtml` rétablis. */
+export const htmlToText = (html: string): string =>
+  html
+    .replace(/<[^>]*>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+
 const wrapHtml = (title: string, bodyHtml: string): string => `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -154,7 +164,7 @@ export const newRentalTemplate = ({ ownerName, subMemberName, startDate, endDate
   const textContent = [
     headlineText,
     "",
-    introText.replace(/<[^>]*>/g, ""),
+    htmlToText(introText),
     "",
     isPersonal ? "" : `Demandeur : ${who}`,
     `Du : ${startDate}`,
@@ -277,7 +287,7 @@ export const statusChangeTemplate = ({
   const textContent = [
     headlineText,
     "",
-    introText.replace(/<[^>]*>/g, ""),
+    htmlToText(introText),
     "",
     isPersonal ? "" : `Concernant : ${who}`,
     `Du : ${startDate}`,
@@ -357,7 +367,7 @@ export const completedTemplate = ({
   const textContent = [
     headlineText,
     "",
-    introText.replace(/<[^>]*>/g, ""),
+    htmlToText(introText),
     "",
     ...infoRows.map((r) => `${r.label} : ${r.value}`),
     "",
@@ -405,7 +415,7 @@ export const deletedRentalTemplate = ({ ownerName, subMemberName, startDate, end
   const textContent = [
     headlineText,
     "",
-    introText.replace(/<[^>]*>/g, ""),
+    htmlToText(introText),
     "",
     ...infoRows.map((r) => `${r.label} : ${r.value}`),
     "",
@@ -487,7 +497,7 @@ export const suggestionPostedTemplate = ({ authorName, categoryLabel, excerpt, i
   const textContent = [
     headlineText,
     "",
-    introText.replace(/<[^>]*>/g, ""),
+    htmlToText(introText),
     "",
     `Catégorie : ${categoryLabel}`,
     `Message : ${excerpt}`,

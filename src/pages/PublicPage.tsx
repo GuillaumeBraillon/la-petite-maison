@@ -42,9 +42,10 @@ export const PublicPage = () => {
       if (!session) return;
       setHasSession(true);
 
-      const { data: member } = await supabase.from("members").select("role").eq("auth_user_id", session.user.id).maybeSingle();
+      const { data: member } = await supabase.from("members").select("role, is_allowed").eq("auth_user_id", session.user.id).maybeSingle();
 
-      if (member && (member.role === "admin" || member.role === "owner")) {
+      // Mêmes conditions que les policies de public_page : membre autorisé, admin ou propriétaire.
+      if (member?.is_allowed && (member.role === "admin" || member.role === "owner")) {
         setCanEdit(true);
       }
     };

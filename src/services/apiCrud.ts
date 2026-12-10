@@ -127,9 +127,13 @@ export const updateMember = async (id: string, updates: Partial<Omit<Member, "id
 };
 
 export const deleteMember = async (id: string): Promise<void> => {
-  const { error } = await supabase.from("members").delete().eq("id", id);
+  // Sous RLS, une suppression refusée ne supprime rien sans lever d'erreur (comme deleteRental).
+  const { data: deletedRows, error } = await supabase.from("members").delete().eq("id", id).select("id");
 
   if (error) throw error;
+  if (!deletedRows || deletedRows.length === 0) {
+    throw new Error(SERVICE_ERROR_MESSAGES.memberNotDeleted);
+  }
 };
 
 // ------------------------------------------------------------

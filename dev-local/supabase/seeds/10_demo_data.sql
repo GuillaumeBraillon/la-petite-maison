@@ -57,13 +57,11 @@ insert into public.members (id, auth_user_id, email, first_name, last_name, labe
   ('10000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000d1', 'attente@local.test', 'Paul', 'Attente', 'Nouveau', 'sub_member', false, false, null);
 
 -- ------------------------------------------------------------
--- Finances : catégories (créées par les migrations en production)
+-- Finances : catégories ajoutées par la famille (les catégories système viennent de la
+-- migration 20261216000000_reference_data.sql)
 -- ------------------------------------------------------------
 
 insert into public.financial_categories (transaction_type, name, is_system, code) values
-  ('income', 'Locations', true, 'rentals'),
-  ('income', 'Versements des propriétaires', true, 'owner_contributions'),
-  ('income', 'Autres revenus', true, null),
   ('expense', 'Travaux', false, null),
   ('expense', 'Énergie', false, null),
   ('expense', 'Assurance', false, null);

@@ -49,7 +49,7 @@ vi.mock("./emailNotifications", () => ({
   notifyEmailDeletedRental: vi.fn(),
 }));
 
-const { deleteRental, updateRental } = await import("./apiCrud");
+const { deleteMember, deleteRental, updateRental } = await import("./apiCrud");
 const { notifyDeletedRental, notifyStatusChange } = await import("./rentalNotifications");
 const { SERVICE_ERROR_MESSAGES } = await import("./messageCatalog");
 
@@ -126,5 +126,23 @@ describe("deleteRental (ROADMAP DATA-08)", () => {
     db.deleteResult = { data: [], error: null };
     await expect(deleteRental("r-1")).rejects.toThrow(SERVICE_ERROR_MESSAGES.rentalNotDeleted);
     expect(notifyDeletedRental).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteMember", () => {
+  beforeEach(() => {
+    db.filters = [];
+    db.isDelete = false;
+  });
+
+  it("réussit quand la ligne est bien supprimée", async () => {
+    db.deleteResult = { data: [{ id: "m-1" }], error: null };
+    await expect(deleteMember("m-1")).resolves.toBeUndefined();
+    expect(db.filters).toEqual([["id", "m-1"]]);
+  });
+
+  it("signale une suppression refusée par la base au lieu d'annoncer un succès", async () => {
+    db.deleteResult = { data: [], error: null };
+    await expect(deleteMember("m-1")).rejects.toThrow(SERVICE_ERROR_MESSAGES.memberNotDeleted);
   });
 });
