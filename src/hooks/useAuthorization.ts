@@ -4,16 +4,9 @@ import { supabase } from "../services/supabaseClient";
 import { logger } from "../services/logger";
 import { PUSH_MESSAGES } from "../services/messageCatalog";
 import { getAuthProvider } from "../services/authProvider";
-
-interface AuthorizedUserRow {
-  id: string;
-  email: string;
-  role: string;
-  is_allowed: boolean;
-  auth_provider: string | null;
-  avatar_url: string | null;
-  auth_user_id: string | null;
-}
+import { mapMemberAccessFromDb, mapMemberAuthLinkToDb, mapPendingMemberToDb } from "../services/apiMappers";
+import { MEMBER_ACCESS_COLUMNS, type DbMemberAccess } from "../services/dbTypes";
+import type { MemberAccessRecord, MemberAuthLink } from "../types";
 
 const NOT_FOUND_ERROR_CODE = "PGRST116";
 
@@ -110,7 +103,7 @@ export const useAuthorization = (session: Session | null) => {
 
         const { data: byAuthUserId, error: byAuthUserIdError } = await supabase
           .from("members")
-          .select("id, email, role, is_allowed, auth_provider, avatar_url, auth_user_id")
+          .select(MEMBER_ACCESS_COLUMNS)
           .eq("auth_user_id", currentUser.id)
           .maybeSingle();
 
@@ -118,12 +111,12 @@ export const useAuthorization = (session: Session | null) => {
           throw byAuthUserIdError;
         }
 
-        let authorizedUser = (byAuthUserId ?? null) as AuthorizedUserRow | null;
+        let authorizedUser: MemberAccessRecord | null = byAuthUserId ? mapMemberAccessFromDb(byAuthUserId as DbMemberAccess) : null;
 
         if (!authorizedUser) {
           const { data: byEmail, error: byEmailError } = await supabase
             .from("members")
-            .select("id, email, role, is_allowed, auth_provider, avatar_url, auth_user_id")
+            .select(MEMBER_ACCESS_COLUMNS)
             .ilike("email", normalizedEmail)
             .maybeSingle();
 
@@ -131,20 +124,21 @@ export const useAuthorization = (session: Session | null) => {
             throw byEmailError;
           }
 
-          authorizedUser = (byEmail ?? null) as AuthorizedUserRow | null;
+          authorizedUser = byEmail ? mapMemberAccessFromDb(byEmail as DbMemberAccess) : null;
         }
 
         if (!authorizedUser) {
-          const { error: insertError } = await supabase.from("members").insert({
-            auth_user_id: currentUser.id,
-            email: normalizedEmail,
-            auth_provider: authProvider,
-            is_allowed: false,
-            label,
-            first_name: firstName,
-            last_name: lastName,
-            avatar_url: avatarUrl,
-          });
+          const { error: insertError } = await supabase.from("members").insert(
+            mapPendingMemberToDb({
+              authUserId: currentUser.id,
+              email: normalizedEmail,
+              authProvider: authProvider ?? undefined,
+              avatarUrl: avatarUrl ?? undefined,
+              label,
+              firstName,
+              lastName,
+            })
+          );
 
           if (insertError) throw insertError;
 
@@ -165,36 +159,31 @@ export const useAuthorization = (session: Session | null) => {
           return;
         }
 
-        const authorized = authorizedUser.is_allowed === true;
+        const authorized = authorizedUser.isAllowed === true;
 
         const normalizedMemberEmail = authorizedUser.email?.trim().toLowerCase();
-        const syncPayload: {
-          auth_user_id?: string;
-          email?: string;
-          auth_provider?: string;
-          avatar_url?: string;
-        } = {};
+        const syncLink: MemberAuthLink = {};
 
-        if (authorizedUser.auth_user_id !== currentUser.id) {
-          syncPayload.auth_user_id = currentUser.id;
+        if (authorizedUser.authUserId !== currentUser.id) {
+          syncLink.authUserId = currentUser.id;
         }
 
         if (normalizedMemberEmail !== normalizedEmail) {
-          syncPayload.email = normalizedEmail;
+          syncLink.email = normalizedEmail;
         }
 
-        if (authProvider && authorizedUser.auth_provider !== authProvider) {
-          syncPayload.auth_provider = authProvider;
+        if (authProvider && authorizedUser.authProvider !== authProvider) {
+          syncLink.authProvider = authProvider;
         }
 
-        if (avatarUrl && avatarUrl !== authorizedUser.avatar_url) {
-          syncPayload.avatar_url = avatarUrl;
+        if (avatarUrl && avatarUrl !== authorizedUser.avatarUrl) {
+          syncLink.avatarUrl = avatarUrl;
         }
 
-        if (Object.keys(syncPayload).length > 0) {
-          const linkedNow = syncPayload.auth_user_id !== undefined && !authorizedUser.auth_user_id && authorizedUser.is_allowed === false;
+        if (Object.keys(syncLink).length > 0) {
+          const linkedNow = syncLink.authUserId !== undefined && !authorizedUser.authUserId && authorizedUser.isAllowed === false;
 
-          const { error: syncError } = await supabase.from("members").update(syncPayload).eq("id", authorizedUser.id);
+          const { error: syncError } = await supabase.from("members").update(mapMemberAuthLinkToDb(syncLink)).eq("id", authorizedUser.id);
 
           if (syncError) {
             logger.error("Authorization sync error:", syncError);

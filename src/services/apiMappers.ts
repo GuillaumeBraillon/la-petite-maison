@@ -5,6 +5,10 @@
 
 import type {
   Member,
+  MemberAccessRecord,
+  MemberAuthLink,
+  MemberContact,
+  PendingMemberInput,
   Rental,
   FinancialCategory,
   FinancialTransaction,
@@ -25,6 +29,8 @@ import type {
 } from "../types";
 import type {
   DbMember,
+  DbMemberAccess,
+  DbMemberContact,
   DbRental,
   DbFinancialCategory,
   DbFinancialTransaction,
@@ -111,6 +117,46 @@ export const mapMemberToDb = (member: Partial<Omit<Member, "id" | "createdAt" | 
   return mapped;
 };
 
+type DbMemberAuthLink = Partial<Pick<DbMember, "auth_user_id" | "email" | "auth_provider" | "avatar_url" | "last_login">>;
+
+/** Champs de liaison compte ↔ membre : seuls les champs fournis sont écrits. */
+export const mapMemberAuthLinkToDb = (link: MemberAuthLink): DbMemberAuthLink => ({
+  ...(link.authUserId !== undefined && { auth_user_id: link.authUserId }),
+  ...(link.email !== undefined && { email: link.email }),
+  ...(link.authProvider !== undefined && { auth_provider: link.authProvider }),
+  ...(link.avatarUrl !== undefined && { avatar_url: link.avatarUrl }),
+  ...(link.lastLogin !== undefined && { last_login: link.lastLogin }),
+});
+
+export const mapMemberAccessFromDb = (db: DbMemberAccess): MemberAccessRecord => ({
+  id: db.id,
+  email: db.email ?? undefined,
+  role: db.role as MemberRole,
+  isAllowed: db.is_allowed,
+  authProvider: db.auth_provider ?? undefined,
+  avatarUrl: db.avatar_url ?? undefined,
+  authUserId: db.auth_user_id ?? undefined,
+});
+
+/** Demande d'accès créée à la première connexion : toujours non autorisée. */
+export const mapPendingMemberToDb = (member: PendingMemberInput): DbMemberAuthLink & Pick<DbMember, "is_allowed" | "label" | "first_name" | "last_name"> => ({
+  ...mapMemberAuthLinkToDb(member),
+  is_allowed: false,
+  label: member.label,
+  first_name: member.firstName,
+  last_name: member.lastName,
+});
+
+export const mapMemberContactFromDb = (db: DbMemberContact): MemberContact => ({
+  id: db.id,
+  email: db.email ?? undefined,
+  firstName: db.first_name ?? "",
+  lastName: db.last_name ?? "",
+  label: db.label ?? "",
+  role: db.role as MemberRole,
+  isEditor: db.is_editor ?? false,
+});
+
 // ------------------------------------------------------------
 // Rental mappers
 // ------------------------------------------------------------
@@ -178,6 +224,14 @@ export const mapFinancialCategoryFromDb = (db: DbFinancialCategory): FinancialCa
   createdByMemberId: db.created_by_member_id ?? undefined,
   createdAt: db.created_at,
   updatedAt: db.updated_at,
+});
+
+export const mapFinancialCategoryToDb = (
+  category: Pick<FinancialCategory, "type" | "name"> & Partial<Pick<FinancialCategory, "createdByMemberId">>
+): Pick<DbFinancialCategory, "transaction_type" | "name" | "created_by_member_id"> => ({
+  transaction_type: category.type,
+  name: category.name,
+  created_by_member_id: category.createdByMemberId ?? null,
 });
 
 export const mapFinancialTransactionFromDb = (db: DbFinancialTransaction): FinancialTransaction => ({
@@ -259,6 +313,15 @@ export const mapPushSubscriptionFromDb = (db: DbPushSubscription): PushSubscript
   createdAt: db.created_at,
 });
 
+export const mapPushSubscriptionToDb = (
+  subscription: Pick<PushSubscriptionRecord, "userId" | "endpoint" | "p256dh" | "auth">
+): Pick<DbPushSubscription, "user_id" | "endpoint" | "p256dh" | "auth"> => ({
+  user_id: subscription.userId,
+  endpoint: subscription.endpoint,
+  p256dh: subscription.p256dh,
+  auth: subscription.auth,
+});
+
 export const mapUserNotificationFromDb = (db: DbUserNotification): UserNotification => ({
   id: db.id,
   userId: db.user_id,
@@ -282,13 +345,31 @@ export const mapPublicPageFromDb = (db: DbPublicPage): PublicPageContent => ({
   updatedAt: db.updated_at,
 });
 
-export const mapPublicPageImageFromDb = (db: DbPublicPageImage, publicUrl: string): PublicPageImage => ({
+export const mapPublicPageToDb = (
+  updates: Partial<Pick<PublicPageContent, "title" | "subtitle" | "description" | "practicalInfo">>
+): Partial<Pick<DbPublicPage, "title" | "subtitle" | "description" | "practical_info">> => ({
+  ...(updates.title !== undefined && { title: updates.title }),
+  ...("subtitle" in updates && { subtitle: updates.subtitle ?? null }),
+  ...("description" in updates && { description: updates.description ?? null }),
+  ...("practicalInfo" in updates && { practical_info: updates.practicalInfo ?? null }),
+});
+
+/** `resolvePublicUrl` transforme le chemin de stockage en URL publique. */
+export const mapPublicPageImageFromDb = (db: DbPublicPageImage, resolvePublicUrl: (storagePath: string) => string): PublicPageImage => ({
   id: db.id,
   storagePath: db.storage_path,
-  publicUrl,
+  publicUrl: resolvePublicUrl(db.storage_path),
   caption: db.caption ?? undefined,
   position: db.position,
   createdAt: db.created_at,
+});
+
+export const mapPublicPageImageToDb = (
+  image: Pick<PublicPageImage, "storagePath" | "position"> & Partial<Pick<PublicPageImage, "caption">>
+): Pick<DbPublicPageImage, "storage_path" | "caption" | "position"> => ({
+  storage_path: image.storagePath,
+  caption: image.caption ?? null,
+  position: image.position,
 });
 
 // ------------------------------------------------------------

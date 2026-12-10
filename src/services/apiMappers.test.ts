@@ -1,6 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DbMember, DbUserNotification } from "./dbTypes";
-import { mapMemberFromDb, mapMemberToDb, mapRentalToDb, mapUserNotificationFromDb } from "./apiMappers";
+import {
+  mapFinancialCategoryToDb,
+  mapMemberAccessFromDb,
+  mapMemberAuthLinkToDb,
+  mapMemberContactFromDb,
+  mapMemberFromDb,
+  mapMemberToDb,
+  mapPendingMemberToDb,
+  mapPublicPageImageFromDb,
+  mapPublicPageImageToDb,
+  mapPublicPageToDb,
+  mapPushSubscriptionToDb,
+  mapRentalToDb,
+  mapUserNotificationFromDb,
+} from "./apiMappers";
 
 const dbMember: DbMember = {
   id: "member-1",
@@ -96,5 +110,78 @@ describe("mapUserNotificationFromDb (ROADMAP SEC-02)", () => {
 
   it("supprime un lien dangereux", () => {
     expect(mapUserNotificationFromDb({ ...dbNotification, url: "javascript:alert(1)" }).url).toBeUndefined();
+  });
+});
+
+describe("mappers de liaison compte ↔ membre (ROADMAP FE-08)", () => {
+  it("n'écrit que les champs fournis", () => {
+    expect(mapMemberAuthLinkToDb({ authUserId: "auth-1", lastLogin: "2026-12-10T10:00:00.000Z" })).toEqual({
+      auth_user_id: "auth-1",
+      last_login: "2026-12-10T10:00:00.000Z",
+    });
+    expect(mapMemberAuthLinkToDb({})).toEqual({});
+  });
+
+  it("crée une demande d'accès toujours non autorisée", () => {
+    expect(mapPendingMemberToDb({ authUserId: "auth-1", email: "marie@example.com", label: "Marie D", firstName: "Marie", lastName: "D" })).toEqual({
+      auth_user_id: "auth-1",
+      email: "marie@example.com",
+      is_allowed: false,
+      label: "Marie D",
+      first_name: "Marie",
+      last_name: "D",
+    });
+  });
+
+  it("lit la fiche d'accès sans valeurs null", () => {
+    expect(mapMemberAccessFromDb({ ...dbMember, auth_user_id: null, auth_provider: "google" })).toEqual({
+      id: "member-1",
+      email: undefined,
+      role: "owner",
+      isAllowed: true,
+      authProvider: "google",
+      avatarUrl: undefined,
+      authUserId: undefined,
+    });
+  });
+
+  it("lit les coordonnées d'un membre", () => {
+    expect(mapMemberContactFromDb({ ...dbMember, email: "marie@example.com" })).toEqual({
+      id: "member-1",
+      email: "marie@example.com",
+      firstName: "Marie",
+      lastName: "Dupont",
+      label: "Marie",
+      role: "owner",
+      isEditor: true,
+    });
+  });
+});
+
+describe("autres mappers d'écriture (ROADMAP FE-08)", () => {
+  it("catégorie financière", () => {
+    expect(mapFinancialCategoryToDb({ type: "expense", name: "Jardin" })).toEqual({ transaction_type: "expense", name: "Jardin", created_by_member_id: null });
+  });
+
+  it("abonnement push", () => {
+    expect(mapPushSubscriptionToDb({ userId: "u1", endpoint: "https://push.example/1", p256dh: "k", auth: "a" })).toEqual({
+      user_id: "u1",
+      endpoint: "https://push.example/1",
+      p256dh: "k",
+      auth: "a",
+    });
+  });
+
+  it("page publique : un champ vidé devient null, un champ absent n'est pas envoyé", () => {
+    expect(mapPublicPageToDb({ title: "Bienvenue", practicalInfo: undefined })).toEqual({ title: "Bienvenue", practical_info: null });
+  });
+
+  it("image de la page publique", () => {
+    expect(mapPublicPageImageToDb({ storagePath: "a.jpg", position: 2 })).toEqual({ storage_path: "a.jpg", caption: null, position: 2 });
+    const image = mapPublicPageImageFromDb(
+      { id: "img-1", storage_path: "a.jpg", caption: null, position: 2, created_at: "2026-12-10T10:00:00.000Z" },
+      (storagePath) => `https://cdn.example/${storagePath}`
+    );
+    expect(image.publicUrl).toBe("https://cdn.example/a.jpg");
   });
 });

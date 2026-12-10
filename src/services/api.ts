@@ -97,6 +97,9 @@ export const fetchOwnerContributionSchedules = async (): Promise<OwnerContributi
   return ((data as DbOwnerContributionSchedule[]) ?? []).map(mapOwnerContributionScheduleFromDb);
 };
 
+/** URL publique d'une image de la page publique, à partir de son chemin de stockage. */
+export const getPublicPageImageUrl = (storagePath: string): string => supabase.storage.from("public-page-images").getPublicUrl(storagePath).data.publicUrl;
+
 export const fetchPublicPage = async (): Promise<PublicPageData> => {
   const [pageResult, imagesResult] = await Promise.all([
     supabase.from("public_page").select("*").single(),
@@ -106,10 +109,7 @@ export const fetchPublicPage = async (): Promise<PublicPageData> => {
   if (pageResult.error) throw pageResult.error;
   if (imagesResult.error) throw imagesResult.error;
 
-  const images = ((imagesResult.data as DbPublicPageImage[]) ?? []).map((img) => {
-    const { data: urlData } = supabase.storage.from("public-page-images").getPublicUrl(img.storage_path);
-    return mapPublicPageImageFromDb(img, urlData.publicUrl);
-  });
+  const images = ((imagesResult.data as DbPublicPageImage[]) ?? []).map((img) => mapPublicPageImageFromDb(img, getPublicPageImageUrl));
 
   return {
     content: mapPublicPageFromDb(pageResult.data as DbPublicPage),

@@ -1,4 +1,5 @@
 import { supabase } from "./supabaseClient";
+import { mapPushSubscriptionToDb } from "./apiMappers";
 
 const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY as string;
 
@@ -105,15 +106,9 @@ export const subscribeToPush = async (userId: string): Promise<void> => {
 
   const { p256dh, auth } = extractSubscriptionKeys(subscription);
 
-  const { error } = await supabase.from("push_subscriptions").upsert(
-    {
-      user_id: userId,
-      endpoint: subscription.endpoint,
-      p256dh,
-      auth,
-    },
-    { onConflict: "endpoint" }
-  );
+  const { error } = await supabase
+    .from("push_subscriptions")
+    .upsert(mapPushSubscriptionToDb({ userId, endpoint: subscription.endpoint, p256dh, auth }), { onConflict: "endpoint" });
 
   if (error) throw error;
 };

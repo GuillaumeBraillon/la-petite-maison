@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.106] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Rien de visible** : nettoyage interne du code, pour le rendre plus sûr à faire évoluer.
+
 ## [0.3.105] - 10 décembre 2026
 
 ### Ce qui change pour vous

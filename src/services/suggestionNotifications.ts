@@ -16,25 +16,25 @@ import { PUSH_MESSAGES, UNKNOWN_MEMBER_NAME } from "./messageCatalog";
 import { SUGGESTION_CATEGORY_LABEL_MAP } from "./suggestionCategories";
 import { buildMessageExcerpt, chunkRecipients, getSuggestionRecipients } from "../utils/notificationUtils";
 import { isLocalEnv } from "../utils/env";
+import { mapMemberContactFromDb } from "./apiMappers";
+import { MEMBER_CONTACT_COLUMNS, type DbMemberContact } from "./dbTypes";
 import type { SuggestionMessage } from "../types";
 
 const SUGGESTIONS_URL = "/?view=suggestions";
-
-type MemberContactRow = { id: string; email: string | null; first_name: string | null; last_name: string | null; label: string | null };
 
 export const notifySuggestionPosted = async (message: SuggestionMessage): Promise<void> => {
   // Comme pour les locations : le développement local pointe sur la base de production.
   if (isLocalEnv()) return;
 
   try {
-    const { data, error } = await supabase.from("members").select("id, email, first_name, last_name, label").eq("is_allowed", true);
+    const { data, error } = await supabase.from("members").select(MEMBER_CONTACT_COLUMNS).eq("is_allowed", true);
     if (error) throw error;
 
-    const members = (data ?? []) as MemberContactRow[];
+    const members = ((data ?? []) as DbMemberContact[]).map(mapMemberContactFromDb);
     const author = members.find((member) => member.id === message.authorId);
-    const authorName = author ? `${author.first_name ?? ""} ${author.last_name ?? ""}`.trim() || author.label || UNKNOWN_MEMBER_NAME : UNKNOWN_MEMBER_NAME;
+    const authorName = author ? `${author.firstName} ${author.lastName}`.trim() || author.label || UNKNOWN_MEMBER_NAME : UNKNOWN_MEMBER_NAME;
     const recipients = getSuggestionRecipients(
-      members.map((member) => member.email),
+      members.map((member) => member.email ?? null),
       author?.email ?? null
     );
     if (recipients.length === 0) return;

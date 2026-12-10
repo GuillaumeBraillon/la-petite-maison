@@ -607,8 +607,8 @@ Points à traiter :
 **Écarts aux conventions du projet** · Effort M
 
 - [x] En partie en 0.3.71 et 0.3.77 : `isLocalEnv` centralisé, textes de toast dans `messageCatalog`, statuts depuis `rentalStatus.ts`, `logger` au lieu de `console.error`.
-- [ ] Reste : snake_case hors des mappers.
-- **snake_case hors des mappers** : `App.tsx:355-363`, `hooks/useAuthorization.ts`, `services/rentalActorsService.ts`, plusieurs fonctions d'`apiCrud.ts` (catégories, suggestions, page publique), `services/pushNotifications.ts:113`.
+- [x] Terminé en 0.3.106 : snake_case regroupé dans `apiMappers.ts`.
+- ~~**snake_case hors des mappers**~~ (0.3.106) : `App.tsx:355-363`, `hooks/useAuthorization.ts`, `services/rentalActorsService.ts`, plusieurs fonctions d'`apiCrud.ts` (catégories, suggestions, page publique), `services/pushNotifications.ts:113`. Les noms de colonnes restent dans les filtres et `select` des requêtes.
 - ~~**Textes hors `messageCatalog`**~~ (0.3.77) : environ 21 textes de toast écrits en dur, surtout dans `useRentalModals.ts`.
 - ~~**`console.error`**~~ (0.3.77) au lieu du logger : `apiCrud.ts:342`.
 - ~~**`isLocalEnv()` dupliqué** avec un comportement différent~~ : centralisé dans `src/utils/env.ts` (0.3.71).
@@ -715,6 +715,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.106 | FE-08                                       | _à pousser_ | Conversions snake_case regroupées dans les mappers (connexion, notifications, push, finances, page publique).                                                                                                                                                |
 | 2026-12-10 | 0.3.105 | FIN-03                                      | _à pousser_ | Échéanciers verrouillés après un versement reçu (app + trigger) ; migration à appliquer.                                                                                                                                                                     |
 | 2026-12-10 | 0.3.104 | FIN-06                                      | _à pousser_ | Électricité au centime (contrainte + arrondi) et lecture paginée ; migration à appliquer.                                                                                                                                                                    |
 | 2026-12-10 | 0.3.103 | SEC-06                                      | `v0.3.103`  | Purge des abonnements push des membres désactivés (trigger) ; migration appliquée.                                                                                                                                                                           |

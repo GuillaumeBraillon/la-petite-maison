@@ -2,6 +2,8 @@ import { logger } from "./logger";
 import { supabase } from "./supabaseClient";
 import { normalizeEmail } from "../utils/rentalUtils";
 import { UNKNOWN_MEMBER_NAME } from "./messageCatalog";
+import { mapMemberContactFromDb } from "./apiMappers";
+import { MEMBER_CONTACT_COLUMNS, type DbMemberContact } from "./dbTypes";
 import type { Rental } from "../types";
 
 /**
@@ -36,7 +38,7 @@ export type NotificationAudiences = {
 export const getRentalActors = async (rental: Rental): Promise<RentalActors> => {
   const memberIds = [rental.ownerId, rental.subMemberId].filter((id): id is string => Boolean(id));
 
-  const readMembers = () => supabase.from("members").select("id, email, first_name, last_name").in("id", memberIds);
+  const readMembers = () => supabase.from("members").select(MEMBER_CONTACT_COLUMNS).in("id", memberIds);
   let { data, error } = await readMembers();
   if (error) {
     // Une erreur réseau passagère ne doit pas faire partir des messages avec un nom de repli.
@@ -53,16 +55,9 @@ export const getRentalActors = async (rental: Rental): Promise<RentalActors> => 
     };
   }
 
-  const members = (
-    (data ?? []) as {
-      id: string;
-      email: string | null;
-      first_name: string;
-      last_name: string;
-    }[]
-  ).map((member) => ({
+  const members = ((data ?? []) as DbMemberContact[]).map(mapMemberContactFromDb).map((member) => ({
     ...member,
-    fullName: `${member.first_name} ${member.last_name}`.trim(),
+    fullName: `${member.firstName} ${member.lastName}`.trim(),
   }));
 
   const ownerMember = members.find((member) => member.id === rental.ownerId);
@@ -87,7 +82,7 @@ export const getNotificationAudiences = async (): Promise<NotificationAudiences>
    */
   const { data, error } = await supabase
     .from("members")
-    .select("email, role, is_editor")
+    .select(MEMBER_CONTACT_COLUMNS)
     .in("role", ["owner", "admin"])
     .eq("is_allowed", true)
     .not("email", "is", null);
@@ -97,7 +92,7 @@ export const getNotificationAudiences = async (): Promise<NotificationAudiences>
     return { ownerEmails: [], validatorEmails: [] };
   }
 
-  const rows = (data ?? []) as Array<{ email: string | null; role: string; is_editor: boolean }>;
+  const rows = ((data ?? []) as DbMemberContact[]).map(mapMemberContactFromDb);
 
   const ownerEmails = new Set<string>();
   const validatorEmails = new Set<string>();
@@ -110,7 +105,7 @@ export const getNotificationAudiences = async (): Promise<NotificationAudiences>
       ownerEmails.add(normalizedEmail);
     }
 
-    if (row.role === "admin" || (row.role === "owner" && row.is_editor)) {
+    if (row.role === "admin" || (row.role === "owner" && row.isEditor)) {
       validatorEmails.add(normalizedEmail);
     }
   });

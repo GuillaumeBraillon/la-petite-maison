@@ -7,6 +7,7 @@ import type { Member, Rental, RentalStatus, RentalStatusFilter, RentalPaymentFil
 import { version as appVersion } from "../package.json";
 import { supabase } from "./services/supabaseClient";
 import { fetchCurrentMember, fetchMembers, fetchRentals } from "./services/api";
+import { mapMemberAuthLinkToDb } from "./services/apiMappers";
 import { ErrorProvider, useError } from "./contexts/ErrorContext";
 import { usePWAInstall } from "./hooks/usePWAInstall";
 import { ToastProvider } from "./contexts/ToastContext";
@@ -358,12 +359,14 @@ const AppRoot = () => {
         const authProvider = getAuthProvider(sess.user);
         const { error } = await supabase
           .from("members")
-          .update({
-            last_login: new Date().toISOString(),
-            auth_user_id: sess.user.id,
-            email: normalizedEmail,
-            ...(authProvider ? { auth_provider: authProvider } : {}),
-          })
+          .update(
+            mapMemberAuthLinkToDb({
+              lastLogin: new Date().toISOString(),
+              authUserId: sess.user.id,
+              email: normalizedEmail,
+              authProvider: authProvider ?? undefined,
+            })
+          )
           .ilike("email", normalizedEmail);
         if (error) {
           setError({

@@ -97,6 +97,40 @@ export type FinancialTransactionSource = "manual" | "rental";
 export type RentalFinancialComponent = "rent" | "electricity";
 export type ContributionFrequency = "monthly" | "quarterly" | "annual";
 
+/** Liaison entre un compte de connexion et une fiche membre (champs absents de `Member`). */
+export interface MemberAuthLink {
+  authUserId?: string;
+  email?: string;
+  authProvider?: string;
+  avatarUrl?: string;
+  lastLogin?: string;
+}
+
+/** Fiche membre lue à la connexion pour vérifier l'accès. */
+export interface MemberAccessRecord extends Omit<MemberAuthLink, "lastLogin"> {
+  id: string;
+  role: MemberRole;
+  isAllowed: boolean;
+}
+
+/** Nouvelle demande d'accès créée à la première connexion. */
+export interface PendingMemberInput extends Omit<MemberAuthLink, "lastLogin"> {
+  label: string;
+  firstName: string;
+  lastName: string;
+}
+
+/** Coordonnées d'un membre utilisées par les notifications. */
+export interface MemberContact {
+  id: string;
+  email?: string;
+  firstName: string;
+  lastName: string;
+  label: string;
+  role: MemberRole;
+  isEditor: boolean;
+}
+
 export interface FinancialCategory {
   id: string;
   type: FinancialTransactionType;

@@ -4,6 +4,7 @@
 // ============================================================
 
 import { supabase } from "./supabaseClient";
+import { getPublicPageImageUrl } from "./api";
 import {
   mapMemberFromDb,
   mapMemberToDb,
@@ -12,10 +13,13 @@ import {
   mapFinancialTransactionFromDb,
   mapFinancialTransactionToDb,
   mapFinancialCategoryFromDb,
+  mapFinancialCategoryToDb,
   mapOwnerContributionScheduleFromDb,
   mapOwnerContributionScheduleToDb,
   mapPublicPageFromDb,
   mapPublicPageImageFromDb,
+  mapPublicPageImageToDb,
+  mapPublicPageToDb,
   mapSuggestionMessageFromDb,
   mapSuggestionMessageToDb,
   mapSuggestionVoteFromDb,
@@ -66,11 +70,7 @@ export const createMember = async (member: Omit<Member, "id" | "createdAt" | "up
     const normalizedEmail = member.email?.trim().toLowerCase();
 
     if (isConflict && normalizedEmail) {
-      const { data: existingMember, error: existingMemberError } = await supabase
-        .from("members")
-        .select("id, is_allowed")
-        .ilike("email", normalizedEmail)
-        .maybeSingle();
+      const { data: existingMember, error: existingMemberError } = await supabase.from("members").select("*").ilike("email", normalizedEmail).maybeSingle();
 
       if (existingMemberError) {
         throw existingMemberError;
@@ -78,8 +78,9 @@ export const createMember = async (member: Omit<Member, "id" | "createdAt" | "up
 
       // On ne complète qu'une demande en attente (ROADMAP SEC-03) :
       // un membre déjà autorisé n'est jamais écrasé par une création.
-      if (existingMember?.id && existingMember.is_allowed === false) {
-        const { data: updatedData, error: updateError } = await supabase.from("members").update(dbPayload).eq("id", existingMember.id).select().single();
+      const pendingMember = existingMember ? mapMemberFromDb(existingMember as DbMember) : null;
+      if (pendingMember && !pendingMember.isAllowed) {
+        const { data: updatedData, error: updateError } = await supabase.from("members").update(dbPayload).eq("id", pendingMember.id).select().single();
 
         if (updateError) {
           throw updateError;
@@ -226,7 +227,7 @@ export const updateFinancialTransaction = async (
 export const archiveFinancialTransaction = async (id: string): Promise<void> => {
   const { error } = await supabase
     .from("financial_transactions")
-    .update({ voided_at: new Date().toISOString() })
+    .update(mapFinancialTransactionToDb({ voidedAt: new Date().toISOString() }))
     .eq("id", id)
     .eq("source", "manual")
     .is("rental_id", null)
@@ -240,11 +241,7 @@ export const archiveFinancialTransaction = async (id: string): Promise<void> => 
 export const createFinancialCategory = async (type: FinancialTransactionType, name: string, createdByMemberId: string): Promise<FinancialCategory> => {
   const { data, error } = await supabase
     .from("financial_categories")
-    .insert({
-      transaction_type: type,
-      name: name.trim(),
-      created_by_member_id: createdByMemberId,
-    })
+    .insert(mapFinancialCategoryToDb({ type, name: name.trim(), createdByMemberId }))
     .select()
     .single();
 
@@ -308,13 +305,7 @@ export const setOwnerContributionScheduleActive = async (id: string, isActive: b
 export const updatePublicPageContent = async (
   updates: Partial<Pick<PublicPageContent, "title" | "subtitle" | "description" | "practicalInfo">>
 ): Promise<PublicPageContent> => {
-  const dbPayload: Partial<Omit<DbPublicPage, "id" | "updated_at">> = {};
-  if (updates.title !== undefined) dbPayload.title = updates.title;
-  if ("subtitle" in updates) dbPayload.subtitle = updates.subtitle ?? null;
-  if ("description" in updates) dbPayload.description = updates.description ?? null;
-  if ("practicalInfo" in updates) dbPayload.practical_info = updates.practicalInfo ?? null;
-
-  const { data, error } = await supabase.from("public_page").update(dbPayload).eq("id", 1).select().single();
+  const { data, error } = await supabase.from("public_page").update(mapPublicPageToDb(updates)).eq("id", 1).select().single();
 
   if (error) throw error;
   return mapPublicPageFromDb(data as DbPublicPage);
@@ -347,7 +338,7 @@ export const uploadPublicPageImage = async (file: File, caption?: string): Promi
 
   const { data, error: dbError } = await supabase
     .from("public_page_images")
-    .insert({ storage_path: path, caption: caption ?? null, position: nextPosition })
+    .insert(mapPublicPageImageToDb({ storagePath: path, caption, position: nextPosition }))
     .select()
     .single();
 
@@ -356,8 +347,7 @@ export const uploadPublicPageImage = async (file: File, caption?: string): Promi
     throw dbError;
   }
 
-  const { data: urlData } = supabase.storage.from("public-page-images").getPublicUrl(path);
-  return mapPublicPageImageFromDb(data as DbPublicPageImage, urlData.publicUrl);
+  return mapPublicPageImageFromDb(data as DbPublicPageImage, getPublicPageImageUrl);
 };
 
 export const deletePublicPageImage = async (image: PublicPageImage): Promise<void> => {

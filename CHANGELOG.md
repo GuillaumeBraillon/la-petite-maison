@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.106] - 2026-12-10
+
+### Modifié
+
+- **Conversions base ↔ application regroupées dans `apiMappers.ts`** (ROADMAP FE-08) : la connexion (`App.tsx`, `useAuthorization`), les notifications (`rentalActorsService`, `suggestionNotifications`), l'abonnement push et plusieurs écritures d'`apiCrud` (catégories, annulation d'un mouvement, page publique et ses images) n'écrivent plus de noms de colonnes à la main. Nouveaux mappers testés : `mapMemberAuthLinkToDb`, `mapMemberAccessFromDb`, `mapPendingMemberToDb`, `mapMemberContactFromDb`, `mapFinancialCategoryToDb`, `mapPushSubscriptionToDb`, `mapPublicPageToDb`, `mapPublicPageImageToDb` ; colonnes partagées `MEMBER_ACCESS_COLUMNS` et `MEMBER_CONTACT_COLUMNS` dans `dbTypes.ts`. Aucun changement de comportement ni de migration.
+
 ## [0.3.105] - 2026-12-10
 
 ### Corrigé

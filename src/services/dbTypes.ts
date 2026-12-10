@@ -25,6 +25,14 @@ export interface DbMember {
   updated_at: string;
 }
 
+/** Colonnes lues à la connexion pour vérifier l'accès d'un membre. */
+export const MEMBER_ACCESS_COLUMNS = "id, email, role, is_allowed, auth_provider, avatar_url, auth_user_id";
+export type DbMemberAccess = Pick<DbMember, "id" | "email" | "role" | "is_allowed" | "auth_provider" | "avatar_url" | "auth_user_id">;
+
+/** Colonnes lues pour nommer et joindre les membres dans les notifications. */
+export const MEMBER_CONTACT_COLUMNS = "id, email, first_name, last_name, label, role, is_editor";
+export type DbMemberContact = Pick<DbMember, "id" | "email" | "first_name" | "last_name" | "label" | "role" | "is_editor">;
+
 export interface DbRental {
   id: string;
   start_date: string;
