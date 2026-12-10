@@ -28,8 +28,8 @@
 --   - policy "owner_contribution_schedules_delete_unrecorded_editors" et garde de
 --     réactivation des échéanciers : présentes ici (migrations du 2026-10-30) ;
 --   - policies de feedback_messages / feedback_votes : présentes ici ;
---   - fonctions get_current_member_id/_role/_owner_id/_is_editor : présentes en prod,
---     non utilisées par l'app ni par les policies (héritage, à nettoyer) ;
+--   - fonctions get_current_member_id/_role/_owner_id/_is_editor : héritage inutilisé,
+--     supprimées par la migration 20261213000000 ;
 --   - rls_auto_enable : fonction d'event trigger gérée par la plateforme Supabase.
 -- ============================================================
 
@@ -251,58 +251,6 @@ $$;
 
 
 ALTER FUNCTION "public"."financial_payment_date_from_notes"("note_text" "text") OWNER TO "postgres";
-
-
-CREATE OR REPLACE FUNCTION "public"."get_current_member_id"() RETURNS "uuid"
-    LANGUAGE "sql" STABLE SECURITY DEFINER
-    AS $$
-  select id
-  from public.members
-  where lower(email) = lower(auth.email())
-  limit 1;
-$$;
-
-
-ALTER FUNCTION "public"."get_current_member_id"() OWNER TO "postgres";
-
-
-CREATE OR REPLACE FUNCTION "public"."get_current_member_is_editor"() RETURNS boolean
-    LANGUAGE "sql" STABLE SECURITY DEFINER
-    AS $$
-  select coalesce(is_editor, false)
-  from public.members
-  where lower(email) = lower(auth.email())
-  limit 1;
-$$;
-
-
-ALTER FUNCTION "public"."get_current_member_is_editor"() OWNER TO "postgres";
-
-
-CREATE OR REPLACE FUNCTION "public"."get_current_member_owner_id"() RETURNS "uuid"
-    LANGUAGE "sql" STABLE SECURITY DEFINER
-    AS $$
-  select owner_id
-  from public.members
-  where lower(email) = lower(auth.email())
-  limit 1;
-$$;
-
-
-ALTER FUNCTION "public"."get_current_member_owner_id"() OWNER TO "postgres";
-
-
-CREATE OR REPLACE FUNCTION "public"."get_current_member_role"() RETURNS "text"
-    LANGUAGE "sql" STABLE SECURITY DEFINER
-    AS $$
-  select role
-  from public.members
-  where lower(email) = lower(auth.email())
-  limit 1;
-$$;
-
-
-ALTER FUNCTION "public"."get_current_member_role"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."guard_financial_category_identity"() RETURNS "trigger"
@@ -1986,30 +1934,6 @@ GRANT ALL ON FUNCTION "public"."feedback_message_parent_is_top_level"() TO "serv
 GRANT ALL ON FUNCTION "public"."financial_payment_date_from_notes"("note_text" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."financial_payment_date_from_notes"("note_text" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."financial_payment_date_from_notes"("note_text" "text") TO "service_role";
-
-
-
-GRANT ALL ON FUNCTION "public"."get_current_member_id"() TO "anon";
-GRANT ALL ON FUNCTION "public"."get_current_member_id"() TO "authenticated";
-GRANT ALL ON FUNCTION "public"."get_current_member_id"() TO "service_role";
-
-
-
-GRANT ALL ON FUNCTION "public"."get_current_member_is_editor"() TO "anon";
-GRANT ALL ON FUNCTION "public"."get_current_member_is_editor"() TO "authenticated";
-GRANT ALL ON FUNCTION "public"."get_current_member_is_editor"() TO "service_role";
-
-
-
-GRANT ALL ON FUNCTION "public"."get_current_member_owner_id"() TO "anon";
-GRANT ALL ON FUNCTION "public"."get_current_member_owner_id"() TO "authenticated";
-GRANT ALL ON FUNCTION "public"."get_current_member_owner_id"() TO "service_role";
-
-
-
-GRANT ALL ON FUNCTION "public"."get_current_member_role"() TO "anon";
-GRANT ALL ON FUNCTION "public"."get_current_member_role"() TO "authenticated";
-GRANT ALL ON FUNCTION "public"."get_current_member_role"() TO "service_role";
 
 
 

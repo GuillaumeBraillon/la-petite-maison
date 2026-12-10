@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.115] - 2026-12-10
+
+### Supprimé
+
+- **Base de données** (ROADMAP DB-01) : migration `20261213000000_drop_legacy_member_functions.sql`, qui supprime 4 fonctions SQL héritées et inutilisées (`get_current_member_id`, `_role`, `_owner_id`, `_is_editor`). Ni l'app, ni les Edge Functions, ni les policies ne les appellent. Sans `cascade` : la migration échoue sans rien supprimer si un objet en dépend. `supabase/schema.sql` est mis à jour en conséquence.
+
 ## [0.3.114] - 2026-12-10
 
 ### Ajouté
