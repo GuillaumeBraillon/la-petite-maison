@@ -1,9 +1,10 @@
 // supabase/functions/process-notification-outbox/index.ts
 //
-// ROADMAP NOTIF-01, étape 2 : traitement « à blanc » de la file `notification_outbox`.
+// ROADMAP NOTIF-01, étapes 2 et 3a : traitement « à blanc » de la file `notification_outbox`.
 // Pour chaque événement de location, la fonction calcule qui aurait été prévenu (canal, audience,
-// type, destinataires), l'enregistre dans `notification_outbox.result` et le journalise sans
-// adresse email. Elle n'envoie RIEN : les notifications partent toujours du navigateur.
+// type, destinataires) et avec quel message (titre et texte du push, sujet et texte de l'email),
+// l'enregistre dans `notification_outbox.result` et le journalise sans adresse email.
+// Elle n'envoie RIEN : les notifications partent toujours du navigateur.
 // La comparaison des deux pendant quelques jours prépare l'étape 3 (envoi par le serveur).
 //
 // Appel : POST avec l'en-tête `x-outbox-secret` (secret NOTIFICATION_OUTBOX_SECRET, partagé avec
@@ -12,6 +13,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 import { planRentalNotifications, summarizePlan, type OutboxEvent, type PlanMember } from "../_shared/rentalNotificationPlan.ts";
+import { buildPlannedMessages, type PlannedMessage } from "../_shared/rentalNotificationContent.ts";
 
 type OutboxRow = OutboxEvent & {
   id: number;
@@ -23,7 +25,7 @@ type OutboxRow = OutboxEvent & {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const OUTBOX_SECRET = Deno.env.get("NOTIFICATION_OUTBOX_SECRET") ?? "";
-const MEMBER_COLUMNS = "id, email, first_name, last_name, role, is_editor, is_allowed, auth_user_id";
+const MEMBER_COLUMNS = "id, email, first_name, last_name, label, role, is_editor, is_allowed, auth_user_id";
 const RETENTION_DAYS = 30;
 const DEFAULT_LIMIT = 20;
 
@@ -71,13 +73,27 @@ const readLimit = async (req: Request): Promise<number> => {
   }
 };
 
+/** Message enregistré dans `result` : le texte, sans le HTML de l'email (déjà vérifié par le test de parité). */
+const toStoredMessage = ({ delivery, content }: PlannedMessage): Record<string, unknown> => {
+  const base = { channel: delivery.channel, audience: delivery.audience, type: delivery.type };
+  if (content?.channel === "push") return { ...base, title: content.push.title, body: content.push.body };
+  if (content?.channel === "email") return { ...base, subject: content.email.subject, text: content.email.textContent };
+  return { ...base, missing: true };
+};
+
 const processEvent = async (event: OutboxRow, members: PlanMember[]): Promise<void> => {
   try {
     const plan = planRentalNotifications(event, members);
     const summary = summarizePlan(plan);
+    const messages = buildPlannedMessages(event, plan, SUPABASE_URL);
+    const missingMessages = messages.filter((message) => message.content === null).length;
     const { error } = await supabase
       .from("notification_outbox")
-      .update({ processed_at: new Date().toISOString(), last_error: null, result: { mode: "dry_run", ...plan } })
+      .update({
+        processed_at: new Date().toISOString(),
+        last_error: null,
+        result: { mode: "dry_run", ...plan, messages: messages.map(toStoredMessage) },
+      })
       .eq("id", event.id);
     if (error) throw error;
 
@@ -90,7 +106,10 @@ const processEvent = async (event: OutboxRow, members: PlanMember[]): Promise<vo
       hasActor: plan.actorName !== null,
       delayMs: Date.now() - new Date(event.created_at).getTime(),
       deliveries: summary,
+      messagesReady: messages.length - missingMessages,
+      missingMessages,
     });
+    if (missingMessages > 0) log("warn", "outbox-message-missing", { outboxId: event.id, eventType: event.event_type, missingMessages });
   } catch (error) {
     log("error", "outbox-event-failed", { outboxId: event.id, attempts: event.attempts, error: toErrorMessage(error) });
     await supabase

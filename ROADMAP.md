@@ -16,10 +16,10 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 ## 🚧 Reste à faire
 
-| ID                    | Sujet                                                           | Prio | Effort | Bloqué par / condition                                |
-| --------------------- | --------------------------------------------------------------- | ---- | ------ | ----------------------------------------------------- |
-| [SEC-02](#sec-02)     | Rendre la CSP bloquante                                         | 🔴   | S      | Quelques jours de journaux sans violation de l'app    |
-| [NOTIF-01](#notif-01) | Notifications envoyées par le serveur (inclut SEC-01 et SEC-06) | 🟡   | L      | Étapes 1-2 en 0.3.116 (« à blanc ») ; étape 3 ensuite |
+| ID                    | Sujet                                                           | Prio | Effort | Bloqué par / condition                                                    |
+| --------------------- | --------------------------------------------------------------- | ---- | ------ | ------------------------------------------------------------------------- |
+| [SEC-02](#sec-02)     | Rendre la CSP bloquante                                         | 🔴   | S      | Quelques jours de journaux sans violation de l'app                        |
+| [NOTIF-01](#notif-01) | Notifications envoyées par le serveur (inclut SEC-01 et SEC-06) | 🟡   | L      | Étapes 1-2 (0.3.116) et 3a (0.3.123) « à blanc » ; contrôle, puis étape 3 |
 
 ### SEC-02
 
@@ -27,6 +27,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 - Depuis 0.3.102, la CSP est envoyée en `Content-Security-Policy-Report-Only` (`vercel.json`) et les violations sont journalisées par l'Edge Function `csp-report`.
 - Relevé du 10/12 (quelques heures) : aucune violation venant de l'app. Seules apparaissent la barre d'outils Vercel (`vercel.live`, visible uniquement par le compte Vercel) et les captures automatiques de Vercel (`pptr`).
+- Relevé du 10/12 au soir : un seul blocage venant de l'app, une photo de profil servie par `homeassistant.maison.guillaumebraillon.fr` (avatar d'un compte). En mode bloquant, elle ne s'afficherait plus. Il faut soit ajouter cet hôte à `img-src`, soit afficher les initiales quand l'image est refusée (`Avatar.tsx`).
 - **À faire** : après quelques jours de journaux propres (`supabase logs --remote --service functions --search csp-violation`), renommer l'en-tête en `Content-Security-Policy`. Décider si la barre Vercel doit rester utilisable (ajouter `vercel.live`) ou être désactivée dans Vercel.
 
 ### NOTIF-01
@@ -45,8 +46,13 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
   - [x] **Étape 1, 0.3.116** : table `notification_outbox` et trigger `trg_rentals_enqueue_notification` (migration `20261214000000_notification_outbox.sql`). Un événement par création, changement de statut, clôture, paiement seul ou suppression, avec la copie de la location et l'auteur (`auth.uid()`). Aucun droit pour les membres ; une erreur de la file ne bloque jamais l'enregistrement d'une location. Fonction `claim_notification_outbox` : lots sans doublon, reprise après 5 minutes, abandon après 5 tentatives. Testé sur un Postgres 17 jetable.
   - [x] **Étape 2, 0.3.116** : Edge Function `process-notification-outbox` en mode « à blanc », appelée toutes les heures par `notification-outbox.yml` (secret `NOTIFICATION_OUTBOX_SECRET`). Elle calcule les destinataires avec `supabase/functions/_shared/rentalNotificationPlan.ts`, enregistre le plan dans `notification_outbox.result`, journalise un résumé sans email (`outbox-dry-run`), n'envoie rien, et purge les événements traités depuis plus de 30 jours. Un test compare ce plan à l'envoi actuel du navigateur, cas par cas (`rentalNotificationPlan.parity.test.ts`, 45 cas).
   - [x] **Mise en service, 10/12/2026** : migration appliquée (trigger et droits vérifiés dans le dump, `schema.sql` régénéré), secret `NOTIFICATION_OUTBOX_SECRET` créé dans Supabase et GitHub, fonction déployée (v1). Premier passage manuel OK (`claimed: 0`) ; refus vérifiés sans secret, avec un faux secret et avec un jeton forgé (401).
-  - [ ] **Contrôle** : pendant quelques jours, comparer les journaux `outbox-dry-run` (types, nombre de destinataires) avec `send-push.received` et `send-email` `received`.
-  - [ ] **Étape 3** : textes des push et des emails générés par la fonction (déplacer `PUSH_MESSAGES` et `emailTemplates.ts` dans `_shared`), envoi réel, déclenchement immédiat (appel de la fonction après chaque action, la tâche horaire restant en secours), puis suppression de l'envoi depuis le navigateur et du contenu libre dans `send-push` / `send-email`. ⚠️ Sans `isLocalEnv()`, une action faite avec `npm run dev` (branché sur la prod) notifiera la famille : tester avec le Supabase local (`npm run dev:local`, DB-02), qui n'a pas de fonctions serveur.
+  - [x] **Étape 3a, 0.3.123** : textes partagés et messages calculés par le serveur, toujours « à blanc ».
+    - Les textes des notifications de location sont dans `_shared`, réexportés par l'application : `notificationFormat.ts`, `rentalPushMessages.ts`, `emailTemplates.ts`, `calendarEvent.ts`.
+    - `rentalNotificationContent.ts` construit le message de chaque envoi prévu, que la fonction enregistre dans `result.messages`.
+    - Le test de parité compare le texte complet, au caractère près, dans 200 cas.
+    - Dates à l'heure de Paris explicite : le serveur tourne en UTC.
+  - [ ] **Contrôle** : pendant quelques jours, comparer les journaux `outbox-dry-run` (types, nombre de destinataires, `missingMessages` à 0) avec `send-push.received` et `send-email` `received`. Au 10/12, aucune action sur une location depuis la mise en service : rien à comparer.
+  - [ ] **Étape 3** : envoi réel par la fonction, déclenchement immédiat (appel de la fonction après chaque action, la tâche horaire restant en secours), puis suppression de l'envoi depuis le navigateur et du contenu libre dans `send-push` / `send-email`. ⚠️ Sans `isLocalEnv()`, une action faite avec `npm run dev` (branché sur la prod) notifiera la famille : tester avec le Supabase local (`npm run dev:local`, DB-02), qui n'a pas de fonctions serveur.
 
 ---
 
@@ -122,6 +128,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.123 | NOTIF-01                                    | _à pousser_ | Étape 3a « à blanc » : textes des push et emails partagés avec le serveur (`_shared`), messages calculés par `process-notification-outbox` ; parité au caractère près (200 cas). Fonction à redéployer.                                                      |
 | 2026-12-10 | 0.3.122 | DB-01, SEC-04, SEC-09                       | `v0.3.122`  | Contrôle de non-régression : données de référence d'une base neuve (migration 20261216000000), écarts UI/RLS (membres, page publique), texte brut des emails, relance d'inactivité durcie.                                                                   |
 | 2026-12-10 | 0.3.121 | DB-01                                       | `v0.3.121`  | Baseline 20261215000000 (prod complète, droits compris) ; 22 migrations archivées ; Supabase local reconstruit par les migrations. Historique de la prod réparé (`migration repair`) le 10/12.                                                               |
 | 2026-12-10 | 0.3.120 | DB-02                                       | `v0.3.120`  | Aide-mémoire du Supabase local avec npm run local:status (comptes, mot de passe, adresses).                                                                                                                                                                  |

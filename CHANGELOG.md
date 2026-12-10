@@ -5,6 +5,38 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.123] - 2026-12-10
+
+### Modifié
+
+- **Notifications : le serveur sait écrire les messages** (ROADMAP NOTIF-01, étape 3a, toujours « à blanc »).
+  - Les textes des notifications de location sont désormais dans `supabase/functions/_shared/`, partagés entre l'application et les Edge Functions. L'application les réexporte, donc rien ne change pour elle :
+    - `notificationFormat.ts` : dates, nuits, montants ;
+    - `rentalPushMessages.ts` : `PUSH_MESSAGES.rental`, messages de statut et de clôture ;
+    - `emailTemplates.ts` ;
+    - `calendarEvent.ts` : liens Google Agenda et .ics.
+  - Nouveau `rentalNotificationContent.ts` : le message de chaque envoi prévu par le plan, pour chaque audience. Il couvre le titre et le texte des push (avec « … par Marie Dupont. », sauf pour l'auteur lui-même), ainsi que le sujet, le HTML et le texte des emails, liens d'agenda compris.
+  - `process-notification-outbox` calcule ces messages et les enregistre dans `notification_outbox.result` (`messages` : texte des push, sujet et texte des emails). Elle n'envoie toujours rien. Ses journaux indiquent `messagesReady` et `missingMessages`.
+  - Le nom de l'auteur suit la même règle que le navigateur : nom complet, sinon libellé, sinon début de l'email.
+- **Dates des notifications à l'heure de Paris, quel que soit le fuseau de l'appareil.** Le serveur tourne en UTC : sans cela, une arrivée le 5 juillet à 0 h 30 se serait affichée « 04/07 ». Rien ne change pour un appareil réglé sur l'heure française.
+
+### Tests
+
+- `rentalNotificationPlan.parity.test.ts` compare désormais les messages complets, au caractère près, et non plus seulement les destinataires. Il couvre :
+  - 4 auteurs : aucun, membre Famille & Amis, admin, propriétaire ;
+  - 5 locations, dont des dates réelles, de l'électricité, un total saisi et une arrivée à 0 h 30 ;
+  - tous les événements.
+  - Total : 200 cas, contre 45 avant.
+- Contrôles du déplacement :
+  - les 606 messages (333 push, 273 emails) produits par le navigateur sont identiques avant et après le déplacement des textes ;
+  - parcours de l'app sur le Supabase local avec les 6 comptes : aucune erreur ;
+  - messages calculés en UTC à partir de vraies lignes de la file (Supabase local) : corrects.
+- Total : 448 tests.
+
+### À déployer
+
+- `npm run supabase:deploy -- process-notification-outbox` (aucune migration).
+
 ## [0.3.122] - 2026-12-10
 
 ### Corrigé

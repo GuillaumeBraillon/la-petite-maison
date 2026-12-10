@@ -758,7 +758,7 @@ void notifyDeletedRental(rental);
 
 Règles de contenu :
 
-- Les textes utilisateurs (toasts + push) sont centralisés dans `services/messageCatalog.ts`
+- Les textes utilisateurs (toasts + push) sont centralisés dans `services/messageCatalog.ts`. Les textes des notifications de location (`PUSH_MESSAGES.rental`, emails, liens d'agenda) sont dans `supabase/functions/_shared/`, partagés avec les Edge Functions et réexportés par `src/` (ROADMAP NOTIF-01) : les modifier là-bas
 - Ne pas écrire de texte métier inline dans les hooks/pages/services quand un message existe déjà dans le catalogue
 
 ### Intégration dans `apiCrud.ts`

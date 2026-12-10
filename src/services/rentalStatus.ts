@@ -1,4 +1,5 @@
 import type { RentalStatus } from "../types";
+import { RENTAL_STATUS_LABELS } from "../../supabase/functions/_shared/calendarEvent.ts";
 
 export const RENTAL_STATUS_LIST: RentalStatus[] = ["pending", "confirmed", "completed", "rejected"];
 
@@ -6,12 +7,8 @@ export const ACTIVE_STATUSES: RentalStatus[] = ["confirmed", "completed"];
 
 type RentalStatusBadgeVariant = "warning" | "success" | "danger" | "default";
 
-export const RENTAL_STATUS_LABEL_MAP: Record<RentalStatus, string> = {
-  pending: "En attente",
-  confirmed: "Confirmé",
-  completed: "Terminé",
-  rejected: "Rejeté",
-};
+/** Libellés partagés avec les Edge Functions (ROADMAP NOTIF-01). */
+export const RENTAL_STATUS_LABEL_MAP: Record<RentalStatus, string> = RENTAL_STATUS_LABELS;
 
 export const RENTAL_STATUS_BADGE_VARIANT_MAP: Record<RentalStatus, RentalStatusBadgeVariant> = {
   pending: "warning",

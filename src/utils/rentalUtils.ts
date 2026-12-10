@@ -4,6 +4,21 @@
 
 import type { Member, Rental } from "../types";
 import { toParisDateString } from "./parisDate";
+import { getActualDayOffsets, getDurationDays, getParisDayOffset, type ActualDatesInput } from "../../supabase/functions/_shared/notificationFormat.ts";
+
+// Dates, nuits et montants des notifications : code partagé avec les Edge Functions (ROADMAP NOTIF-01).
+export {
+  computeRentalTotal,
+  formatDate,
+  formatEuro,
+  formatEuroPerDay,
+  getActualDayOffsets,
+  getDurationDays,
+  getParisDayOffset,
+  getRentalAmountDue,
+  hasActualDatesChanged,
+  pluralize,
+} from "../../supabase/functions/_shared/notificationFormat.ts";
 
 const toTime = (iso: string): number => new Date(iso).getTime();
 
@@ -39,20 +54,6 @@ export const findOverlappingRentals = (rentals: Rental[], candidate: { id?: stri
  */
 export const requiresRevalidation = (previous: Pick<Rental, "status" | "startDate" | "endDate">, next: { startDate: string; endDate: string }): boolean =>
   previous.status === "confirmed" && (toTime(previous.startDate) !== toTime(next.startDate) || toTime(previous.endDate) !== toTime(next.endDate));
-
-/**
- * Total d'une location (tarif + électricité), arrondi au centime (ROADMAP FIN-06) :
- * l'addition de flottants donnerait par exemple 70.1 + 12.2 = 82.30000000000001.
- */
-export const computeRentalTotal = (price: number, electricityCost?: number | null): number => Math.round((price + (electricityCost ?? 0)) * 100) / 100;
-
-/**
- * Montant dû pour une location (ROADMAP FIN-01) : le total final s'il est saisi,
- * sinon tarif + électricité. C'est la règle du trigger SQL qui crée le revenu au
- * paiement (`total_price`, sinon `price + electricity_cost`). Une location gratuite reste à 0 €.
- */
-export const getRentalAmountDue = (rental: Pick<Rental, "price" | "electricityCost" | "totalPrice">): number =>
-  rental.totalPrice ?? computeRentalTotal(rental.price, rental.electricityCost);
 
 /** Champs que le formulaire de location peut modifier. Le paiement n'en fait pas partie : il a son propre bouton. */
 const RENTAL_FORM_FIELDS = [
@@ -130,77 +131,6 @@ export const findRentalById = (rentals: Rental[], id: string | null | undefined)
   if (!id) return null;
   return rentals.find((rental) => rental.id === id) ?? null;
 };
-
-/**
- * Formate une date ISO en chaîne lisible FR (JJ/MM/AAAA).
- * Retourne "date inconnue" si la valeur est absente ou invalide.
- *
- * @param iso - Date ISO ou undefined
- * @returns Chaîne formatée (ex. "31/12/2024") ou "date inconnue"
- */
-export const formatDate = (iso: string | undefined): string => {
-  if (!iso) return "date inconnue";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "date inconnue";
-  return new Intl.DateTimeFormat("fr-FR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(d);
-};
-
-/**
- * Retourne le bon libellé selon le nombre (singulier / pluriel).
- *
- * @param count - Nombre à tester
- * @param singular - Forme singulière
- * @param plural - Forme plurielle
- * @returns `singular` si count <= 1, sinon `plural`
- */
-export const pluralize = (count: number, singular: string, plural: string): string => (count <= 1 ? singular : plural);
-
-/**
- * Formate un nombre en chaîne euro simple (ex: 12 → "12 €").
- *
- * @param value - Valeur numérique en euros
- * @returns Chaîne formatée en euros
- */
-export const formatEuro = (value: number): string => `${value} €`;
-
-/**
- * Formate un montant journalier en euros avec deux décimales (ex: 1.5 → "1.50 €/j").
- *
- * @param value - Montant numérique
- * @returns Chaîne formatée avec "/j"
- */
-export const formatEuroPerDay = (value: number): string => `${value.toFixed(2)} €/j`;
-
-const DAY_IN_MS = 1000 * 60 * 60 * 24;
-
-/**
- * Écart en jours calendaires, à l'heure de Paris, entre deux dates : l'heure est
- * ignorée (du samedi 23 h au dimanche 9 h = 1 jour ; du samedi 9 h au samedi 23 h = 0).
- * La location se paie à la nuit : on compte les nuits, pas les heures.
- *
- * @returns Le nombre de jours (négatif si `toIso` est avant `fromIso`), 0 si une date est invalide.
- */
-export const getParisDayOffset = (fromIso: string, toIso: string): number => {
-  const from = toParisDateString(fromIso);
-  const to = toParisDateString(toIso);
-  if (!from || !to) return 0;
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_IN_MS);
-};
-
-/**
- * Nombre de nuits d'une location : jours calendaires (heure de Paris) entre
- * l'arrivée et le départ, au moins 1. Doit rester identique à la fonction SQL
- * `auto_rental_price` (tarif automatique).
- *
- * @param startIso - Date d'arrivée en ISO
- * @param endIso - Date de départ en ISO
- * @returns Nombre de nuits (>= 1)
- */
-export const getDurationDays = (startIso: string, endIso: string): number => Math.max(1, getParisDayOffset(startIso, endIso));
 
 /**
  * Normalise un email : trim + lowercase. Retourne `null` si vide.
@@ -357,23 +287,6 @@ export const getDaysForRental = (rental: { actualStartDate?: string; actualEndDa
   const start = rental.actualStartDate ?? rental.startDate;
   const end = rental.actualEndDate ?? rental.endDate;
   return Math.max(0, getParisDayOffset(start, end));
-};
-
-type ActualDatesInput = { startDate: string; endDate: string; actualStartDate?: string; actualEndDate?: string };
-
-/**
- * Décalage, en jours (heure de Paris), entre les dates réelles et les dates prévues.
- * L'heure est ignorée : partir à 12 h 01 au lieu de 12 h ne change rien.
- */
-export const getActualDayOffsets = ({ startDate, endDate, actualStartDate, actualEndDate }: ActualDatesInput): { arrival: number; departure: number } => ({
-  arrival: actualStartDate ? getParisDayOffset(startDate, actualStartDate) : 0,
-  departure: actualEndDate ? getParisDayOffset(endDate, actualEndDate) : 0,
-});
-
-/** Vrai si l'arrivée ou le départ réel tombe un autre jour que prévu. */
-export const hasActualDatesChanged = (params: ActualDatesInput): boolean => {
-  const { arrival, departure } = getActualDayOffsets(params);
-  return arrival !== 0 || departure !== 0;
 };
 
 const formatDayOffset = (offset: number, unit: (days: number) => string): string => `${offset > 0 ? "+" : "-"}${Math.abs(offset)}${unit(Math.abs(offset))}`;

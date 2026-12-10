@@ -7,19 +7,32 @@
  * qui restent la référence tant que l'envoi se fait depuis le navigateur.
  *
  * Étape 2 (mode « à blanc ») : le plan est enregistré et journalisé, rien n'est envoyé.
+ * Le texte de chaque envoi est construit par `rentalNotificationContent.ts`.
  */
 
 export type OutboxEventType = "rental_created" | "rental_status_changed" | "rental_completed" | "rental_payment_changed" | "rental_deleted";
 
 export type PlanRentalStatus = "pending" | "confirmed" | "rejected" | "completed";
 
-/** Champs de la ligne `rentals` (snake_case, telle que l'enregistre le trigger) utiles au plan. */
+/**
+ * Ligne `rentals` (snake_case) telle que l'enregistre le trigger. Le plan n'utilise que les
+ * premiers champs ; les suivants servent au texte des messages (`rentalNotificationContent.ts`).
+ */
 export type OutboxRentalRow = {
   id: string;
   owner_id: string;
   sub_member_id: string | null;
   status: PlanRentalStatus;
   is_paid: boolean;
+  start_date?: string;
+  end_date?: string;
+  actual_start_date?: string | null;
+  actual_end_date?: string | null;
+  guest_count?: number;
+  price?: number;
+  electricity_cost?: number | null;
+  total_price?: number | null;
+  notes?: string | null;
 };
 
 /** Champs de `members` utiles au plan. */
@@ -28,6 +41,7 @@ export type PlanMember = {
   email: string | null;
   first_name: string | null;
   last_name: string | null;
+  label?: string | null;
   role: string;
   is_editor: boolean | null;
   is_allowed: boolean | null;
@@ -66,6 +80,7 @@ export type RentalNotificationPlan = {
   deliveries: PlannedDelivery[];
   ownerName: string;
   subMemberName: string | null;
+  ownerEmail: string | null;
   /** Auteur de l'action (null : action sans session, par exemple en SQL). */
   actorName: string | null;
   actorEmail: string | null;
@@ -80,6 +95,10 @@ export const normalizePlanEmail = (email: string | null | undefined): string | n
 };
 
 const getFullName = (member: PlanMember | undefined): string => `${member?.first_name ?? ""} ${member?.last_name ?? ""}`.trim();
+
+/** Nom de l'auteur, comme `getCurrentNotificationActor` : nom complet, sinon libellé, sinon début de l'email. */
+const getActorName = (member: PlanMember): string | null =>
+  getFullName(member) || member.label?.trim() || normalizePlanEmail(member.email)?.split("@")[0]?.trim() || null;
 
 /** Audiences de diffusion, comme `getNotificationAudiences` : membres autorisés ayant un email. */
 export const getPlanAudiences = (members: PlanMember[]): { ownerEmails: string[]; validatorEmails: string[] } => {
@@ -151,14 +170,15 @@ export const planRentalNotifications = (event: OutboxEvent, members: PlanMember[
     deliveries: [],
     ownerName: getFullName(owner) || UNKNOWN_MEMBER_NAME,
     subMemberName: getFullName(subMember) || null,
-    actorName: actor ? getFullName(actor) || null : null,
+    ownerEmail: normalizePlanEmail(owner?.email),
+    actorName: actor ? getActorName(actor) : null,
     actorEmail: normalizePlanEmail(actor?.email),
   };
 
   const type = getEventPushType(event);
   if (!type) return plan;
 
-  const ownerEmail = normalizePlanEmail(owner?.email);
+  const ownerEmail = plan.ownerEmail;
   const subMemberEmail = normalizePlanEmail(subMember?.email);
   const { ownerEmails, validatorEmails } = getPlanAudiences(members);
   const channels: NotificationChannel[] = event.event_type === "rental_payment_changed" ? ["push"] : ["push", "email"];

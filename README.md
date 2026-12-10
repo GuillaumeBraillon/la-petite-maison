@@ -237,7 +237,7 @@ sequenceDiagram
 - **Trois canaux** : le centre de notifications dans l'app (`user_notifications`), le push (`push_subscriptions`) et l'email (préférence `email_notifications_enabled`).
 - Les envois sont **déclenchés par le navigateur** et ne bloquent jamais l'action. Ils sont désactivés en local selon `isLocalEnv()` et `VITE_DISABLE_PUSH_IN_DEV`.
 - `send-push` purge automatiquement les abonnements expirés (HTTP 404/410).
-- **Envoi par le serveur, en préparation** (`ROADMAP.md`, NOTIF-01) : chaque action sur une location est aussi enregistrée dans la table `notification_outbox` par un trigger. La fonction `process-notification-outbox` la traite toutes les heures en mode « à blanc » : elle calcule qui aurait été prévenu (`supabase/functions/_shared/rentalNotificationPlan.ts`), sans rien envoyer.
+- **Envoi par le serveur, en préparation** (`ROADMAP.md`, NOTIF-01) : chaque action sur une location est aussi enregistrée dans la table `notification_outbox` par un trigger. La fonction `process-notification-outbox` la traite toutes les heures en mode « à blanc » : elle calcule qui aurait été prévenu (`supabase/functions/_shared/rentalNotificationPlan.ts`) et avec quel message (`rentalNotificationContent.ts`), sans rien envoyer. Les textes des notifications de location sont partagés entre l'application et le serveur (`supabase/functions/_shared/`).
 
 ### Emails : quand, par qui, pour qui
 
@@ -373,7 +373,7 @@ Projet Supabase lié : déclaré dans `package.json` (champ `supabase`), vérifi
 
 ## ⚡ Edge Functions
 
-Le code de toutes les fonctions est versionné dans `supabase/functions/<nom>/index.ts` ; il est identique au code déployé (vérifié le 09/12/2026). Le code partagé entre fonctions est dans `supabase/functions/_shared/` (sans import, donc testé aussi par Vitest).
+Le code de toutes les fonctions est versionné dans `supabase/functions/<nom>/index.ts` ; il est identique au code déployé (vérifié le 09/12/2026). Le code partagé est dans `supabase/functions/_shared/` : il n'importe que d'autres fichiers de ce dossier, ce qui permet à l'application de le réutiliser et à Vitest de le tester. Il contient les règles et les textes des notifications de location (`emailTemplates.ts`, `rentalPushMessages.ts`, `calendarEvent.ts`, `notificationFormat.ts`), que `src/` réexporte.
 
 | Fonction                      | Rôle                                                                                                                                                    | Appelée par                                                                   |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
