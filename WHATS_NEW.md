@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.89] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Vacances scolaires au bon jour** : dans le calendrier, les vacances commencent désormais le samedi, et non plus le vendredi.
+
 ## [0.3.88] - 10 décembre 2026
 
 ### Ce qui change pour vous

@@ -2,6 +2,8 @@
 // schoolHolidaysService.ts — Vacances scolaires Zone A via data.gouv.fr
 // ============================================================
 
+import { toParisDateString } from "../utils/parisDate";
+
 export interface SchoolVacation {
   label: string;
   startDate: string; // YYYY-MM-DD
@@ -23,7 +25,8 @@ const BASE_URL =
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
 
-const STORAGE_KEY = "school_vacations_zone_a_v1";
+// v2 : dates corrigées (le cache v1 contenait des débuts décalés d'un jour).
+const STORAGE_KEY = "school_vacations_zone_a_v2";
 const STORAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface StoredVacations {
@@ -36,7 +39,24 @@ interface StoredVacations {
 let cache: SchoolVacation[] | null = null;
 let inFlight: Promise<SchoolVacation[]> | null = null;
 
-const toDateOnly = (isoString: string): string => isoString.substring(0, 10);
+const previousDay = (date: string): string => {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
+};
+
+/**
+ * L'API donne des minuits à l'heure de Paris, exprimés en UTC : `start_date` est le
+ * premier jour de vacances (« 2025-10-17T22:00Z » = samedi 18/10) et `end_date` le jour
+ * de la reprise (« 2025-11-02T23:00Z » = lundi 03/11). Couper la chaîne à 10 caractères
+ * affichait le vendredi comme premier jour. On garde : du premier jour à la veille de la reprise.
+ */
+export const toVacationDates = (startIso: string, endIso: string): { startDate: string; endDate: string } | null => {
+  const startDate = toParisDateString(startIso);
+  const resumeDate = toParisDateString(endIso);
+  if (!startDate || !resumeDate) return null;
+  const endDate = previousDay(resumeDate);
+  return { startDate, endDate: endDate < startDate ? startDate : endDate };
+};
 
 const readStoredVacations = (now: number): SchoolVacation[] | null => {
   try {
@@ -76,11 +96,10 @@ const loadVacations = async (): Promise<SchoolVacation[]> => {
   // Dédoublonnage de sécurité (description + dates), au cas où le regroupement changerait.
   const seen = new Set<string>();
   return records
-    .map((record) => ({
-      label: record.description,
-      startDate: toDateOnly(record.start_date),
-      endDate: toDateOnly(record.end_date),
-    }))
+    .flatMap((record) => {
+      const dates = toVacationDates(record.start_date, record.end_date);
+      return dates ? [{ label: record.description, ...dates }] : [];
+    })
     .filter((vacation) => {
       const key = `${vacation.label}_${vacation.startDate}_${vacation.endDate}`;
       if (seen.has(key)) return false;

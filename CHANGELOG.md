@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.89] - 2026-12-10
+
+### Corrigé
+
+- **Vacances scolaires affichées à partir du vendredi** : l'API donne des minuits à l'heure de Paris exprimés en UTC (`2025-10-17T22:00Z` = samedi 18/10) ; couper la chaîne affichait la veille. Nouvelle fonction `toVacationDates` (`schoolHolidaysService.ts`) : du premier jour à Paris jusqu'à la veille de la reprise (`end_date` est le jour de la reprise). Clé du cache local passée en `v2` pour écarter les anciennes dates. Vérifié sur le calendrier 2025-2026 ; tests ajoutés.
+
 ## [0.3.88] - 2026-12-10
 
 ### Corrigé
