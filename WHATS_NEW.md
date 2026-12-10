@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.85] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Coulisses** : les outils de préparation des mises à jour sont maintenant partagés avec le code. Rien ne change dans l'application.
+
 ## [0.3.84] - 10 décembre 2026
 
 ### Ce qui change pour vous

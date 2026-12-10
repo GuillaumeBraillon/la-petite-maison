@@ -497,7 +497,8 @@ Points à traiter :
 
 **Hook pre-commit trop large et non partagé** · Effort S
 
-- [ ] À faire
+- [x] En partie en 0.3.85 : hooks versionnés dans `.githooks/` et `npm run hooks:install` (pas encore activé sur ce poste).
+- [ ] Reste : décider si le pre-commit doit se limiter aux fichiers indexés au lieu de `git add -A`.
 - **Constat** : `.git/hooks/pre-commit` lance `npm run fix`, qui reformate **tout** le dépôt, puis `git add -A`. Les fichiers non suivis et les modifications volontairement non indexées partent dans le commit. Les hooks vivent dans `.git/hooks/`, donc ils ne sont ni versionnés ni partagés.
 - **Correctif** :
   - déplacer les hooks dans `.githooks/` et lancer `git config core.hooksPath .githooks` (ou utiliser Husky) ;
@@ -677,6 +678,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.85  | OPS-03 (partiel)                            | _à pousser_ | Hooks copiés dans `.githooks/` + `npm run hooks:install` ; correctif `pipefail` du workflow de release.                                                                                                                                                      |
 | 2026-12-10 | 0.3.84  | OPS-02                                      | _à pousser_ | CI sur Node 22 sans `--legacy-peer-deps` ; release après CI verte (`workflow_run`), une release par version manquante.                                                                                                                                       |
 | 2026-12-10 | 0.3.83  | UX-01                                       | _à pousser_ | Bouton flottant « Nouvelle location » dans le calendrier sur mobile (`FloatingActionButton`).                                                                                                                                                                |
 | 2026-12-10 | 0.3.82  | A11Y-01                                     | _à pousser_ | Modale (pile, focus, Escape), Combobox au clavier, cartes et jours activables au clavier, `aria-current` / `aria-pressed`, toasts d'erreur en `role="alert"`.                                                                                                |

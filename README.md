@@ -495,7 +495,9 @@ Référence détaillée : [`.github/copilot-instructions.md`](.github/copilot-in
 2. Ajouter l'entrée **utilisateur** avec le même numéro dans `WHATS_NEW.md`. Elle alimente la modale « Nouveautés ».
 3. Committer. **Ne pas modifier la version de `package.json` à la main.**
 
-### Hooks git locaux (`.git/hooks/`, non versionnés)
+### Hooks git (`.githooks/`)
+
+Les hooks sont versionnés dans `.githooks/`. Pour que git les utilise, lancer une fois `npm run hooks:install` (`git config core.hooksPath .githooks`). Sans cette commande, git utilise les copies locales de `.git/hooks/`.
 
 - **pre-commit** :
   - lance `npm run fix`, puis `git add -A` (**tous** les fichiers du dossier sont ajoutés au commit) ;

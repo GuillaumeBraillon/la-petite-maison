@@ -30,7 +30,7 @@ Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris
 
 ## Commits and releases
 
-- Local git hooks matter. `.git/hooks/pre-commit` runs `npm run fix` and then **`git add -A`**, so every file in the working tree gets staged into the commit. Keep unrelated files out of the tree before committing.
+- Local git hooks matter. They are versioned in `.githooks/` (enable with `npm run hooks:install`, i.e. `core.hooksPath`); otherwise the copies in `.git/hooks/` run. The pre-commit hook runs `npm run fix` and then **`git add -A`**, so every file in the working tree gets staged into the commit. Keep unrelated files out of the tree before committing.
 - The version comes from the top `## [X.Y.Z]` entry of `CHANGELOG.md`. The pre-commit hook copies it into `package.json`, so never edit the version in `package.json` by hand.
 - Each new `CHANGELOG.md` entry (technical) needs a matching `WHATS_NEW.md` entry (plain, user-facing French) with the same version number, or the pre-commit hook aborts the commit. The in-app "Nouveautés" modal (`useWhatsNew` + `whatsNewParser`) reads `WHATS_NEW.md?raw` and compares it with the `package.json` version.
 - A post-commit hook creates a local tag `vX.Y.Z`. On push to `main`, `ci.yml` runs and calls the `notify-deploy` Edge Function if the version changed (HEAD vs HEAD^, so one notification per push). Once CI is green, `release.yml` (`workflow_run`) creates a tag and GitHub release for every CHANGELOG version that has no release yet, each tag on the commit that added that version.

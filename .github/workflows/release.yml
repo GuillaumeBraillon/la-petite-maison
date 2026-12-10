@@ -27,7 +27,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
+          # Pas de pipefail : `git log | head -n 1` peut recevoir SIGPIPE sans que ce soit une erreur.
+          set -eu
           pending=""
           count=0
           for version in $(grep -oE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' CHANGELOG.md | sed -E 's/^## \[(.*)\]$/\1/'); do

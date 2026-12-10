@@ -5,6 +5,20 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.85] - 2026-12-10
+
+### Modifié
+
+- **Hooks git versionnés** (ROADMAP OPS-03, partiel) : `pre-commit` et `post-commit` sont copiés à l'identique dans `.githooks/` ; nouveau script `npm run hooks:install` (`git config core.hooksPath .githooks`). Le comportement ne change pas (`npm run fix` puis `git add -A`) : le limiter aux fichiers indexés reste à décider.
+
+### Corrigé
+
+- `release.yml` (0.3.84) : `set -eu` au lieu de `set -euo pipefail`, car `git log | head -n 1` peut recevoir SIGPIPE et faire échouer la création des releases.
+
+### Documentation
+
+- `README.md` et `CLAUDE.md` : hooks versionnés et commande d'installation.
+
 ## [0.3.84] - 2026-12-10
 
 ### Modifié
