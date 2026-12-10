@@ -5,6 +5,24 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.121] - 2026-12-10
+
+### Modifié
+
+- **Migration « baseline » : les migrations reconstruisent toute la base** (ROADMAP DB-01).
+  - `supabase/migrations/20261215000000_baseline.sql` reprend l'état complet de la production au 10/12/2026 (dump identique à `schema.sql`, bucket et policies Storage compris).
+    - Les droits par défaut de Supabase sont suspendus pendant la création des objets, pour que les droits obtenus soient exactement ceux de la production.
+    - Les réglages de session sont limités à cette migration (`SET LOCAL`).
+  - Les 22 migrations précédentes sont déplacées dans `supabase/migrations-archive/` et ne sont plus exécutées.
+  - Le Supabase local (DB-02) se construit maintenant en rejouant les migrations au lieu d'une copie de `schema.sql`. Une nouvelle migration s'essaie avec `npm run local:reset` avant la production.
+  - Vérifié sur le Supabase local :
+    - le dump de la base reconstruite est identique à celui de la production, droits compris ;
+    - une migration ajoutée après la baseline s'applique ;
+    - l'app se connecte, et `anon` comme un membre sont refusés sur la file des notifications.
+  - `config.toml` : le seed absent (`seed.sql`) est désactivé.
+  - En-tête de `schema.sql`, README et `CLAUDE.md` : une base se construit par les migrations, jamais en exécutant `schema.sql`.
+  - Production : schéma inchangé. Son historique de migrations a été réparé avec `supabase migration repair` : 22 versions marquées « reverted », la baseline marquée « applied ». Aucune migration en attente.
+
 ## [0.3.120] - 2026-12-10
 
 ### Modifié

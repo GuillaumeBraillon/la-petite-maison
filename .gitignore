@@ -37,6 +37,7 @@ supabase/*
 !supabase/migrations/
 supabase/migrations/*
 !supabase/migrations/*.sql
+!supabase/migrations-archive/
 !supabase/functions/
 supabase/functions/*
 !supabase/functions/*/
@@ -48,7 +49,7 @@ token.md
 TODO/*
 
 # Supabase local (ROADMAP DB-02) : copie générée du schéma, état de la CLI, adresse locale de l'app
-dev-local/supabase/seeds/00_schema.sql
+dev-local/supabase/migrations/
 dev-local/supabase/.temp/
 dev-local/supabase/.branches/
 .env.localdb

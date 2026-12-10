@@ -1,5 +1,5 @@
--- Données fictives du Supabase local (ROADMAP DB-02). Chargées après `00_schema.sql`
--- (copie de supabase/schema.sql faite par scripts/local-supabase.sh).
+-- Données fictives du Supabase local (ROADMAP DB-02). Chargées après les migrations
+-- (copie de supabase/migrations/ faite par scripts/local-supabase.sh).
 --
 -- Comptes (mot de passe pour tous : motdepasse) :
 --   admin@local.test        Admin

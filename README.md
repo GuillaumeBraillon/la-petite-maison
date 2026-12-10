@@ -350,17 +350,17 @@ Comportements connus, suivis dans `ROADMAP.md` :
 
 **Fichiers SQL**
 
-| Fichier                     | Rôle                                                                                                                                                                                            |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `supabase/schema.sql`       | **Instantané de la production** (`supabase db dump --remote`) : tables, fonctions, triggers, policies RLS, plus le bucket Storage et ses policies. C'est la référence de l'état réel de la base |
-| `supabase/migrations/*.sql` | Historique des évolutions incrémentales (horodatées), toutes appliquées à la production                                                                                                         |
+| Fichier                     | Rôle                                                                                                                                                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `supabase/schema.sql`       | **Instantané de la production** (`supabase db dump --remote`) : tables, fonctions, triggers, policies RLS, plus le bucket Storage et ses policies. C'est la référence de l'état réel de la base                                 |
+| `supabase/migrations/*.sql` | La base complète : `20261215000000_baseline.sql` (état de la production au 10/12/2026), puis les évolutions suivantes. Les 22 migrations d'avant la baseline sont archivées dans `supabase/migrations-archive/` (lecture seule) |
 
-> ⚠️ `schema.sql` ne contient aucun `DROP`, mais il est fait pour une base **vide** : ne l'exécutez pas sur la production. Toute évolution passe par une **nouvelle migration**, puis `schema.sql` est régénéré (procédure dans l'en-tête du fichier). Les migrations seules ne permettent pas encore de reconstruire la base, faute de migration « baseline » (voir `ROADMAP.md`, DB-01).
+> ⚠️ `schema.sql` se lit, il ne s'exécute pas : une base se construit avec les migrations. Toute évolution passe par une **nouvelle migration**, puis `schema.sql` est régénéré (procédure dans l'en-tête du fichier).
 
 **Workflow d'une évolution de base** :
 
 1. `npm run supabase:check` : vérifie que le dossier est lié au bon projet.
-2. Écrire `supabase/migrations/<AAAAMMJJHHMMSS>_<description>.sql`.
+2. Écrire `supabase/migrations/<AAAAMMJJHHMMSS>_<description>.sql`, puis l'essayer sur le Supabase local : `npm run local:reset` rejoue toutes les migrations, et `npm run dev:local` lance l'app dessus.
 3. `npm run supabase:push:dry` pour voir ce qui sera appliqué, puis `npm run supabase:push` pour appliquer les migrations manquantes à la production. La CLI demande une confirmation avant d'appliquer. Ces scripts ajoutent `--remote` : sans lui, la CLI v3 vise une base locale (Docker).
 4. `npm run supabase:migrations` : vérifie que local et distant sont alignés.
 5. Régénérer `supabase/schema.sql` à partir de la production.
@@ -418,7 +418,7 @@ Il faut Docker ([OrbStack](https://orbstack.dev) ou Docker Desktop). Tout est da
 ```bash
 npm run local:start    # démarre Supabase dans Docker ; la première fois, crée la base (schéma de prod + données fictives)
 npm run dev:local      # l'application sur cette base : http://localhost:5173
-npm run local:reset    # recrée la base locale (après une migration : régénérer d'abord supabase/schema.sql)
+npm run local:reset    # recrée la base locale en rejouant les migrations (pour essayer une nouvelle migration)
 npm run local:stop     # arrête Supabase (les données locales sont conservées)
 npm run local:status   # état de Supabase local + aide-mémoire (comptes, mot de passe, adresses)
 ```
@@ -431,10 +431,9 @@ npm run local:status   # état de Supabase local + aide-mémoire (comptes, mot d
 
 **Nouvelle base Supabase** :
 
-1. Exécuter `supabase/schema.sql` sur une base **vide**. Il intègre déjà toutes les migrations existantes : il n'y a pas à les rejouer.
-2. Marquer ces migrations comme appliquées (`supabase migration repair --status applied <version>`).
-3. Configurer les providers Auth (Google, email avec confirmation).
-4. Déployer les Edge Functions et renseigner leurs secrets.
+1. Lier le dossier au nouveau projet, puis `supabase db push --remote` : la baseline et les migrations suivantes créent toute la base (tables, droits, policies, bucket Storage).
+2. Configurer les providers Auth (Google, email avec confirmation).
+3. Déployer les Edge Functions et renseigner leurs secrets.
 
 ---
 

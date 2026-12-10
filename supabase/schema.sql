@@ -14,7 +14,9 @@
 -- Usage :
 --   - Lecture / revue : c'est la référence pour connaître tables, fonctions,
 --     triggers et policies RLS.
---   - Nouvelle base VIDE : exécutable tel quel (aucun DROP, CREATE … IF NOT EXISTS).
+--   - Nouvelle base : ne pas l'exécuter, utiliser les migrations (baseline
+--     20261215000000, ROADMAP DB-01). Exécuté sur Supabase, ce fichier donnerait
+--     trop de droits (les droits par défaut de Supabase ne sont pas retirés).
 --   - Base existante : NE PAS l'exécuter. Toute évolution passe par une nouvelle
 --     migration dans supabase/migrations/, puis ce fichier est régénéré.
 --

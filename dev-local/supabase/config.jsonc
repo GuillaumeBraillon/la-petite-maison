@@ -20,8 +20,8 @@
     "shadow_port": 54420,
     "health_timeout": "2m",
     "major_version": 17,
-    // Pas de migrations ici : elles ne permettent pas encore de reconstruire la base (DB-01).
-    // La base est créée par les fichiers de `seeds/` : instantané de prod puis données de test.
+    // Migrations : copie de supabase/migrations/ faite par scripts/local-supabase.sh (baseline DB-01 puis suivantes).
+    // Puis les données de test de `seeds/`.
     "seed": {
       "enabled": true,
       "sql_paths": ["./seeds/*.sql"],

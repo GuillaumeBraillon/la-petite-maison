@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # ROADMAP DB-02 : Supabase local (Docker) pour tester l'application sans toucher la production.
 #
-#   npm run local:start   démarre la pile ; à la première fois, crée la base depuis supabase/schema.sql
-#                         et les données fictives (dev-local/supabase/seeds/10_demo_data.sql)
+#   npm run local:start   démarre la pile ; à la première fois, crée la base avec les migrations de supabase/migrations/
+#                         (baseline puis suivantes) et les données fictives (dev-local/supabase/seeds/10_demo_data.sql)
 #   npm run dev:local     lance l'application sur cette base (http://localhost:5173)
-#   npm run local:reset   recrée la base locale à partir de zéro (schéma de prod à jour + données fictives)
+#   npm run local:reset   recrée la base locale à partir de zéro (migrations + données fictives)
 #   npm run local:stop    arrête la pile (les données locales sont gardées)
 #   npm run local:status  adresses et état de la pile
 #
@@ -13,7 +13,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORKDIR="$ROOT/dev-local"
-SEEDS="$WORKDIR/supabase/seeds"
+MIGRATIONS="$WORKDIR/supabase/migrations"
 ENV_FILE="$ROOT/.env.localdb"
 
 # OrbStack : socket Docker et commande `docker` utilisables même si le terminal ne les connaît pas encore.
@@ -28,13 +28,13 @@ supabase_local() {
   supabase --workdir "$WORKDIR" "$@"
 }
 
-# Instantané de prod, sans les lignes que seule la plateforme hébergée peut exécuter.
-copy_schema() {
-  mkdir -p "$SEEDS"
-  {
-    echo "-- Copie générée de supabase/schema.sql par scripts/local-supabase.sh : ne pas modifier."
-    grep -v -E '^ALTER PUBLICATION "supabase_realtime"' "$ROOT/supabase/schema.sql"
-  } >"$SEEDS/00_schema.sql"
+# La base locale rejoue les migrations de production (baseline DB-01 puis les suivantes) :
+# une nouvelle migration s'essaie ici avec `local:reset` avant `supabase:push`.
+copy_migrations() {
+  rm -rf "$MIGRATIONS"
+  mkdir -p "$MIGRATIONS"
+  cp "$ROOT"/supabase/migrations/*.sql "$MIGRATIONS/"
+  rm -f "$WORKDIR/supabase/seeds/00_schema.sql" # ancienne copie du schéma (0.3.119-0.3.120)
 }
 
 write_env() {
@@ -68,14 +68,14 @@ EOF
 
 case "${1:-}" in
   start)
-    copy_schema
+    copy_migrations
     supabase_local start
     write_env
     print_help
     ;;
   reset)
-    copy_schema
-    supabase_local db reset --local
+    copy_migrations
+    supabase_local db reset
     write_env
     print_help
     ;;
