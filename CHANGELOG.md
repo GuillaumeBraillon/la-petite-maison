@@ -5,6 +5,32 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.117] - 2026-12-10
+
+### Ajouté
+
+- **Tests du formulaire de location, de la fiche et du calendrier** (ROADMAP OPS-01), 26 tests en jsdom :
+  - `RentalForm.test.tsx` :
+    - demande d'un membre Famille & Amis : propriétaire imposé, statut masqué, envoi « en attente » ;
+    - tarif automatique recalculé, et tarif saisi à la main conservé ;
+    - fin avant le début refusée ; enregistrement désactivé sans propriétaire ;
+    - total final envoyé pour une location terminée (DATA-01) ;
+    - avertissement de chevauchement (D1) et de remise en attente (D2) ;
+    - « Annuler ».
+  - `RentalDetail.test.tsx` :
+    - changement de statut par un validateur, bloqué pendant l'enregistrement et sans « Terminé » ;
+    - statut en lecture seule sans droit de validation ou pour une location terminée ;
+    - bouton de paiement selon le statut ;
+    - infos post-location (dates réelles, électricité par nuit, total) ;
+    - Modifier / Supprimer selon les droits.
+  - `CalendarView.test.tsx` :
+    - navigation entre les mois, changement d'année et « Aujourd'hui » ;
+    - jour cliquable à la souris et au clavier, sauf les jours d'un autre mois ;
+    - location affichée chaque jour du séjour ; un clic l'ouvre sans créer de location ;
+    - nom du membre et du propriétaire ;
+    - affichage ou masquage des jours fériés et des vacances (hook des événements simulé, sans réseau).
+  - 288 tests au total.
+
 ## [0.3.116] - 2026-12-10
 
 ### Ajouté

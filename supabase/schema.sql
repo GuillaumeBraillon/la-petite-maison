@@ -93,6 +93,57 @@ $$;
 
 ALTER FUNCTION "public"."auto_rental_price"("calc_start_date" timestamp with time zone, "calc_end_date" timestamp with time zone, "calc_guest_count" integer) OWNER TO "postgres";
 
+SET default_tablespace = '';
+
+SET default_table_access_method = "heap";
+
+
+CREATE TABLE IF NOT EXISTS "public"."notification_outbox" (
+    "id" bigint NOT NULL,
+    "event_type" "text" NOT NULL,
+    "rental_id" "uuid" NOT NULL,
+    "previous_status" "text",
+    "rental" "jsonb" NOT NULL,
+    "actor_auth_user_id" "uuid",
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "claimed_at" timestamp with time zone,
+    "processed_at" timestamp with time zone,
+    "attempts" integer DEFAULT 0 NOT NULL,
+    "last_error" "text",
+    "result" "jsonb",
+    CONSTRAINT "notification_outbox_event_type_check" CHECK (("event_type" = ANY (ARRAY['rental_created'::"text", 'rental_status_changed'::"text", 'rental_completed'::"text", 'rental_payment_changed'::"text", 'rental_deleted'::"text"])))
+);
+
+
+ALTER TABLE "public"."notification_outbox" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."notification_outbox" IS 'File des événements de location à notifier (ROADMAP NOTIF-01). Écrite par trg_rentals_enqueue_notification, lue par l''Edge Function process-notification-outbox.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."claim_notification_outbox"("batch_size" integer DEFAULT 20) RETURNS SETOF "public"."notification_outbox"
+    LANGUAGE "sql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  update public.notification_outbox as outbox
+  set claimed_at = now(), attempts = outbox.attempts + 1
+  where outbox.id in (
+    select pending.id
+    from public.notification_outbox as pending
+    where pending.processed_at is null
+      and pending.attempts < 5
+      and (pending.claimed_at is null or pending.claimed_at < now() - interval '5 minutes')
+    order by pending.id
+    limit greatest(1, least(batch_size, 100))
+    for update skip locked
+  )
+  returning outbox.*;
+$$;
+
+
+ALTER FUNCTION "public"."claim_notification_outbox"("batch_size" integer) OWNER TO "postgres";
+
 
 CREATE OR REPLACE FUNCTION "public"."current_auth_email"() RETURNS "text"
     LANGUAGE "sql" STABLE
@@ -195,6 +246,48 @@ $$;
 
 
 ALTER FUNCTION "public"."current_member_role"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."enqueue_rental_notification"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare
+  actor uuid := auth.uid();
+begin
+  begin
+    if tg_op = 'INSERT' then
+      insert into public.notification_outbox (event_type, rental_id, rental, actor_auth_user_id)
+      values ('rental_created', new.id, to_jsonb(new), actor);
+
+    elsif tg_op = 'UPDATE' then
+      if new.status is distinct from old.status then
+        insert into public.notification_outbox (event_type, rental_id, previous_status, rental, actor_auth_user_id)
+        values (
+          case when new.status = 'completed' then 'rental_completed' else 'rental_status_changed' end,
+          new.id, old.status, to_jsonb(new), actor
+        );
+      elsif new.is_paid is distinct from old.is_paid then
+        -- Paiement seul : un refus remet aussi la location « non payée » (trigger
+        -- trg_void_rental_income_on_reject), mais l'application ne l'annonce pas comme un paiement.
+        insert into public.notification_outbox (event_type, rental_id, rental, actor_auth_user_id)
+        values ('rental_payment_changed', new.id, to_jsonb(new), actor);
+      end if;
+
+    elsif tg_op = 'DELETE' then
+      insert into public.notification_outbox (event_type, rental_id, rental, actor_auth_user_id)
+      values ('rental_deleted', old.id, to_jsonb(old), actor);
+    end if;
+  exception when others then
+    raise warning 'enqueue_rental_notification (%): %', tg_op, sqlerrm;
+  end;
+
+  return null;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."enqueue_rental_notification"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."feedback_message_parent_is_top_level"() RETURNS "trigger"
@@ -849,10 +942,6 @@ $$;
 
 ALTER FUNCTION "public"."void_rental_income_on_removal"() OWNER TO "postgres";
 
-SET default_tablespace = '';
-
-SET default_table_access_method = "heap";
-
 
 CREATE TABLE IF NOT EXISTS "public"."feedback_messages" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
@@ -962,6 +1051,17 @@ COMMENT ON COLUMN "public"."members"."is_editor" IS 'For role=owner: true = can 
 
 
 COMMENT ON COLUMN "public"."members"."email_notifications_enabled" IS 'Préférence utilisateur : true = recevoir les notifications par email (Brevo). Activé par défaut (opt-out).';
+
+
+
+ALTER TABLE "public"."notification_outbox" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME "public"."notification_outbox_id_seq"
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
 
 
 
@@ -1118,6 +1218,11 @@ ALTER TABLE ONLY "public"."members"
 
 
 
+ALTER TABLE ONLY "public"."notification_outbox"
+    ADD CONSTRAINT "notification_outbox_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."owner_contribution_schedules"
     ADD CONSTRAINT "owner_contribution_schedules_pkey" PRIMARY KEY ("id");
 
@@ -1238,6 +1343,10 @@ CREATE INDEX "members_role_idx" ON "public"."members" USING "btree" ("role");
 
 
 
+CREATE INDEX "notification_outbox_pending_idx" ON "public"."notification_outbox" USING "btree" ("id") WHERE ("processed_at" IS NULL);
+
+
+
 CREATE INDEX "owner_contribution_schedules_owner_idx" ON "public"."owner_contribution_schedules" USING "btree" ("owner_id", "start_date", "end_date");
 
 
@@ -1335,6 +1444,10 @@ CREATE OR REPLACE TRIGGER "trg_owner_contribution_schedules_set_updated_at" BEFO
 
 
 CREATE OR REPLACE TRIGGER "trg_public_page_set_updated_at" BEFORE UPDATE ON "public"."public_page" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_rentals_enqueue_notification" AFTER INSERT OR DELETE OR UPDATE OF "status", "is_paid" ON "public"."rentals" FOR EACH ROW EXECUTE FUNCTION "public"."enqueue_rental_notification"();
 
 
 
@@ -1589,6 +1702,9 @@ CREATE POLICY "members_select_own_bootstrap_row" ON "public"."members" FOR SELEC
 
 CREATE POLICY "members_update_own_metadata" ON "public"."members" FOR UPDATE USING ("public"."is_current_user_member_row"("auth_user_id", "email")) WITH CHECK ("public"."member_self_metadata_update_is_safe"("id", "auth_user_id", "email", "is_allowed", "label", "first_name", "last_name", "role", "owner_id", "is_editor", "address"));
 
+
+
+ALTER TABLE "public"."notification_outbox" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."owner_contribution_schedules" ENABLE ROW LEVEL SECURITY;
@@ -1877,6 +1993,15 @@ GRANT ALL ON FUNCTION "public"."auto_rental_price"("calc_start_date" timestamp w
 
 
 
+GRANT ALL ON TABLE "public"."notification_outbox" TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."claim_notification_outbox"("batch_size" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."claim_notification_outbox"("batch_size" integer) TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."current_auth_email"() TO "anon";
 GRANT ALL ON FUNCTION "public"."current_auth_email"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."current_auth_email"() TO "service_role";
@@ -1922,6 +2047,11 @@ GRANT ALL ON FUNCTION "public"."current_member_owner_id"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."current_member_role"() TO "anon";
 GRANT ALL ON FUNCTION "public"."current_member_role"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."current_member_role"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."enqueue_rental_notification"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."enqueue_rental_notification"() TO "service_role";
 
 
 
@@ -2067,6 +2197,12 @@ GRANT ALL ON TABLE "public"."financial_transactions" TO "service_role";
 GRANT ALL ON TABLE "public"."members" TO "anon";
 GRANT ALL ON TABLE "public"."members" TO "authenticated";
 GRANT ALL ON TABLE "public"."members" TO "service_role";
+
+
+
+GRANT ALL ON SEQUENCE "public"."notification_outbox_id_seq" TO "anon";
+GRANT ALL ON SEQUENCE "public"."notification_outbox_id_seq" TO "authenticated";
+GRANT ALL ON SEQUENCE "public"."notification_outbox_id_seq" TO "service_role";
 
 
 

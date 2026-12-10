@@ -22,7 +22,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 | [NOTIF-01](#notif-01) | Notifications envoyées par le serveur (inclut SEC-01 et SEC-06) | 🟡   | L      | Étapes 1-2 en 0.3.116 (« à blanc ») ; étape 3 ensuite |
 | [DB-02](#db-02)       | Environnement de préproduction                                  | 🟡   | M      | Reporté (décision du 10/12)                           |
 | [DB-01](#db-01)       | Migration « baseline » (migrations rejouables)                  | 🟡   | M      | DB-02                                                 |
-| [OPS-01](#ops-01)     | Tests restants (composants, policies SQL)                       | 🟡   | M      | Tests SQL : DB-02                                     |
+| [OPS-01](#ops-01)     | Tests SQL des policies RLS                                      | 🟡   | M      | — (Postgres local jetable)                            |
 
 ### SEC-02
 
@@ -47,7 +47,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 - **Démarche** (pas de test possible en prod sans notifier la famille) :
   - [x] **Étape 1, 0.3.116** : table `notification_outbox` et trigger `trg_rentals_enqueue_notification` (migration `20261214000000_notification_outbox.sql`). Un événement par création, changement de statut, clôture, paiement seul ou suppression, avec la copie de la location et l'auteur (`auth.uid()`). Aucun droit pour les membres ; une erreur de la file ne bloque jamais l'enregistrement d'une location. Fonction `claim_notification_outbox` : lots sans doublon, reprise après 5 minutes, abandon après 5 tentatives. Testé sur un Postgres 17 jetable.
   - [x] **Étape 2, 0.3.116** : Edge Function `process-notification-outbox` en mode « à blanc », appelée toutes les heures par `notification-outbox.yml` (secret `NOTIFICATION_OUTBOX_SECRET`). Elle calcule les destinataires avec `supabase/functions/_shared/rentalNotificationPlan.ts`, enregistre le plan dans `notification_outbox.result`, journalise un résumé sans email (`outbox-dry-run`), n'envoie rien, et purge les événements traités depuis plus de 30 jours. Un test compare ce plan à l'envoi actuel du navigateur, cas par cas (`rentalNotificationPlan.parity.test.ts`, 45 cas).
-  - [ ] **Mise en service (utilisateur)** : appliquer la migration, créer le secret `NOTIFICATION_OUTBOX_SECRET` (même valeur dans Supabase et dans GitHub), déployer `process-notification-outbox`, lancer une fois le workflow à la main.
+  - [x] **Mise en service, 10/12/2026** : migration appliquée (trigger et droits vérifiés dans le dump, `schema.sql` régénéré), secret `NOTIFICATION_OUTBOX_SECRET` créé dans Supabase et GitHub, fonction déployée (v1). Premier passage manuel OK (`claimed: 0`) ; refus vérifiés sans secret, avec un faux secret et avec un jeton forgé (401).
   - [ ] **Contrôle** : pendant quelques jours, comparer les journaux `outbox-dry-run` (types, nombre de destinataires) avec `send-push.received` et `send-email` `received`.
   - [ ] **Étape 3** : textes des push et des emails générés par la fonction (déplacer `PUSH_MESSAGES` et `emailTemplates.ts` dans `_shared`), envoi réel, déclenchement immédiat (appel de la fonction après chaque action, la tâche horaire restant en secours), puis suppression de l'envoi depuis le navigateur et du contenu libre dans `send-push` / `send-email`. ⚠️ Sans `isLocalEnv()`, une action faite en local notifiera la famille : prévoir un garde-fou (DB-02, ou marquage des actions locales).
 
@@ -70,8 +70,9 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 **Tests automatisés** · 🟡 · Effort M
 
-- Fait : Vitest en CI (0.3.67), tests de composants et de hooks avec React Testing Library + jsdom (0.3.114). 210 tests.
-- **Reste** : formulaire de location, fiche location, calendrier ; tests SQL des policies RLS (nécessitent DB-02).
+- Fait : Vitest en CI (0.3.67), tests de composants et de hooks avec React Testing Library + jsdom (0.3.114).
+- Fait (0.3.117) : formulaire de location, fiche location et calendrier (26 tests). 288 tests au total.
+- **Reste** : tests SQL des policies RLS. Ils ne demandent pas forcément DB-02 : un Postgres 17 est installé sur le poste (`/opt/homebrew/opt/postgresql@17`) et a servi à tester la migration NOTIF-01 sur une base jetable. On peut y charger `schema.sql` (avec un schéma `auth` simulé) et vérifier les règles d'accès rôle par rôle.
 
 ---
 
@@ -144,7 +145,8 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-10 | 0.3.116 | NOTIF-01 (étapes 1-2)                       | _à pousser_ | File notification_outbox + trigger ; process-notification-outbox à blanc (horaire) ; plan des destinataires partagé et testé contre l'envoi actuel.                                                                                                          |
+| 2026-12-10 | 0.3.117 | OPS-01 (suite)                              | _à pousser_ | Tests du formulaire de location, de la fiche et du calendrier (26 tests).                                                                                                                                                                                    |
+| 2026-12-10 | 0.3.116 | NOTIF-01 (étapes 1-2)                       | `v0.3.116`  | File notification_outbox + trigger ; process-notification-outbox à blanc (horaire) ; plan des destinataires partagé et testé contre l'envoi actuel.                                                                                                          |
 | 2026-12-10 | 0.3.115 | DB-01 (nettoyage)                           | `v0.3.115`  | Suppression des 4 fonctions SQL héritées `get_current_member_*`.                                                                                                                                                                                             |
 | 2026-12-10 | 0.3.114 | OPS-01 (partiel)                            | `v0.3.114`  | Tests de composants et hooks (RTL + jsdom) : useRentalModals, FinancialTabs, saisie rapide ; garde locale sur la demande d'accès.                                                                                                                            |
 | 2026-12-10 | 0.3.113 | FE-06                                       | `v0.3.113`  | Contexte de données partagé ; mise à jour locale des locations au lieu du rechargement complet.                                                                                                                                                              |
