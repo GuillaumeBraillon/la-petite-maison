@@ -442,3 +442,6 @@ verify_jwt = false
 
 [functions.inactive-login-reminder]
 verify_jwt = false
+
+[functions.csp-report]
+verify_jwt = false

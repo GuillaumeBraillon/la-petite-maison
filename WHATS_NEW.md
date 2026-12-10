@@ -3,6 +3,14 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.102] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+### Ce qui change pour vous
+
+- **Site mieux protégé** : des protections supplémentaires ont été ajoutées en coulisses. Rien ne change dans votre utilisation.
+
 ## [0.3.101] - 10 décembre 2026
 
 ### Ce qui change pour vous

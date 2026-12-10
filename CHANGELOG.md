@@ -5,6 +5,18 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.102] - 2026-12-10
+
+### Sécurité
+
+- **Politique de sécurité du contenu (CSP), en observation** (ROADMAP SEC-02) : `vercel.json` envoie `Content-Security-Policy-Report-Only`. Sont autorisés le site lui-même, le projet Supabase (`https://` et `wss://`), les polices Google, `data.education.gouv.fr`, les photos de profil Google (`*.googleusercontent.com`) et les scripts et mesures Vercel ; `object-src`, `frame-src` et `frame-ancestors` sont à `'none'`. Rien n'est bloqué pour l'instant : les violations sont envoyées à la nouvelle Edge Function `csp-report`, qui les journalise (directive, adresse bloquée et page, sans paramètres d'URL) sans rien écrire en base. Testé en local en mode bloquant sur la page de connexion et sur `/presentation` : aucune violation ; le banc de test signale bien une police bloquée quand on retire `fonts.gstatic.com`.
+- **En-têtes de sécurité** : `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` et `Permissions-Policy` (caméra, micro et géolocalisation désactivés).
+- **Déploiement** : `npm run supabase:deploy -- csp-report` (déclarée avec `verify_jwt = false` dans `supabase/config.toml`, le navigateur envoie le rapport sans jeton).
+
+### Documentation
+
+- README (fonctions et en-têtes), `CLAUDE.md` et `copilot-instructions.md` : toute nouvelle source externe doit être ajoutée à la CSP.
+
 ## [0.3.101] - 2026-12-10
 
 ### Modifié

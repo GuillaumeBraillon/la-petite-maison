@@ -66,6 +66,8 @@ Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris
 - The `inactive-login-reminder.yml` workflow calls the `inactive-login-reminder` function on a daily cron.
 - `ROADMAP.md` tracks the audit findings and the prioritized backlog. Cite its IDs (e.g. `SEC-01`) in commits and changelog entries, and tick items there when fixed.
 
+**Security headers.** `vercel.json` sends a Content-Security-Policy, for now as `Content-Security-Policy-Report-Only` (ROADMAP SEC-02), plus `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`. Violations are posted to the `csp-report` Edge Function and read with `supabase logs --remote --service functions`. Any new external host (API, image, script, font) must be added to the matching CSP directive, or it will break once the policy is enforced.
+
 **PWA.** `public/sw.js` (registered in `main.tsx`) handles `push` and `notificationclick` only (no `fetch` handler, no cache). New deploys are detected in the page: the build emits `/version.json` (`vite.config.ts`), `useAppUpdate` compares it with `__APP_BUILD_ID__` and `AppUpdateBanner` offers a reload. It also posts a `user-notifications-updated` message to open tabs so they refresh their notification state.
 
 ## Code conventions

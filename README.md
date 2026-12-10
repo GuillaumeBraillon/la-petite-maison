@@ -89,6 +89,7 @@ flowchart LR
       ICS["calendar-ics"]
       DEP["notify-deploy"]
       REM["inactive-login-reminder"]
+      CSP["csp-report"]
     end
   end
 
@@ -164,6 +165,7 @@ flowchart TD
 - Les Finances (chargées à la demande) et les Suggestions ont leurs propres chargements.
 - **Navigation** : la vue courante est un état (`AppView`). Des liens profonds sont gérés au démarrage (`?view=rentals&status=pending`, `?view=calendar`…), notamment depuis les emails.
 - **Page publique** : si `location.pathname === "/presentation"`, `App.tsx` affiche `PublicPage` sans authentification. Vercel redirige toutes les routes vers `index.html` (`vercel.json`).
+- **En-têtes de sécurité** : `vercel.json` envoie une CSP, en `Report-Only` pour l'instant (violations journalisées par la fonction `csp-report`), et les en-têtes `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` et `Permissions-Policy`. Une nouvelle source externe doit être ajoutée à la CSP.
 
 ### Couche services
 
@@ -370,15 +372,16 @@ Projet Supabase lié : déclaré dans `package.json` (champ `supabase`), vérifi
 
 Le code de toutes les fonctions est versionné dans `supabase/functions/<nom>/index.ts` ; il est identique au code déployé (vérifié le 09/12/2026).
 
-| Fonction                  | Rôle                                                                                                         | Appelée par                                                                   |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| `send-push`               | Résout les destinataires, enregistre `user_notifications`, envoie le Web Push, purge les abonnements expirés | Front (`pushService.ts`)                                                      |
-| `send-email`              | Filtre les destinataires selon leurs préférences et envoie via Brevo                                         | Front (`emailService.ts`)                                                     |
-| `calendar-ics`            | Génère un fichier `.ics` à partir des paramètres de l'URL                                                    | Liens « Ajouter à l'agenda »                                                  |
-| `notify-deploy`           | Push « nouvelle version » aux membres abonnés                                                                | `ci.yml` après un changement de version sur `main` (secret `x-deploy-secret`) |
-| `inactive-login-reminder` | Email de relance aux membres inactifs (seuil et délai entre relances configurables)                          | `inactive-login-reminder.yml` (cron 08:00 UTC, secret `x-cron-secret`)        |
+| Fonction                  | Rôle                                                                                                             | Appelée par                                                                   |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `send-push`               | Résout les destinataires, enregistre `user_notifications`, envoie le Web Push, purge les abonnements expirés     | Front (`pushService.ts`)                                                      |
+| `send-email`              | Filtre les destinataires selon leurs préférences et envoie via Brevo                                             | Front (`emailService.ts`)                                                     |
+| `calendar-ics`            | Génère un fichier `.ics` à partir des paramètres de l'URL                                                        | Liens « Ajouter à l'agenda »                                                  |
+| `notify-deploy`           | Push « nouvelle version » aux membres abonnés                                                                    | `ci.yml` après un changement de version sur `main` (secret `x-deploy-secret`) |
+| `inactive-login-reminder` | Email de relance aux membres inactifs (seuil et délai entre relances configurables)                              | `inactive-login-reminder.yml` (cron 08:00 UTC, secret `x-cron-secret`)        |
+| `csp-report`              | Journalise les violations de la CSP (directive, adresse bloquée et page, sans paramètres) ; n'écrit rien en base | Navigateurs, via `report-uri` dans `vercel.json`                              |
 
-> ⚠️ Toutes les fonctions sont actuellement déployées avec `verify_jwt: false` : chacune doit donc contrôler elle-même l'appelant. C'est le cas : jeton de session + membre autorisé pour `send-push` et `send-email`, secret partagé pour `notify-deploy` et `inactive-login-reminder`. Les points restants sont suivis dans `ROADMAP.md`.
+> ⚠️ Toutes les fonctions sont actuellement déployées avec `verify_jwt: false` : chacune doit donc contrôler elle-même l'appelant. C'est le cas : jeton de session + membre autorisé pour `send-push` et `send-email`, secret partagé pour `notify-deploy` et `inactive-login-reminder`. `calendar-ics` et `csp-report` sont publiques par nature (lien d'agenda, rapport envoyé par le navigateur) et ne lisent ni n'écrivent la base. Les points restants sont suivis dans `ROADMAP.md`.
 
 ```bash
 supabase functions list                          # état déployé (version, verify_jwt)
