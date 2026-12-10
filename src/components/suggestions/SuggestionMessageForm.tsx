@@ -22,7 +22,15 @@ export const SuggestionMessageForm = ({ submitting, onSubmit, onCancel }: Sugges
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
       <div className="flex flex-col gap-1">
-        <RichTextArea id="suggestion-body" value={body} onChange={setBody} rows={6} compact autoFocus placeholder="Partagez une idée ou une remarque..." />
+        <RichTextArea
+          id="suggestion-body"
+          value={body}
+          onChange={setBody}
+          rows={6}
+          autoFocus
+          previewClassName="text-sm"
+          placeholder="Partagez une idée ou une remarque..."
+        />
       </div>
 
       <div className="flex justify-end gap-2">

@@ -662,6 +662,13 @@ Points à traiter :
 - [x] Corrigé en 0.3.96 : bouton « Cartes / Tableau » sur la page Locations, choix mémorisé sur l'appareil (`useRentalsViewMode`). Le tableau (`RentalTableRow`) montre avatar, locataire, dates (et dates réelles), nuits, personnes, statut, montant avec son détail (location, électricité), paiement, notes et actions ; une ligne s'ouvre au clic ou au clavier. Débordement sur mobile corrigé (conteneur `relative`, vérifié dans Chrome à 500 px de large). Ajouts du même jour : tri des plus récentes en premier et filtre « Année » (année en cours par défaut).
 - **Constat** : la page Locations n'affiche que des cartes, une grille qui devient longue à parcourir avec beaucoup de locations.
 
+### UX-03
+
+**Pas d'aperçu avant de publier dans les Suggestions** · Effort S · _Demande du 10/12/2026_
+
+- [x] Corrigé en 0.3.99 : sélecteur « Écrire / Aperçu » dans `RichTextArea`, avec le même rendu que le message publié (`MarkdownContent`). Il sert dans les trois formulaires des Suggestions et dans l'éditeur de la page publique. Les titres `#`, `##` et `###` sont reconnus (`utils/markdownBlocks.ts`) et proposés dans une liste « Titre » de la barre d'outils, Suggestions comprises. Les extraits des notifications sont sans mise en forme (`markdownToPlainText`).
+- **Constat** : la mise en forme (`**gras**`, `## titre`, `- liste`) s'écrit avec des petits caractères. On publiait sans voir le résultat.
+
 ---
 
 ## 🔁 Suivi de l'audit d'août 2026
@@ -699,6 +706,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.99  | UX-03                                       | _à pousser_ | Bouton « Écrire / Aperçu » dans les Suggestions et la page publique, titres `#` à `###` (demandes du 10/12).                                                                                                                                                 |
 | 2026-12-10 | 0.3.98  | NOTIF-03                                    | `v0.3.98`   | Push et email à chaque publication dans les Suggestions (demande du 10/12) ; migration appliquée, `send-push` déployé.                                                                                                                                       |
 | 2026-12-10 | 0.3.97  | NOTIF-02                                    | `v0.3.97`   | Email « remise en attente » aux validateurs et propriétaires ; repli « membre inconnu » après une seconde tentative.                                                                                                                                         |
 | 2026-12-10 | 0.3.96  | UX-02                                       | `v0.3.96`   | Bouton « Cartes / Tableau » sur la page Locations (demande du 10/12), choix mémorisé.                                                                                                                                                                        |

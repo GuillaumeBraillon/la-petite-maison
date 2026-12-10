@@ -124,7 +124,7 @@ export const SuggestionMessageCard = ({
 
         {isEditing ? (
           <div className="mt-2 flex flex-col gap-2">
-            <RichTextArea id={`suggestion-edit-${message.id}`} value={draft} onChange={setDraft} rows={15} compact autoFocus />
+            <RichTextArea id={`suggestion-edit-${message.id}`} value={draft} onChange={setDraft} rows={15} autoFocus previewClassName="text-sm" />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="secondary" size="sm" onClick={cancelEdit} disabled={saving}>
                 Annuler

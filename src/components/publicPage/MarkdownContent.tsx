@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { parseMarkdownBlocks, type HeadingLevel } from "../../utils/markdownBlocks";
 
 interface MarkdownContentProps {
   text: string;
@@ -53,50 +54,24 @@ const parseInline = (text: string, lineKey: number): React.ReactNode => {
   return <>{parts}</>;
 };
 
-// Groups consecutive "- " lines into a <ul>
-type Block =
-  | { type: "heading"; text: string; key: number }
-  | { type: "blank"; key: number }
-  | { type: "paragraph"; text: string; key: number }
-  | { type: "list"; items: { text: string; key: number }[] };
-
-const buildBlocks = (lines: string[]): Block[] => {
-  const blocks: Block[] = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (line.startsWith("## ")) {
-      blocks.push({ type: "heading", text: line.slice(3), key: i });
-      i++;
-    } else if (line.startsWith("- ")) {
-      const items: { text: string; key: number }[] = [];
-      while (i < lines.length && lines[i].startsWith("- ")) {
-        items.push({ text: lines[i].slice(2), key: i });
-        i++;
-      }
-      blocks.push({ type: "list", items });
-    } else if (line.trim() === "") {
-      blocks.push({ type: "blank", key: i });
-      i++;
-    } else {
-      blocks.push({ type: "paragraph", text: line, key: i });
-      i++;
-    }
-  }
-  return blocks;
+const HEADING_STYLES: Record<HeadingLevel, { tag: "h2" | "h3" | "h4"; className: string }> = {
+  1: { tag: "h2", className: "text-xl font-bold text-gray-900 mt-5 mb-1 first:mt-0" },
+  2: { tag: "h3", className: "text-base font-semibold text-gray-900 mt-4 mb-0.5 first:mt-0" },
+  3: { tag: "h4", className: "font-semibold text-gray-800 mt-3 mb-0.5 first:mt-0" },
 };
 
 export const MarkdownContent = ({ text, className }: MarkdownContentProps) => {
-  const blocks = buildBlocks(text.split("\n"));
+  const blocks = parseMarkdownBlocks(text);
 
   return (
     <div className={className}>
       {blocks.map((block, bi) => {
         if (block.type === "heading") {
+          const { tag: HeadingTag, className: headingClassName } = HEADING_STYLES[block.level];
           return (
-            <h3 key={block.key} className="text-base font-semibold text-gray-900 mt-4 mb-0.5 first:mt-0">
+            <HeadingTag key={block.key} className={headingClassName}>
               {parseInline(block.text, block.key)}
-            </h3>
+            </HeadingTag>
           );
         }
         if (block.type === "blank") {

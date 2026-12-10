@@ -55,7 +55,7 @@ const ReplyComposer = ({ id, onSubmit }: { id: string; onSubmit: (body: string) 
 
   return (
     <div className="ml-6 sm:ml-10 flex flex-col gap-2">
-      <RichTextArea id={id} value={body} onChange={setBody} rows={6} placeholder="Votre réponse..." compact autoFocus />
+      <RichTextArea id={id} value={body} onChange={setBody} rows={6} placeholder="Votre réponse..." autoFocus previewClassName="text-sm" />
       <div className="flex justify-end gap-2">
         <Button
           type="button"

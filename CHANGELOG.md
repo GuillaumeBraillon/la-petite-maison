@@ -5,6 +5,18 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.99] - 2026-12-10
+
+### Ajouté
+
+- **Aperçu avant publication** (ROADMAP UX-03, demande du 10/12) : la zone de saisie mise en forme (`RichTextArea`) a un sélecteur « Écrire / Aperçu » (`ViewModeToggle`). L'aperçu affiche le texte avec le même rendu que le message publié (`MarkdownContent`, classe passée par `previewClassName`) : titres, gras, italique, listes et liens. Il sert pour un nouveau message, une réponse et la modification d'un message dans les Suggestions, et aussi dans l'éditeur de la page publique (texte d'aide mis à jour). La zone de texte reste montée pendant l'aperçu (curseur et annulation conservés). Un texte vide, par exemple après une publication, revient automatiquement en mode « Écrire ». Rendu vérifié dans Chrome à 500 et 1100 px de large.
+- **Titres `#`, `##` et `###`** (demande du 10/12) : seul `## ` était reconnu. Le découpage du texte passe dans `utils/markdownBlocks.ts` (`parseMarkdownBlocks`, `parseHeadingLine`, `setHeadingLevel`, testés) : `#` donne un grand titre (`h2`), `##` un titre moyen (`h3`), `###` et au-delà un petit titre (`h4`), avec jusqu'à 3 espaces avant et au moins un espace après les dièses (`#hashtag` reste du texte). Les aides de l'éditeur de la page publique citent les trois niveaux.
+- **Liste « Titre » dans la barre d'outils, Suggestions comprises** : le bouton « Titre » était masqué dans les Suggestions (option `compact` de `RichTextArea`, supprimée). Il devient une liste « Grand titre (#) », « Titre moyen (##) », « Petit titre (###) » et « Texte normal », appliquée à la ligne du curseur (l'ancien niveau est remplacé). La phrase d'aide de la barre ne s'affiche plus qu'à partir de 1024 px et « • Liste » ne se coupe plus, pour que la barre tienne sur une ligne sur ordinateur ; sur un téléphone étroit, « Écrire / Aperçu » passe à la ligne. Vérifié dans Chrome.
+
+### Corrigé
+
+- **Caractères de mise en forme dans les notifications des Suggestions** : l'extrait du push et de l'email (`buildMessageExcerpt`) montrait `##`, `**` ou `- `. Il passe désormais par `markdownToPlainText` (`utils/markdownBlocks.ts`, testé).
+
 ## [0.3.98] - 2026-12-10
 
 ### Ajouté

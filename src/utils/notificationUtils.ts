@@ -1,3 +1,5 @@
+import { markdownToPlainText } from "./markdownBlocks";
+
 /**
  * Calcule et deduplique les listes de destinataires observers.
  *
@@ -29,9 +31,9 @@ export const chunkRecipients = <T>(items: T[], size = 50): T[][] => {
   return chunks;
 };
 
-/** Extrait d'un message pour une notification : espaces regroupés, coupé au mot près avec « … ». */
+/** Extrait d'un message pour une notification : sans mise en forme, espaces regroupés, coupé au mot près avec « … ». */
 export const buildMessageExcerpt = (text: string, maxLength = 140): string => {
-  const compact = text.replace(/\s+/g, " ").trim();
+  const compact = markdownToPlainText(text).replace(/\s+/g, " ").trim();
   if (compact.length <= maxLength) return compact;
   const cut = compact.slice(0, maxLength);
   const lastSpace = cut.lastIndexOf(" ");

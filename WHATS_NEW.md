@@ -3,6 +3,16 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.99] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+### Ce qui change pour vous
+
+- **Voir son message avant de le publier** : dans les Suggestions, touchez « Aperçu » au-dessus de la zone de texte pour voir votre message tel que les autres le verront (gras, listes, titres). Touchez « Écrire » pour continuer à le modifier.
+- **Trois tailles de titre** : dans la barre au-dessus de la zone de texte, la liste « Titre » transforme la ligne où se trouve le curseur en grand, moyen ou petit titre (ou la remet en texte normal). Cela marche dans les Suggestions comme sur la page publique.
+- **Notifications plus propres** : l'extrait d'une suggestion dans les notifications et les emails n'affiche plus les petits caractères de mise en forme (`#`, `**`…).
+
 ## [0.3.98] - 10 décembre 2026
 
 ### Ce qui change pour vous

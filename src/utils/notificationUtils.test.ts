@@ -19,6 +19,10 @@ describe("buildMessageExcerpt", () => {
     expect(excerpt).toBe("Il faudrait racheter des…");
     expect(excerpt.length).toBeLessThanOrEqual(31);
   });
+
+  it("retire la mise en forme (titres, listes, gras, italique)", () => {
+    expect(buildMessageExcerpt("## Travaux **urgents**\n- volets *bleus*\n- portail")).toBe("Travaux urgents volets bleus portail");
+  });
 });
 
 describe("getSuggestionRecipients", () => {

@@ -120,7 +120,8 @@ export const PublicPageEditor = ({ content, images, saving, onSave, onAddImage, 
               <p>ℹ️ Les boutons de mise en forme ajoutent des petits caractères dans le texte.</p>
               <ul className="space-y-0.5 pl-1">
                 <li>
-                  <code className="px-1 ">## Mon titre</code> → <span className="text-base font-semibold text-gray-900 mt-4 mb-0.5 first:mt-0">titre</span>
+                  <code className="px-1 ">#</code>, <code className="px-1 ">##</code> ou <code className="px-1 ">### Mon titre</code> → grand, moyen ou petit{" "}
+                  <span className="text-base font-semibold text-gray-900">titre</span>
                 </li>
                 <li>
                   <code className="px-1 ">**mon texte**</code> → <strong>gras</strong>
@@ -132,7 +133,7 @@ export const PublicPageEditor = ({ content, images, saving, onSave, onAddImage, 
                   <code className="px-1 ">- mon élément</code> → • liste
                 </li>
               </ul>
-              <p>Ne vous inquiétez pas, ils disparaîtront une fois la page enregistrée et le résultat sera bien mis en forme.</p>
+              <p>Ne vous inquiétez pas, ils disparaîtront une fois la page enregistrée. Touchez « Aperçu » pour voir le résultat avant d&apos;enregistrer.</p>
             </div>
             <RichTextArea
               id="public-description"
@@ -151,11 +152,12 @@ export const PublicPageEditor = ({ content, images, saving, onSave, onAddImage, 
             <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 space-y-1">
               <p>
                 ℹ️ Les boutons de mise en forme ajoutent des petits caractères dans le texte. Ne vous inquiétez pas, ils disparaîtront une fois la page
-                enregistrée et le résultat sera bien mis en forme.
+                enregistrée. Touchez « Aperçu » pour voir le résultat avant d&apos;enregistrer.
               </p>
               <ul className="space-y-0.5 pl-1">
                 <li>
-                  <code className="bg-amber-100 px-1 rounded">## Mon titre</code> → titre de section
+                  <code className="bg-amber-100 px-1 rounded">#</code>, <code className="bg-amber-100 px-1 rounded">##</code> ou{" "}
+                  <code className="bg-amber-100 px-1 rounded">### Mon titre</code> → grand, moyen ou petit titre
                 </li>
                 <li>
                   <code className="bg-amber-100 px-1 rounded">**mon texte**</code> → <strong>texte en gras</strong>
