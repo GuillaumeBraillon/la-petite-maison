@@ -552,7 +552,7 @@ Points à traiter :
 
 **Texte perdu en cas d'erreur dans les Suggestions** · Effort S
 
-- [ ] À faire
+- [x] Corrigé en 0.3.75 : les handlers renvoient un booléen ; la saisie n'est vidée qu'en cas de succès.
 - **Constat** : les handlers de la page interceptent l'erreur. Le composant enfant croit donc à un succès et vide sa saisie : nouveau message, réponse ou édition.
 - **Preuve** : `src/components/suggestions/SuggestionMessageForm.tsx:17-18`, `SuggestionMessageList.tsx:46-48`, `SuggestionMessageCard.tsx:68-70`.
 
@@ -671,6 +671,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.75  | FE-05                                       | _à pousser_ | Les formulaires des Suggestions ne vident la saisie qu'en cas de succès (handlers qui renvoient un booléen).                                                                                                                                                 |
 | 2026-12-10 | 0.3.74  | FE-01, FE-02, FE-04                         | _à pousser_ | Finances : chargement plein écran au premier chargement seulement ; filtre propriétaire stable ; `importWithReload` pour le chunk Finances.                                                                                                                  |
 | 2026-12-10 | 0.3.73  | FIN-05                                      | _à pousser_ | Encart « mouvements sans date » dans le Résumé des Finances (`UndatedTransactionsNotice`), masqué s'il n'y en a aucun.                                                                                                                                       |
 | 2026-12-10 | 0.3.72  | FIN-06 (partiel)                            | _à pousser_ | `isInPeriod` et dates « Retiré le » / nom du `.ics` à l'heure de Paris (`toParisDateString`) ; total arrondi au centime (`computeRentalTotal`). FIN-04 → décision D7.                                                                                        |

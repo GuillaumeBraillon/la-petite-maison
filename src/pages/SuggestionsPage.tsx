@@ -61,53 +61,61 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
     return 0;
   });
 
-  const handleCreate = async (body: string) => {
-    if (!currentMember || categoryFilter === "all") return;
+  // Les handlers d'écriture résolvent `true` en cas de succès : le formulaire ne vide
+  // la saisie qu'à ce moment-là (ROADMAP FE-05).
+  const handleCreate = async (body: string): Promise<boolean> => {
+    if (!currentMember || categoryFilter === "all") return false;
     try {
       setPosting(true);
       await createSuggestionMessage({ authorId: currentMember.id, category: categoryFilter, body });
       await loadData();
       setIsNewTopicFormOpen(false);
       showToast({ variant: "success", ...TOAST_MESSAGES.suggestion.created });
+      return true;
     } catch (err) {
       showToast({ variant: "error", ...TOAST_MESSAGES.suggestion.saveError });
       setError({
         message: err instanceof Error ? err.message : "Une erreur est survenue.",
         context: "Publication du message",
       });
+      return false;
     } finally {
       setPosting(false);
     }
   };
 
-  const handleReply = async (parentId: string, body: string) => {
-    if (!currentMember) return;
+  const handleReply = async (parentId: string, body: string): Promise<boolean> => {
+    if (!currentMember) return false;
     const parent = messages.find((m) => m.id === parentId);
-    if (!parent) return;
+    if (!parent) return false;
     try {
       await createSuggestionMessage({ authorId: currentMember.id, category: parent.category, body, parentId });
       await loadData();
       showToast({ variant: "success", ...TOAST_MESSAGES.suggestion.created });
+      return true;
     } catch (err) {
       showToast({ variant: "error", ...TOAST_MESSAGES.suggestion.saveError });
       setError({
         message: err instanceof Error ? err.message : "Une erreur est survenue.",
         context: "Réponse au message",
       });
+      return false;
     }
   };
 
-  const handleSaveEdit = async (messageId: string, body: string) => {
+  const handleSaveEdit = async (messageId: string, body: string): Promise<boolean> => {
     try {
       await updateSuggestionMessage(messageId, body);
       await loadData();
       showToast({ variant: "success", ...TOAST_MESSAGES.suggestion.updated });
+      return true;
     } catch (err) {
       showToast({ variant: "error", ...TOAST_MESSAGES.suggestion.saveError });
       setError({
         message: err instanceof Error ? err.message : "Une erreur est survenue.",
         context: "Modification du message",
       });
+      return false;
     }
   };
 

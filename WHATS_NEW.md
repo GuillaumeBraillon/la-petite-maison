@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.75] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Messages conservés en cas d'erreur** : si la publication d'une suggestion, d'une réponse ou d'une modification échoue (par exemple sans réseau), votre texte reste affiché et vous pouvez réessayer.
+
 ## [0.3.74] - 10 décembre 2026
 
 ### Ce qui change pour vous

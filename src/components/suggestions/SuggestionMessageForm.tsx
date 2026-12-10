@@ -4,7 +4,8 @@ import { RichTextArea } from "../publicPage/RichTextArea";
 
 interface SuggestionMessageFormProps {
   submitting: boolean;
-  onSubmit: (body: string) => Promise<void>;
+  /** Résout `true` si la publication a réussi ; sinon le texte saisi est conservé (ROADMAP FE-05). */
+  onSubmit: (body: string) => Promise<boolean>;
   onCancel?: () => void;
 }
 
@@ -14,8 +15,8 @@ export const SuggestionMessageForm = ({ submitting, onSubmit, onCancel }: Sugges
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!body.trim() || submitting) return;
-    await onSubmit(body.trim());
-    setBody("");
+    const saved = await onSubmit(body.trim());
+    if (saved) setBody("");
   };
 
   return (

@@ -15,9 +15,9 @@ interface SuggestionMessageListProps {
   showCategory: boolean;
   onEditingChange: (isEditing: boolean) => void;
   onVote: (messageId: string) => void;
-  onSaveEdit: (messageId: string, body: string) => Promise<void>;
+  onSaveEdit: (messageId: string, body: string) => Promise<boolean>;
   onDelete: (message: SuggestionMessage) => void;
-  onReply: (parentId: string, body: string) => Promise<void>;
+  onReply: (parentId: string, body: string) => Promise<boolean>;
 }
 
 const hasCurrentUserVoted = (votes: SuggestionVote[], messageId: string, memberId?: string): boolean => {
@@ -26,7 +26,7 @@ const hasCurrentUserVoted = (votes: SuggestionVote[], messageId: string, memberI
 
 const voteCountFor = (votes: SuggestionVote[], messageId: string): number => votes.filter((v) => v.messageId === messageId && v.value === 1).length;
 
-const ReplyComposer = ({ id, onSubmit }: { id: string; onSubmit: (body: string) => Promise<void> }) => {
+const ReplyComposer = ({ id, onSubmit }: { id: string; onSubmit: (body: string) => Promise<boolean> }) => {
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -43,7 +43,9 @@ const ReplyComposer = ({ id, onSubmit }: { id: string; onSubmit: (body: string) 
     if (!body.trim() || submitting) return;
     try {
       setSubmitting(true);
-      await onSubmit(body.trim());
+      // En cas d'échec, la réponse saisie reste affichée (ROADMAP FE-05).
+      const saved = await onSubmit(body.trim());
+      if (!saved) return;
       setBody("");
       setOpen(false);
     } finally {

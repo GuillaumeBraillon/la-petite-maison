@@ -19,7 +19,8 @@ interface SuggestionMessageCardProps {
   showCategory?: boolean;
   onVote: () => void;
   onEditingChange: (isEditing: boolean) => void;
-  onSaveEdit: (body: string) => Promise<void>;
+  /** Résout `true` si l'enregistrement a réussi ; sinon le brouillon est conservé (ROADMAP FE-05). */
+  onSaveEdit: (body: string) => Promise<boolean>;
   onDelete: () => void;
 }
 
@@ -65,7 +66,8 @@ export const SuggestionMessageCard = ({
     if (!draft.trim() || saving) return;
     try {
       setSaving(true);
-      await onSaveEdit(draft.trim());
+      const saved = await onSaveEdit(draft.trim());
+      if (!saved) return;
       setIsEditing(false);
       onEditingChange(false);
     } finally {

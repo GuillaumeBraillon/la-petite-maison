@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.75] - 2026-12-10
+
+### Corrigé
+
+- **Texte perdu quand la publication d'une suggestion échoue** (ROADMAP FE-05) : les handlers de `SuggestionsPage` interceptaient l'erreur, si bien que le formulaire croyait à un succès et vidait la saisie. `handleCreate`, `handleReply` et `handleSaveEdit` résolvent désormais `true` ou `false`, et `SuggestionMessageForm`, la réponse (`SuggestionMessageList`) et l'édition (`SuggestionMessageCard`) ne vident ou ne ferment la saisie qu'en cas de succès.
+
 ## [0.3.74] - 2026-12-10
 
 ### Corrigé
