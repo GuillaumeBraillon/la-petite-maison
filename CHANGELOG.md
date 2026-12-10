@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.103] - 2026-12-10
+
+### Sécurité
+
+- **Abonnements push des membres désactivés supprimés** (ROADMAP SEC-06) : migration `20261211000000_purge_push_subscriptions_of_revoked_members.sql`. Le trigger `trg_members_purge_push_subscriptions` (fonction `SECURITY DEFINER`, exécution retirée à `public`, `anon` et `authenticated`) supprime les abonnements d'un membre quand il est désactivé, supprimé ou rattaché à un autre compte. Nettoyage unique des abonnements des membres déjà désactivés (seulement ceux liés par `auth_user_id`). **À appliquer** avec `npm run supabase:push`.
+
 ## [0.3.102] - 2026-12-10
 
 ### Sécurité

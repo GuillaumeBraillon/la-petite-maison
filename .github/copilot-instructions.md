@@ -650,6 +650,8 @@ create policy "Users manage own subscriptions"
   with check (auth.uid() = user_id);
 ```
 
+Le trigger `trg_members_purge_push_subscriptions` (ROADMAP SEC-06) supprime les abonnements d'un membre désactivé, supprimé ou rattaché à un autre compte.
+
 ### Service `pushNotifications.ts`
 
 Gère la souscription côté navigateur :
