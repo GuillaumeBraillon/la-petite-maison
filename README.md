@@ -409,7 +409,24 @@ cp .env.example .env      # puis renseigner les valeurs
 npm run dev               # http://localhost:5173
 ```
 
-> ⚠️ Il n'existe pas encore d'environnement de préproduction. Avec le `.env` standard, **le développement local lit et écrit dans la base de production.** Mettez `VITE_DISABLE_PUSH_IN_DEV=true` pour ne pas notifier la famille pendant vos tests.
+> ⚠️ Avec le `.env` standard, **`npm run dev` lit et écrit dans la base de production.** Pour tester sans risque, utilisez le Supabase local ci-dessous.
+
+### Supabase local (tester sans toucher la production)
+
+Il faut Docker ([OrbStack](https://orbstack.dev) ou Docker Desktop). Tout est dans `dev-local/`, séparé de la configuration de production (`supabase/`).
+
+```bash
+npm run local:start    # démarre Supabase dans Docker ; la première fois, crée la base (schéma de prod + données fictives)
+npm run dev:local      # l'application sur cette base : http://localhost:5173
+npm run local:reset    # recrée la base locale (après une migration : régénérer d'abord supabase/schema.sql)
+npm run local:stop     # arrête Supabase (les données locales sont conservées)
+```
+
+- Comptes : `admin@`, `validateur@`, `proprio@`, `proprio2@`, `famille@` et `attente@local.test`, avec le mot de passe `motdepasse` (« Utiliser une adresse email »). La connexion Google n'est pas disponible en local.
+- Données fictives : `dev-local/supabase/seeds/10_demo_data.sql` (locations datées à partir d'aujourd'hui, catégories financières, un séjour payé).
+- Studio (tables) : http://127.0.0.1:54423. Emails de connexion : http://127.0.0.1:54424 (rien n'est vraiment envoyé).
+- Aucune notification ne peut partir : les fonctions serveur ne tournent pas en local, et l'app ne notifie pas depuis `localhost`.
+- `npm run dev:local` lit `.env.localdb`, écrit par `local:start` ; `npm run dev` reste branché sur la production.
 
 **Nouvelle base Supabase** :
 

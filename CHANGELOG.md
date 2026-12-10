@@ -5,6 +5,27 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.119] - 2026-12-10
+
+### Ajouté
+
+- **Supabase local pour tester sans toucher la production** (ROADMAP DB-02).
+  - Pile Supabase dans Docker (OrbStack), configurée dans `dev-local/supabase/config.jsonc` :
+    - dossier séparé de `supabase/`, pour que les commandes de production ne le voient jamais ;
+    - ports 544xx ;
+    - pas d'Edge Functions, donc aucune notification ne peut partir.
+  - `scripts/local-supabase.sh` et les commandes `npm run local:start`, `local:reset`, `local:stop` et `local:status` :
+    - la base est créée à partir d'une copie de `supabase/schema.sql` (fichier généré, non versionné) et de données fictives (`dev-local/supabase/seeds/10_demo_data.sql`) ;
+    - les données comprennent 6 comptes `*@local.test` (admin, validateur, deux propriétaires, Famille & Amis, membre en attente ; mot de passe `motdepasse`), des locations datées à partir d'aujourd'hui (attente, confirmées, chevauchement, refus, terminées dont une payée) et les catégories financières ;
+    - le script trouve le socket Docker d'OrbStack s'il est absent du terminal.
+  - `npm run dev:local` (`vite --mode localdb`) lance l'application sur cette base, via `.env.localdb` écrit par le script et non versionné. `npm run dev` reste branché sur la production.
+  - Vérifié :
+    - le schéma de prod se charge sans erreur dans Supabase 17 ;
+    - un compte Famille & Amis se connecte et voit les 6 locations, mais aucun mouvement financier ;
+    - un visiteur ne voit rien ;
+    - l'application en mode `localdb` ne contient plus l'adresse de production.
+  - README (section « Supabase local »), `CLAUDE.md` et `.gitignore` mis à jour.
+
 ## [0.3.118] - 2026-12-10
 
 ### Ajouté

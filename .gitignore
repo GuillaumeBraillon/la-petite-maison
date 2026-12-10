@@ -46,3 +46,10 @@ supabase/functions/*/*
 !supabase/tests/
 token.md
 TODO/*
+
+# Supabase local (ROADMAP DB-02) : copie générée du schéma, état de la CLI, adresse locale de l'app
+dev-local/supabase/seeds/00_schema.sql
+dev-local/supabase/.temp/
+dev-local/supabase/.branches/
+.env.localdb
+dev-local/supabase/snippets/

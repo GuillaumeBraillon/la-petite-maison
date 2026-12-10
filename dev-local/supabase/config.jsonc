@@ -1,0 +1,67 @@
+// Supabase local de La Petite Maison (ROADMAP DB-02) : une copie de la base de production
+// (schéma seul, sans données réelles) qui tourne dans Docker, pour tester l'application sans
+// toucher la prod ni notifier la famille. Dossier distinct de `supabase/` : les commandes de
+// production (`npm run supabase:*`) ne le voient jamais, et inversement.
+//
+// Utilisation : npm run local:start, puis npm run dev:local (voir scripts/local-supabase.sh).
+// Ports en 544xx pour ne pas se mélanger avec les ports par défaut (543xx).
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "la-petite-maison-local",
+  "api": {
+    "enabled": true,
+    "port": 54421,
+    "schemas": ["public", "graphql_public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000,
+  },
+  "db": {
+    "port": 54422,
+    "shadow_port": 54420,
+    "health_timeout": "2m",
+    "major_version": 17,
+    // Pas de migrations ici : elles ne permettent pas encore de reconstruire la base (DB-01).
+    // La base est créée par les fichiers de `seeds/` : instantané de prod puis données de test.
+    "seed": {
+      "enabled": true,
+      "sql_paths": ["./seeds/*.sql"],
+    },
+  },
+  "realtime": {
+    "enabled": true,
+  },
+  "studio": {
+    "enabled": true,
+    "port": 54423,
+    "api_url": "http://127.0.0.1",
+  },
+  // Les emails d'authentification (inscription, mot de passe oublié) arrivent ici :
+  // http://127.0.0.1:54424 (aucun email ne part vraiment).
+  "local_smtp": {
+    "enabled": true,
+    "port": 54424,
+  },
+  "storage": {
+    "enabled": true,
+    "file_size_limit": "5MiB",
+  },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://localhost:5173",
+    "additional_redirect_urls": ["http://127.0.0.1:5173", "http://localhost:5173"],
+    "jwt_expiry": 3600,
+    "enable_signup": true,
+    "minimum_password_length": 6,
+    "email": {
+      "enabled": true,
+      "enable_confirmations": false,
+    },
+  },
+  // Pas de fonctions serveur en local : aucune notification (push, email) ne peut partir.
+  "edge_runtime": {
+    "enabled": false,
+  },
+  "analytics": {
+    "enabled": false,
+  },
+}
