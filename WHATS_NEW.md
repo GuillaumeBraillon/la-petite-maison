@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.87] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Emails plus sûrs** : un nom contenant des caractères spéciaux (par exemple « & » ou « < ») s'affiche correctement dans les emails, sans pouvoir en modifier la mise en page.
+
 ## [0.3.86] - 10 décembre 2026
 
 ### Ce qui change pour vous

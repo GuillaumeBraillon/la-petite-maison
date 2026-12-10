@@ -26,12 +26,19 @@ const BRAND_COLOR = "#2563eb";
 const BRAND_NAME = "La Petite Maison";
 const APP_URL = "https://lapetitemaison.guillaumebraillon.fr";
 
+/**
+ * Échappe un texte inséré dans du HTML (ROADMAP SEC-09) : un nom de membre comme
+ * « <b>Jean</b> » ou « Tom & Léa » ne doit pas casser ni modifier l'email.
+ */
+export const escapeHtml = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
 const wrapHtml = (title: string, bodyHtml: string): string => `<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${title}</title>
+  <title>${escapeHtml(title)}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#f3f4f6;font-family:sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f3f4f6;padding:32px 16px;">
@@ -67,7 +74,10 @@ const wrapHtml = (title: string, bodyHtml: string): string => `<!DOCTYPE html>
 </body>
 </html>`;
 
-const h1 = (text: string): string => `<h1 style="margin:0 0 16px;font-size:20px;font-weight:700;color:#111827;">${text}</h1>`;
+/** Titre en texte brut : échappé ici. */
+const h1 = (text: string): string => `<h1 style="margin:0 0 16px;font-size:20px;font-weight:700;color:#111827;">${escapeHtml(text)}</h1>`;
+
+/** Paragraphe qui peut contenir du HTML (<strong>) : les valeurs variables doivent être échappées par l'appelant. */
 
 const paragraph = (text: string): string => `<p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#374151;">${text}</p>`;
 
@@ -77,15 +87,15 @@ const infoBox = (rows: Array<{ label: string; value: string }>): string => `
       .map(
         (row) => `
     <tr>
-      <td style="padding:4px 0;font-size:13px;color:#6b7280;width:40%;">${row.label}</td>
-      <td style="padding:4px 0;font-size:13px;font-weight:600;color:#111827;">${row.value}</td>
+      <td style="padding:4px 0;font-size:13px;color:#6b7280;width:40%;">${escapeHtml(row.label)}</td>
+      <td style="padding:4px 0;font-size:13px;font-weight:600;color:#111827;">${escapeHtml(row.value)}</td>
     </tr>`
       )
       .join("")}
   </table>`;
 
 const ctaButton = (label: string, url: string): string =>
-  `<a href="${url}" style="display:inline-block;margin-top:8px;padding:10px 20px;background-color:${BRAND_COLOR};color:#ffffff;font-size:14px;font-weight:600;border-radius:8px;text-decoration:none;">${label}</a>`;
+  `<a href="${escapeHtml(url)}" style="display:inline-block;margin-top:8px;padding:10px 20px;background-color:${BRAND_COLOR};color:#ffffff;font-size:14px;font-weight:600;border-radius:8px;text-decoration:none;">${escapeHtml(label)}</a>`;
 
 // ------------------------------------------------------------
 // Templates métier
@@ -115,13 +125,13 @@ export const newRentalTemplate = ({ ownerName, subMemberName, startDate, endDate
     introText = `Votre demande de location est bien enregistrée et <strong>en attente de validation</strong>.`;
   } else if (recipientRole === "owner" && subMemberName) {
     headlineText = "Demande de location enregistrée";
-    introText = `La demande de <strong>${subMemberName}</strong> est bien enregistrée et <strong>en attente de validation</strong>.`;
+    introText = `La demande de <strong>${escapeHtml(subMemberName)}</strong> est bien enregistrée et <strong>en attente de validation</strong>.`;
   } else if (recipientRole === "owner") {
     headlineText = "Votre demande a été envoyée";
     introText = `Votre demande de location est bien enregistrée et <strong>en attente de validation</strong>.`;
   } else {
     headlineText = "Nouvelle demande de location";
-    introText = `Une nouvelle demande de <strong>${who}</strong> vient d'être soumise. Elle est en attente de validation.`;
+    introText = `Une nouvelle demande de <strong>${escapeHtml(who)}</strong> vient d'être soumise. Elle est en attente de validation.`;
   }
 
   const infoRows = [
@@ -210,30 +220,30 @@ export const statusChangeTemplate = ({
     if (recipientRole === "sub_member") {
       introText = `Bonne nouvelle ! Votre séjour à La Petite Maison a été <strong>confirmé</strong>.`;
     } else if (recipientRole === "owner" && subMemberName) {
-      introText = `Bonne nouvelle ! Le séjour de <strong>${subMemberName}</strong> a été <strong>confirmé</strong>.`;
+      introText = `Bonne nouvelle ! Le séjour de <strong>${escapeHtml(subMemberName)}</strong> a été <strong>confirmé</strong>.`;
     } else if (recipientRole === "owner") {
       introText = `Bonne nouvelle ! Votre séjour à La Petite Maison a été <strong>confirmé</strong>.`;
     } else {
       headlineText = `Séjour confirmé`;
-      introText = `Le séjour de <strong>${who}</strong> a été <strong>${statusLabel}</strong>.`;
+      introText = `Le séjour de <strong>${escapeHtml(who)}</strong> a été <strong>${statusLabel}</strong>.`;
     }
   } else if (status === "rejected") {
     headlineText = "Demande refusée";
     if (recipientRole === "sub_member") {
       introText = `Votre demande de séjour a été <strong>refusée</strong>. Contactez les propriétaires pour en savoir plus.`;
     } else if (recipientRole === "owner" && subMemberName) {
-      introText = `La demande de <strong>${subMemberName}</strong> a été <strong>refusée</strong>.`;
+      introText = `La demande de <strong>${escapeHtml(subMemberName)}</strong> a été <strong>refusée</strong>.`;
     } else if (recipientRole === "owner") {
       introText = `Votre demande de séjour a été <strong>refusée</strong>. Contactez les propriétaires pour en savoir plus.`;
     } else {
-      introText = `Le séjour de <strong>${who}</strong> a été <strong>${statusLabel}</strong>.`;
+      introText = `Le séjour de <strong>${escapeHtml(who)}</strong> a été <strong>${statusLabel}</strong>.`;
     }
   } else {
     headlineText = "Demande remise en attente";
     if (isPersonal) {
       introText = `Votre demande de séjour a été remise <strong>en attente</strong> de validation.`;
     } else {
-      introText = `Le séjour de <strong>${who}</strong> a été <strong>${statusLabel}</strong>.`;
+      introText = `Le séjour de <strong>${escapeHtml(who)}</strong> a été <strong>${statusLabel}</strong>.`;
     }
   }
 
@@ -252,7 +262,7 @@ export const statusChangeTemplate = ({
     <div style="margin-top:12px;">
       ${paragraph("Ajoutez ce sejour a votre agenda :")}
       ${googleCalendarUrl ? ctaButton("Google Agenda", googleCalendarUrl) : ""}
-      ${otherCalendarsUrl ? `<a href="${otherCalendarsUrl}" style="display:inline-block;margin-top:8px;margin-left:8px;padding:10px 20px;background-color:#ffffff;color:${BRAND_COLOR};font-size:14px;font-weight:600;border-radius:8px;text-decoration:none;border:1px solid #d1d5db;">Autres agendas (.ics)</a>` : ""}
+      ${otherCalendarsUrl ? `<a href="${escapeHtml(otherCalendarsUrl)}" style="display:inline-block;margin-top:8px;margin-left:8px;padding:10px 20px;background-color:#ffffff;color:${BRAND_COLOR};font-size:14px;font-weight:600;border-radius:8px;text-decoration:none;border:1px solid #d1d5db;">Autres agendas (.ics)</a>` : ""}
     </div>`
       : "";
 
@@ -321,7 +331,7 @@ export const completedTemplate = ({
   const headlineText = isPersonal ? "Récapitulatif de votre séjour" : `Séjour clôturé — ${who}`;
   const introText = isPersonal
     ? `Votre séjour à La Petite Maison est maintenant <strong>clôturé</strong>. Voici le récapitulatif.`
-    : `Le séjour de <strong>${who}</strong> est clôturé.`;
+    : `Le séjour de <strong>${escapeHtml(who)}</strong> est clôturé.`;
 
   const infoRows: Array<{ label: string; value: string }> = [];
   if (!isPersonal) infoRows.push({ label: "Locataire", value: who });
@@ -376,8 +386,8 @@ export const deletedRentalTemplate = ({ ownerName, subMemberName, startDate, end
 
   const headlineText = isPersonal ? "Votre location a été supprimée" : `Location supprimée — ${who}`;
   const introText = isPersonal
-    ? `Votre location du <strong>${startDate}</strong> au <strong>${endDate}</strong> a été supprimée.`
-    : `La location de <strong>${who}</strong> du <strong>${startDate}</strong> au <strong>${endDate}</strong> a été supprimée.`;
+    ? `Votre location du <strong>${escapeHtml(startDate)}</strong> au <strong>${escapeHtml(endDate)}</strong> a été supprimée.`
+    : `La location de <strong>${escapeHtml(who)}</strong> du <strong>${escapeHtml(startDate)}</strong> au <strong>${escapeHtml(endDate)}</strong> a été supprimée.`;
 
   const infoRows: Array<{ label: string; value: string }> = [];
   if (!isPersonal) infoRows.push({ label: "Concernait", value: who });
@@ -426,7 +436,7 @@ export const welcomeTemplate = ({ firstName, lastName: _lastName, ownerName, ema
   const bodyHtml = `
     ${h1(`Bienvenue ${firstName} ! 🏡`)}
     ${paragraph(`Votre accès à <strong>${BRAND_NAME}</strong> vient d'être activé. Vous pouvez dès maintenant vous connecter pour consulter le calendrier, faire des demandes de location et suivre vos séjours.`)}
-    ${ownerName ? paragraph(`Vous êtes rattaché(e) au compte de <strong>${ownerName}</strong>.`) : ""}
+    ${ownerName ? paragraph(`Vous êtes rattaché(e) au compte de <strong>${escapeHtml(ownerName)}</strong>.`) : ""}
     ${paragraph(loginText)}
     ${ctaButton("Accéder à l'application", APP_URL)}
   `;

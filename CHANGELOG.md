@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.87] - 2026-12-10
+
+### Sécurité
+
+- **Échappement HTML des emails** (ROADMAP SEC-09, partiel) : nouvelle fonction `escapeHtml` (`emailTemplates.ts`). Le titre, `h1`, `infoBox`, les boutons (libellé et lien) et les noms ou dates insérés dans les paragraphes HTML sont échappés ; la version texte brut de l'email reste inchangée. Tests ajoutés.
+
 ## [0.3.86] - 2026-12-10
 
 ### Performance

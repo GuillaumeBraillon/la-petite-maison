@@ -194,7 +194,8 @@ Points à traiter :
 
 **Points de sécurité secondaires** · Effort M (au total)
 
-- [ ] À faire
+- [x] En partie en 0.3.87 : templates email échappés (`escapeHtml`, testé).
+- [ ] Reste : données personnelles (décision D5), `revoke execute` des fonctions `SECURITY DEFINER`, limites du bucket, `calendar-ics` (migration ou déploiement nécessaires).
 - **Données personnelles** : un `sub_member` peut lire via l'API l'email, l'adresse, `last_login` et `auth_user_id` de **tous** les membres, alors que l'UI lui masque la page Membres. Voir `schema.sql` (policy `members_select_allowed_users`), `src/services/api.ts:42` (`select("*")`) et la [décision D5](#-décisions-métier-à-trancher).
 - **Fonctions `SECURITY DEFINER` exécutables par `anon`** : `restricted_rental_update_is_safe` (`schema.sql`) peut servir d'oracle sur une location dont on connaît l'UUID. Ajouter `revoke execute … from anon, public`.
 - **Bucket `public-page-images`** : aucune liste de types MIME ni taille maximale (section Storage de `schema.sql`).
@@ -678,6 +679,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.87  | SEC-09 (partiel)                            | _à pousser_ | `escapeHtml` dans les templates email (HTML seulement).                                                                                                                                                                                                      |
 | 2026-12-10 | 0.3.86  | PERF-01                                     | _à pousser_ | `useMemo` sur le calendrier, les statistiques et les liens calendrier des cartes ; suivi de l'audit d'août mis à jour.                                                                                                                                       |
 | 2026-12-10 | 0.3.85  | OPS-03 (partiel)                            | _à pousser_ | Hooks copiés dans `.githooks/` + `npm run hooks:install` ; correctif `pipefail` du workflow de release.                                                                                                                                                      |
 | 2026-12-10 | 0.3.84  | OPS-02                                      | _à pousser_ | CI sur Node 22 sans `--legacy-peer-deps` ; release après CI verte (`workflow_run`), une release par version manquante.                                                                                                                                       |
