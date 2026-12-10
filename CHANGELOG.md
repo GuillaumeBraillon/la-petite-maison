@@ -5,6 +5,13 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.104] - 2026-12-10
+
+### Corrigé
+
+- **Coût d'électricité limité au centime** (ROADMAP FIN-06) : migration `20261211010000_electricity_cost_two_decimals.sql`. Les valeurs existantes sont arrondies à 2 décimales et la contrainte `rentals_electricity_cost_check` impose un montant positif avec au plus 2 décimales (le type `numeric` n'est pas changé : des policies de `rentals` utilisent la colonne). `mapRentalToDb` arrondit au centime avant l'envoi (testé). **À appliquer** avec `npm run supabase:push` avant de pousser l'app.
+- **Plus de liste tronquée à 1000 lignes** (ROADMAP FIN-06) : locations, transactions financières, messages et votes des Suggestions sont lus par pages de 1000 (`fetchAllPages` dans `services/pagination.ts`, testé), avec un ordre stable terminé par `id`.
+
 ## [0.3.103] - 2026-12-10
 
 ### Sécurité

@@ -3,6 +3,14 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.104] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+### Ce qui change pour vous
+
+- **Comptes plus fiables** : le coût de l'électricité est arrondi au centime, et les listes restent complètes même quand elles deviennent très longues.
+
 ## [0.3.103] - 10 décembre 2026
 
 ### Ce qui change pour vous

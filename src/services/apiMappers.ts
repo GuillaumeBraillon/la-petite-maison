@@ -37,6 +37,7 @@ import type {
   DbFeedbackVote,
 } from "./dbTypes";
 import { toSafeInternalUrl } from "../utils/safeUrl";
+import { fromCents, toCents } from "./financialCalculations";
 
 const normalizeOptionalTextToNull = (value: string | undefined): string | null => {
   if (value === undefined) return null;
@@ -149,7 +150,8 @@ export const mapRentalToDb = (
   ...(rental.status !== undefined && { status: rental.status }),
   ...("notes" in rental && { notes: rental.notes ?? null }),
   ...("electricityCost" in rental && {
-    electricity_cost: rental.electricityCost ?? null,
+    // Arrondi au centime : la base refuse plus de 2 décimales (ROADMAP FIN-06).
+    electricity_cost: rental.electricityCost == null ? null : fromCents(toCents(rental.electricityCost)),
   }),
   ...("totalPrice" in rental && {
     total_price: rental.totalPrice ?? null,

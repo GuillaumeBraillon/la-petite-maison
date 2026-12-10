@@ -482,6 +482,29 @@ $$;
 ALTER FUNCTION "public"."prevent_overlapping_owner_contribution_schedules"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."purge_push_subscriptions_of_revoked_member"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  if old.auth_user_id is null then
+    return null;
+  end if;
+
+  if tg_op = 'DELETE'
+     or (old.is_allowed and not new.is_allowed)
+     or new.auth_user_id is distinct from old.auth_user_id then
+    delete from public.push_subscriptions where user_id = old.auth_user_id;
+  end if;
+
+  return null;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."purge_push_subscriptions_of_revoked_member"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."restricted_rental_insert_is_safe"("new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) RETURNS boolean
     LANGUAGE "sql" STABLE
     AS $$
@@ -1294,6 +1317,10 @@ CREATE OR REPLACE TRIGGER "trg_financial_transactions_validate_owner" BEFORE INS
 
 
 
+CREATE OR REPLACE TRIGGER "trg_members_purge_push_subscriptions" AFTER DELETE OR UPDATE OF "is_allowed", "auth_user_id" ON "public"."members" FOR EACH ROW EXECUTE FUNCTION "public"."purge_push_subscriptions_of_revoked_member"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_members_set_updated_at" BEFORE UPDATE ON "public"."members" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
 
 
@@ -1970,6 +1997,11 @@ GRANT ALL ON FUNCTION "public"."owner_editor_member_update_is_safe"("target_id" 
 GRANT ALL ON FUNCTION "public"."prevent_overlapping_owner_contribution_schedules"() TO "anon";
 GRANT ALL ON FUNCTION "public"."prevent_overlapping_owner_contribution_schedules"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."prevent_overlapping_owner_contribution_schedules"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."purge_push_subscriptions_of_revoked_member"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."purge_push_subscriptions_of_revoked_member"() TO "service_role";
 
 
 

@@ -5,6 +5,7 @@
 
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabaseClient";
+import { fetchAllPages } from "./pagination";
 import {
   mapMemberFromDb,
   mapRentalFromDb,
@@ -63,10 +64,10 @@ export const fetchCurrentMember = async (session: Session): Promise<Member | nul
 };
 
 export const fetchRentals = async (): Promise<Rental[]> => {
-  const { data, error } = await supabase.from("rentals").select("*").order("start_date", { ascending: true });
-
-  if (error) throw error;
-  return ((data as DbRental[]) ?? []).map(mapRentalFromDb);
+  const rows = await fetchAllPages<DbRental>((from, to) =>
+    supabase.from("rentals").select("*").order("start_date", { ascending: true }).order("id").range(from, to)
+  );
+  return rows.map(mapRentalFromDb);
 };
 
 export const fetchFinancialCategories = async (): Promise<FinancialCategory[]> => {
@@ -77,14 +78,16 @@ export const fetchFinancialCategories = async (): Promise<FinancialCategory[]> =
 };
 
 export const fetchFinancialTransactions = async (): Promise<FinancialTransaction[]> => {
-  const { data, error } = await supabase
-    .from("financial_transactions")
-    .select("*")
-    .order("transaction_date", { ascending: false, nullsFirst: false })
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-  return ((data as DbFinancialTransaction[]) ?? []).map(mapFinancialTransactionFromDb);
+  const rows = await fetchAllPages<DbFinancialTransaction>((from, to) =>
+    supabase
+      .from("financial_transactions")
+      .select("*")
+      .order("transaction_date", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+  );
+  return rows.map(mapFinancialTransactionFromDb);
 };
 
 export const fetchOwnerContributionSchedules = async (): Promise<OwnerContributionSchedule[]> => {
@@ -115,10 +118,10 @@ export const fetchPublicPage = async (): Promise<PublicPageData> => {
 };
 
 export const fetchSuggestionMessages = async (): Promise<SuggestionMessage[]> => {
-  const { data, error } = await supabase.from("feedback_messages").select("*").order("created_at", { ascending: true });
-
-  if (error) throw error;
-  return ((data as DbFeedbackMessage[]) ?? []).map(mapSuggestionMessageFromDb);
+  const rows = await fetchAllPages<DbFeedbackMessage>((from, to) =>
+    supabase.from("feedback_messages").select("*").order("created_at", { ascending: true }).order("id").range(from, to)
+  );
+  return rows.map(mapSuggestionMessageFromDb);
 };
 
 export const fetchSuggestionMessageCount = async (): Promise<number> => {
@@ -129,8 +132,6 @@ export const fetchSuggestionMessageCount = async (): Promise<number> => {
 };
 
 export const fetchSuggestionVotes = async (): Promise<SuggestionVote[]> => {
-  const { data, error } = await supabase.from("feedback_votes").select("*");
-
-  if (error) throw error;
-  return ((data as DbFeedbackVote[]) ?? []).map(mapSuggestionVoteFromDb);
+  const rows = await fetchAllPages<DbFeedbackVote>((from, to) => supabase.from("feedback_votes").select("*").order("id").range(from, to));
+  return rows.map(mapSuggestionVoteFromDb);
 };

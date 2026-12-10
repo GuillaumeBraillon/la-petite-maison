@@ -49,6 +49,8 @@ describe("mapMemberFromDb / mapMemberToDb", () => {
 describe("mapRentalToDb", () => {
   it("envoie null pour vider le total final ou l'électricité", () => {
     expect(mapRentalToDb({ totalPrice: undefined, electricityCost: undefined })).toEqual({ total_price: null, electricity_cost: null });
+    expect(mapRentalToDb({ electricityCost: 12.345 })).toEqual({ electricity_cost: 12.35 });
+    expect(mapRentalToDb({ electricityCost: 0.1 + 0.2 })).toEqual({ electricity_cost: 0.3 });
   });
 
   it("garde un tarif à 0 €", () => {
