@@ -3,6 +3,14 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.100] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+### Ce qui change pour vous
+
+- **Suggestions** : le cœur pour soutenir une idée est maintenant en haut de chaque message, à côté du nom de l'auteur, au lieu d'être au milieu.
+
 ## [0.3.99] - 10 décembre 2026
 
 ### Ce qui change pour vous

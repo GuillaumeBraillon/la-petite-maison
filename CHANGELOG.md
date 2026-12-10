@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.100] - 2026-12-10
+
+### Corrigé
+
+- **Cœur de vote centré verticalement** (retour du 10/12) : dans une carte des Suggestions, la colonne des votes s'étirait sur toute la hauteur de la carte et centrait le cœur. Elle est maintenant calée en haut (`self-start`, `SuggestionMessageCard`), au niveau du nom de l'auteur.
+
 ## [0.3.99] - 2026-12-10
 
 ### Ajouté

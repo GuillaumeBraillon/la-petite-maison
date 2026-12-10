@@ -78,7 +78,7 @@ export const SuggestionMessageCard = ({
   return (
     <div className={["flex gap-3 rounded-xl border border-gray-200 bg-white p-3 sm:p-4", isReply ? "ml-6 sm:ml-10" : ""].join(" ")}>
       {/* Votes */}
-      <div className="flex shrink-0 items-center gap-1 pt-1">
+      <div className="flex shrink-0 self-start items-center gap-1 pt-1">
         <button
           type="button"
           disabled={!canVote}
