@@ -726,6 +726,10 @@ Déployée sur Supabase (Deno runtime). Utilise `npm:web-push@3.6.7`.
 npm run supabase:deploy -- send-push
 ```
 
+### Suggestions (`suggestionNotifications.ts`)
+
+`createSuggestionMessage` (apiCrud) appelle `void notifySuggestionPosted(message)` : push `suggestion_posted` (lien `/?view=suggestions`) et email `suggestionPostedTemplate` à tous les membres autorisés sauf l'auteur, par paquets de 50 (`chunkRecipients`). Un nouveau type de notification doit être ajouté à la fois dans `NotificationType` (`types.ts`), dans `send-push` (`NOTIFICATION_TYPES`) et dans la contrainte SQL `user_notifications_type_check`.
+
 ### Déclencheurs métier (`rentalNotifications.ts`)
 
 Trois fonctions **fire-and-forget** (ne bloquent jamais le flux CRUD) :

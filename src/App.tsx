@@ -204,6 +204,9 @@ const AppShell = ({ session }: AppShellProps) => {
         setView("rentals");
       } else if (viewParam === "calendar") {
         setView("calendar");
+      } else if (viewParam === "suggestions") {
+        // Lien des notifications de suggestions (ROADMAP NOTIF-03)
+        setView("suggestions");
       }
       if (params.has("view")) {
         window.history.replaceState({}, "", window.location.pathname);

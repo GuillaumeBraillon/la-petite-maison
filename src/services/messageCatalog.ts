@@ -244,6 +244,12 @@ export const TOAST_MESSAGES = {
 export const UNKNOWN_MEMBER_NAME = "membre inconnu";
 
 export const PUSH_MESSAGES = {
+  /** Publication dans la page Suggestions (ROADMAP NOTIF-03). */
+  suggestion: {
+    postedTitle: "Nouvelle suggestion 💡",
+    replyTitle: "Nouvelle réponse à une suggestion 💬",
+    body: (params: { authorName: string; excerpt: string }): string => `${params.authorName} : « ${params.excerpt} »`,
+  },
   memberAccess: {
     pendingTitle: "Nouvel utilisateur en attente",
     /**

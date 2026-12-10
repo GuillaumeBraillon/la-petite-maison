@@ -9,7 +9,8 @@ type NotificationType =
   | "rental_deleted"
   | "rental_paid"
   | "request_pending"
-  | "app_updated";
+  | "app_updated"
+  | "suggestion_posted";
 
 interface NotificationPayload {
   type: NotificationType;
@@ -171,6 +172,7 @@ const NOTIFICATION_TYPES: readonly NotificationType[] = [
   "rental_paid",
   "request_pending",
   "app_updated",
+  "suggestion_posted",
 ];
 
 const MAX_TITLE_LENGTH = 150;

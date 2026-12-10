@@ -444,6 +444,13 @@ Points à traiter :
 - **Preuve** : `src/services/rentalMessageBuilder.ts:55-56`, `src/services/emailNotifications.ts:138`, `src/services/rentalActorsService.ts:43`, `:66`.
 - **Voir** la [décision D4](#-décisions-métier-à-trancher).
 
+### NOTIF-03
+
+**Les Suggestions ne préviennent personne** · Effort S · _Demande du 10/12/2026_
+
+- [x] Corrigé en 0.3.98 : une suggestion ou une réponse publiée envoie un push (type `suggestion_posted`, lien vers la page) et un email à tous les membres autorisés, sauf l'auteur (`suggestionNotifications.ts`, appelé par `createSuggestionMessage`). **À appliquer** : migration `20261210240000_user_notifications_suggestion_type.sql`, puis déploiement de `send-push`.
+- **Constat** : la page Suggestions est peu connue et peu utilisée ; rien n'avertit les membres d'une nouvelle publication.
+
 ### DB-01
 
 **`schema.sql` désynchronisé et dangereux** · Effort M
@@ -692,6 +699,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.98  | NOTIF-03                                    | _à pousser_ | Push et email à chaque publication dans les Suggestions (demande du 10/12) ; migration et `send-push` à déployer.                                                                                                                                            |
 | 2026-12-10 | 0.3.97  | NOTIF-02                                    | _à pousser_ | Email « remise en attente » aux validateurs et propriétaires ; repli « membre inconnu » après une seconde tentative.                                                                                                                                         |
 | 2026-12-10 | 0.3.96  | UX-02                                       | _à pousser_ | Bouton « Cartes / Tableau » sur la page Locations (demande du 10/12), choix mémorisé.                                                                                                                                                                        |
 | 2026-12-10 | 0.3.95  | —                                           | _à pousser_ | Dates réelles comparées au jour et nuits comptées en jours calendaires (app + `auto_rental_price`, migration à appliquer).                                                                                                                                   |

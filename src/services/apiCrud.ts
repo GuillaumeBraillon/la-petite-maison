@@ -50,6 +50,7 @@ import { notifyNewRental, notifyStatusChange, notifyCompleted, notifyDeletedRent
 import { notifyEmailNewRental, notifyEmailStatusChange, notifyEmailCompleted, notifyEmailDeletedRental } from "./emailNotifications";
 import { SERVICE_ERROR_MESSAGES } from "./messageCatalog";
 import { isLocalEnv } from "../utils/env";
+import { notifySuggestionPosted } from "./suggestionNotifications";
 import { logger } from "./logger";
 
 // ------------------------------------------------------------
@@ -380,7 +381,10 @@ export const createSuggestionMessage = async (message: Omit<SuggestionMessage, "
   const { data, error } = await supabase.from("feedback_messages").insert(dbPayload).select().single();
 
   if (error) throw error;
-  return mapSuggestionMessageFromDb(data as DbFeedbackMessage);
+  const created = mapSuggestionMessageFromDb(data as DbFeedbackMessage);
+  // ROADMAP NOTIF-03 : push + email à tous les membres, sans bloquer la publication.
+  void notifySuggestionPosted(created);
+  return created;
 };
 
 export const updateSuggestionMessage = async (id: string, body: string): Promise<SuggestionMessage> => {

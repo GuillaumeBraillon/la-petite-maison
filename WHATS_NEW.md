@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.98] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Ne ratez plus les suggestions** : quand quelqu'un publie une idée ou répond dans la page Suggestions, vous recevez une notification et un email. Touchez la notification pour lire le message, voter ou répondre.
+
 ## [0.3.97] - 10 décembre 2026
 
 ### Ce qui change pour vous

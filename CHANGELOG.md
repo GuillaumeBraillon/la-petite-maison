@@ -5,6 +5,13 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.98] - 2026-12-10
+
+### Ajouté
+
+- **Notifications des Suggestions** (ROADMAP NOTIF-03, demande du 10/12) : quand un message ou une réponse est publié dans la page Suggestions, tous les membres autorisés sauf l'auteur reçoivent un push (« Nouvelle suggestion 💡 » ou « Nouvelle réponse à une suggestion 💬 », avec l'auteur et un extrait) et un email (`suggestionPostedTemplate`, catégorie, extrait, bouton « Voir les suggestions »). Nouveau service `suggestionNotifications.ts`, appelé sans bloquer par `createSuggestionMessage` ; envois par paquets de 50 destinataires ; ignoré en local comme les autres notifications. Le lien `?view=suggestions` ouvre la page (`App.tsx`). Fonctions `chunkRecipients`, `buildMessageExcerpt` et `getSuggestionRecipients` (`notificationUtils.ts`) et modèle d'email testés.
+- **Nouveau type de notification `suggestion_posted`** : `types.ts`, fonction `send-push` et migration `20261210240000_user_notifications_suggestion_type.sql` (contrainte de `user_notifications`). **À appliquer** avec `npm run supabase:push`, puis **déployer** avec `npm run supabase:deploy -- send-push`, avant de pousser l'app.
+
 ## [0.3.97] - 2026-12-10
 
 ### Corrigé

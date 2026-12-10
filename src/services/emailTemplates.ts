@@ -453,3 +453,48 @@ export const welcomeTemplate = ({ firstName, lastName: _lastName, ownerName, ema
 
   return { subject, htmlContent: wrapHtml(subject, bodyHtml), textContent };
 };
+
+// ------------------------------------------------------------
+// Template : publication dans les Suggestions (ROADMAP NOTIF-03)
+// ------------------------------------------------------------
+
+export type SuggestionPostedParams = {
+  authorName: string;
+  categoryLabel: string;
+  excerpt: string;
+  isReply: boolean;
+};
+
+export const suggestionPostedTemplate = ({ authorName, categoryLabel, excerpt, isReply }: SuggestionPostedParams): EmailTemplate => {
+  const subject = isReply ? "Nouvelle réponse dans les suggestions — La Petite Maison" : "Nouvelle suggestion — La Petite Maison";
+  const headlineText = isReply ? "Nouvelle réponse à une suggestion" : "Nouvelle suggestion";
+  const introText = isReply
+    ? `<strong>${escapeHtml(authorName)}</strong> a répondu à une suggestion.`
+    : `<strong>${escapeHtml(authorName)}</strong> a publié une nouvelle suggestion.`;
+  const suggestionsUrl = `${APP_URL}?view=suggestions`;
+
+  const bodyHtml = `
+    ${h1(headlineText)}
+    ${paragraph(introText)}
+    ${infoBox([
+      { label: "Catégorie", value: categoryLabel },
+      { label: "Message", value: excerpt },
+    ])}
+    ${paragraph("Donnez votre avis, votez ou répondez directement dans l'application.")}
+    ${ctaButton("Voir les suggestions", suggestionsUrl)}
+  `;
+
+  const textContent = [
+    headlineText,
+    "",
+    introText.replace(/<[^>]*>/g, ""),
+    "",
+    `Catégorie : ${categoryLabel}`,
+    `Message : ${excerpt}`,
+    "",
+    "Donnez votre avis, votez ou répondez directement dans l'application.",
+    `Voir les suggestions : ${suggestionsUrl}`,
+  ].join("\n");
+
+  return { subject, htmlContent: wrapHtml(subject, bodyHtml), textContent };
+};

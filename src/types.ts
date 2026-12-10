@@ -18,7 +18,8 @@ export type NotificationType =
   | "rental_deleted"
   | "rental_paid"
   | "request_pending"
-  | "app_updated";
+  | "app_updated"
+  | "suggestion_posted";
 
 export type SuggestionCategory = "equipment" | "rentals" | "local" | "rules" | "other";
 // ------------------------------------------------------------

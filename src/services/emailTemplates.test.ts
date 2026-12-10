@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escapeHtml, newRentalTemplate, statusChangeTemplate, welcomeTemplate } from "./emailTemplates";
+import { escapeHtml, newRentalTemplate, statusChangeTemplate, suggestionPostedTemplate, welcomeTemplate } from "./emailTemplates";
 
 describe("escapeHtml (ROADMAP SEC-09)", () => {
   it("neutralise les caractères HTML", () => {
@@ -45,5 +45,21 @@ describe("statusChangeTemplate — demande remise en attente (ROADMAP NOTIF-02)"
     expect(email.subject).toBe("Demande remise en attente — La Petite Maison");
     expect(email.htmlContent).toContain("Jean (via Marie Dupont)");
     expect(email.htmlContent).toContain("remis en attente");
+  });
+});
+
+describe("suggestionPostedTemplate (ROADMAP NOTIF-03)", () => {
+  it("annonce une nouvelle suggestion avec un lien vers la page", () => {
+    const email = suggestionPostedTemplate({ authorName: "Marie", categoryLabel: "Équipement de la maison", excerpt: "Un barbecue ?", isReply: false });
+    expect(email.subject).toBe("Nouvelle suggestion — La Petite Maison");
+    expect(email.htmlContent).toContain("?view=suggestions");
+    expect(email.textContent).toContain("Message : Un barbecue ?");
+  });
+
+  it("annonce une réponse et échappe le contenu saisi", () => {
+    const email = suggestionPostedTemplate({ authorName: "<b>Jean</b>", categoryLabel: "Autre", excerpt: "<script>x</script>", isReply: true });
+    expect(email.subject).toBe("Nouvelle réponse dans les suggestions — La Petite Maison");
+    expect(email.htmlContent).not.toContain("<script>");
+    expect(email.htmlContent).toContain("&lt;b&gt;Jean&lt;/b&gt;");
   });
 });
