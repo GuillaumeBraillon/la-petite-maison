@@ -11,6 +11,11 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 - **Base de données** (ROADMAP DB-01) : migration `20261213000000_drop_legacy_member_functions.sql`, qui supprime 4 fonctions SQL héritées et inutilisées (`get_current_member_id`, `_role`, `_owner_id`, `_is_editor`). Ni l'app, ni les Edge Functions, ni les policies ne les appellent. Sans `cascade` : la migration échoue sans rien supprimer si un objet en dépend. `supabase/schema.sql` est mis à jour en conséquence.
 
+### Documentation
+
+- **`ROADMAP.md` réorganisée** : tableau « Reste à faire » en tête avec une fiche par sujet ouvert, puis un tableau compact « Fait » (sujet et version) et les décisions prises. Les constats détaillés des sujets terminés sont retirés ; ils restent dans l'historique git du fichier.
+- **OPS-02 terminé** : Vercel attend le check `test` de la CI avant de mettre en production (réglage Deployment Checks fait le 10/12). README mis à jour.
+
 ## [0.3.114] - 2026-12-10
 
 ### Ajouté

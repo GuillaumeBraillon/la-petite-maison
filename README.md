@@ -519,7 +519,7 @@ Les hooks sont versionnés dans `.githooks/`. Pour que git les utilise, lancer u
 
 ### Déploiement
 
-- **Front** : Vercel déploie automatiquement chaque push sur `main`. Variables à configurer : celles du tableau [Front](#front-env-variables-vite-exposées-au-navigateur).
+- **Front** : Vercel déploie automatiquement chaque push sur `main`, une fois le check `test` de la CI réussi (Deployment Checks). Variables à configurer : celles du tableau [Front](#front-env-variables-vite-exposées-au-navigateur).
 - **Base** : migrations à appliquer avec la CLI Supabase, après `npm run supabase:check`.
 - **Fonctions** : `npm run supabase:deploy -- <nom>` (ex. `npm run supabase:deploy -- calendar-ics`). Sans nom, **toutes** les fonctions sont redéployées.
 
