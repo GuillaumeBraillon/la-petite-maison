@@ -487,6 +487,7 @@ Points à traiter :
 **CI et release** · Effort S
 
 - [x] En partie en 0.3.84 : Node 22, `npm ci` sans `--legacy-peer-deps`, release après CI verte et une release par version manquante (le tag local du hook post-commit n'est plus en conflit tant qu'il n'est pas poussé).
+- [x] Correctif après le premier passage (push de la 0.3.88) : 403 de GitHub sur le tag de v0.3.70, car le jeton des Actions ne peut pas taguer un commit dont les workflows diffèrent de `main`. Le script publie sur le tag déjà poussé s'il existe, sinon il se replie sur le commit de la CI.
 - [ ] Reste : vérifier dans les réglages Vercel que le déploiement attend la CI (non visible depuis le dépôt).
 - La CI utilise Node 20 (fin de vie en avril 2026) : passer à Node 22 ou 24.
 - `npm ci --legacy-peer-deps` masque des conflits de dépendances.

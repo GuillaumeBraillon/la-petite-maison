@@ -22,7 +22,8 @@ jobs:
 
       # Un push peut contenir plusieurs versions : on crée une release pour chaque version
       # du CHANGELOG (de la plus récente à la plus ancienne) jusqu'à la première qui en a déjà une.
-      # Chaque tag pointe sur le commit qui a ajouté la version au CHANGELOG.
+      # Chaque tag pointe sur le commit qui a ajouté la version au CHANGELOG (ou sur le tag local
+      # déjà poussé), sauf si GitHub le refuse : voir le repli ci-dessous.
       - name: Create missing releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -53,6 +54,14 @@ jobs:
             sha=$(git log --reverse --format=%H -G "$pattern" -- CHANGELOG.md | head -n 1)
             sha=${sha:-${{ github.event.workflow_run.head_sha }}}
             awk -v heading="## [$version]" 'index($0, heading) == 1 { found = 1; next } /^## \[/ { if (found) exit } found' CHANGELOG.md > release_notes.md
-            echo "Release v$version sur $sha"
-            gh release create "v$version" --target "$sha" --title "Version $version" --notes-file release_notes.md
+            if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
+              # Tag déjà poussé (hook post-commit local) : on publie la release dessus.
+              echo "Release v$version sur le tag existant"
+              gh release create "v$version" --verify-tag --title "Version $version" --notes-file release_notes.md
+            elif ! gh release create "v$version" --target "$sha" --title "Version $version" --notes-file release_notes.md; then
+              # GitHub refuse au jeton des Actions de créer un tag sur un commit dont les fichiers
+              # .github/workflows/ diffèrent de main (403). Repli : tag sur le commit testé par la CI.
+              echo "Tag v$version refusé sur $sha : repli sur ${{ github.event.workflow_run.head_sha }}"
+              gh release create "v$version" --target "${{ github.event.workflow_run.head_sha }}" --title "Version $version" --notes-file release_notes.md
+            fi
           done
