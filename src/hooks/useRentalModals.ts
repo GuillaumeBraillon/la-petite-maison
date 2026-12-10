@@ -9,6 +9,7 @@ import { getRentalStatusLabel } from "../services/rentalStatus";
 import { buildRentalChanges, findRentalById, formatDate, getAutoRentalPrice, requiresRevalidation } from "../utils/rentalUtils";
 import { getPermissions, getRentalActionPermissions } from "../services/permissions";
 import { buildAppError, buildToastErrorMessage } from "../services/appError";
+import { isLocalEnv } from "../utils/env";
 
 // ------------------------------------------------------------
 // Hook
@@ -305,7 +306,8 @@ export const useRentalModals = ({ currentMember = null, rentals = NO_RENTALS, on
         const markingAsPaid = !rental.isPaid;
         const updatedNotes = markingAsPaid ? [rental.notes, `Payé le ${formatDate(new Date().toISOString())}`].filter(Boolean).join("\n") : rental.notes;
         const updated = await updateRental(rental.id, { isPaid: markingAsPaid, notes: updatedNotes });
-        void notifyPaymentToggled(updated);
+        // Seul déclencheur hors apiCrud : même garde, pour ne pas prévenir la famille depuis un poste de dev (ROADMAP DATA-06).
+        if (!isLocalEnv()) void notifyPaymentToggled(updated);
         await onRefresh();
         showToast({
           variant: "success",

@@ -271,7 +271,7 @@ Points à traiter :
 **Double clic sur le paiement et le vote, push réels en local** · Effort S
 
 - [x] En partie en 0.3.67 : garde « action en cours » sur le statut et le paiement dans `useRentalModals`.
-- [ ] Reste : vote des suggestions, et `notifyPaymentToggled` non filtré par `isLocalEnv()`.
+- [x] Terminé en 0.3.71 : garde double clic sur le vote des suggestions (la contrainte unique `(message_id, member_id)` existait déjà) et garde `isLocalEnv()` sur `notifyPaymentToggled`.
 - **Constat** :
   - Le bouton de paiement et le vote ne sont pas désactivés pendant la requête.
   - `notifyPaymentToggled` est le seul déclencheur sans garde `isLocalEnv()`. Comme il n'existe qu'un projet Supabase (prod), un test local envoie de vrais push à la famille.
@@ -590,7 +590,7 @@ Points à traiter :
 - **snake_case hors des mappers** : `App.tsx:355-363`, `hooks/useAuthorization.ts`, `services/rentalActorsService.ts`, plusieurs fonctions d'`apiCrud.ts` (catégories, suggestions, page publique), `services/pushNotifications.ts:113`.
 - **Textes hors `messageCatalog`** : environ 21 textes de toast écrits en dur, surtout dans `useRentalModals.ts`.
 - **`console.error`** au lieu du logger : `apiCrud.ts:342`.
-- **`isLocalEnv()` dupliqué** avec un comportement différent : `apiCrud.ts:52-57` vs `emailNotifications.ts:294-297`. _Déjà signalé en août._
+- ~~**`isLocalEnv()` dupliqué** avec un comportement différent~~ : centralisé dans `src/utils/env.ts` (0.3.71).
 - **Libellés de statut écrits en dur** dans `RentalDetail.tsx` et `RentalForm.tsx` au lieu de `rentalStatus.ts`.
 
 ### PERF-01
@@ -669,6 +669,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.71  | DATA-06, FE-08 (partiel)                    | _à pousser_ | Garde `isLocalEnv()` sur la notification de paiement ; garde double clic sur le vote ; `isLocalEnv` centralisé dans `utils/env.ts`.                                                                                                                          |
 | 2026-12-10 | 0.3.70  | DATA-07                                     | _à pousser_ | Le formulaire n'envoie que les champs modifiés, jamais le paiement (`buildRentalChanges`) ; aucun appel si rien n'a changé.                                                                                                                                  |
 | 2026-12-10 | 0.3.69  | DATA-08                                     | `d2be164`   | Revenus annulés à la suppression ou au refus d'une location payée ; suppression d'une location payée ou terminée réservée aux validateurs (D3). Migration appliquée.                                                                                         |
 | 2026-12-10 | 0.3.68  | DATA-04, DATA-09, DATA-10                   | `6be32e1`   | Vider le membre rattaché ou les notes envoie `null` ; champ « Famille & Amis » figé en modification pour les profils restreints. D1 : alerte de chevauchement. D2 : déplacer une location confirmée la repasse en attente (migration appliquée et vérifiée). |

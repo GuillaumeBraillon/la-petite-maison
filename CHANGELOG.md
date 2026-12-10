@@ -5,6 +5,17 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.71] - 2026-12-10
+
+### Corrigé
+
+- **Notifications de paiement envoyées depuis un poste de développement** (ROADMAP DATA-06) : `notifyPaymentToggled`, seul déclencheur appelé hors `apiCrud`, n'avait pas la garde `isLocalEnv()` ; un test local prévenait la famille. La garde est ajoutée dans `useRentalModals.handleTogglePayment`.
+- **Double clic sur le vote d'une suggestion** (ROADMAP DATA-06) : `SuggestionsPage.handleVote` ignore un second clic tant que le premier vote est en cours (le « lire puis écrire » de `setSuggestionVote` n'est pas atomique ; la contrainte unique `(message_id, member_id)` existe déjà en base).
+
+### Modifié
+
+- `isLocalEnv()` centralisé dans `src/utils/env.ts` (ROADMAP FE-08) : `apiCrud.ts` et `emailNotifications.ts` en avaient chacun une copie au comportement différent (l'email de bienvenue ignorait `VITE_DISABLE_PUSH_IN_DEV`).
+
 ## [0.3.70] - 2026-12-10
 
 ### Corrigé

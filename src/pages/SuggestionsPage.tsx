@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import type { SuggestionCategory, SuggestionMessage, SuggestionsPageProps } from "../types";
 import { getPermissions } from "../services/permissions";
 import { fetchSuggestionMessages, fetchSuggestionVotes } from "../services/api";
@@ -26,6 +26,7 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
   const [deleting, setDeleting] = useState(false);
   const [isEditingMessage, setIsEditingMessage] = useState(false);
   const [isNewTopicFormOpen, setIsNewTopicFormOpen] = useState(false);
+  const pendingVotesRef = useRef(new Set<string>());
   const { error, setError, clearError } = useError();
   const { showToast } = useToast();
 
@@ -131,6 +132,9 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
 
   const handleVote = async (messageId: string) => {
     if (!currentMember) return;
+    // Un double clic lancerait deux « lire puis écrire » concurrents (ROADMAP DATA-06).
+    if (pendingVotesRef.current.has(messageId)) return;
+    pendingVotesRef.current.add(messageId);
     try {
       await setSuggestionVote(messageId, currentMember.id, 1);
       await loadData();
@@ -140,6 +144,8 @@ export const SuggestionsPage = ({ members, currentMember }: SuggestionsPageProps
         message: err instanceof Error ? err.message : "Une erreur est survenue.",
         context: "Vote",
       });
+    } finally {
+      pendingVotesRef.current.delete(messageId);
     }
   };
 

@@ -49,13 +49,7 @@ import type {
 import { notifyNewRental, notifyStatusChange, notifyCompleted, notifyDeletedRental } from "./rentalNotifications";
 import { notifyEmailNewRental, notifyEmailStatusChange, notifyEmailCompleted, notifyEmailDeletedRental } from "./emailNotifications";
 import { SERVICE_ERROR_MESSAGES } from "./messageCatalog";
-
-const isLocalEnv = (): boolean => {
-  if (typeof window === "undefined") return false;
-  const host = window.location.hostname;
-  const explicitToggle = import.meta.env.VITE_DISABLE_PUSH_IN_DEV === "true";
-  return import.meta.env.DEV || explicitToggle || host === "localhost" || host === "127.0.0.1";
-};
+import { isLocalEnv } from "../utils/env";
 
 // ------------------------------------------------------------
 // Member CRUD

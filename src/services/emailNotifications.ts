@@ -17,6 +17,7 @@ import type { EmailTemplate } from "./emailTemplates";
 import { getObserverRecipients } from "../utils/notificationUtils";
 import { formatDate, formatEuro, getDurationDays, pluralize } from "../utils/rentalUtils";
 import { logger } from "./logger";
+import { isLocalEnv } from "../utils/env";
 import type { Rental, RentalStatus } from "../types";
 import { buildRentalGoogleCalendarLink, buildRentalIcsDataUrl, buildRentalIcsPublicUrl } from "./calendarEvent";
 
@@ -291,10 +292,7 @@ export const notifyEmailDeletedRental = async (rental: Rental): Promise<void> =>
  */
 export const notifyEmailMemberAuthorized = (member: { email?: string | null; firstName: string; lastName: string; ownerName?: string }): void => {
   if (!member.email) return;
-  if (typeof window !== "undefined") {
-    const host = window.location.hostname;
-    if (import.meta.env.DEV || host === "localhost" || host === "127.0.0.1") return;
-  }
+  if (isLocalEnv()) return;
   try {
     const template = welcomeTemplate({ firstName: member.firstName, lastName: member.lastName, ownerName: member.ownerName, email: member.email ?? undefined });
     invokeEmailSend({ memberEmails: [], directEmails: [member.email], ...template });
