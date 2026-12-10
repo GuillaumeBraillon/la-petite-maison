@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FinancialCategory, FinancialTransaction, FinancialTransactionType, Member, Rental } from "../../types";
 import { formatCents, formatFinancialAmount, toCents } from "../../services/financialCalculations";
-import { formatDateShort } from "../../utils/rentalUtils";
+import { formatDateShort, getRentalTenantNames } from "../../utils/rentalUtils";
 import { toParisDateString } from "../../utils/parisDate";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -47,9 +47,10 @@ const formatTransactionDate = (value: string | null): string => {
 
 const getRentalDetails = (rental: Rental | undefined, members: Member[]): string | undefined => {
   if (!rental) return undefined;
-  const owner = members.find((member) => member.id === rental.ownerId);
+  const { tenantName, ownerName } = getRentalTenantNames(rental, members);
   const start = formatDateShort(rental.startDate);
-  return `Location de ${owner?.label ?? owner?.firstName ?? "un propriétaire"} — ${start}`;
+  const who = ownerName ? `${tenantName} (propriétaire : ${ownerName})` : (tenantName ?? "un propriétaire");
+  return `Location de ${who} — ${start}`;
 };
 
 const getOwnerLabel = (ownerId: string | undefined, members: Member[]): string | undefined => {

@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.88] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Le bon nom dans les Finances** : dans « Locations à venir » et dans les paiements de location, c'est le nom de la personne qui loue qui s'affiche, avec celui de son propriétaire en dessous.
+
 ## [0.3.87] - 10 décembre 2026
 
 ### Ce qui change pour vous

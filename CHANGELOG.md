@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.88] - 2026-12-10
+
+### Corrigé
+
+- **Finances : nom du propriétaire affiché à la place du membre qui loue** : « Locations à venir » (`ProjectedRentalList`) et le détail des paiements de location (`FinancialTransactionList`) n'affichaient que le propriétaire, même quand la location était faite par un membre « Famille & Amis ». Ils affichent désormais le membre qui loue, puis son propriétaire. Nouvelles fonctions `getMemberDisplayName` et `getRentalTenantNames` (`rentalUtils.ts`), testées.
+
 ## [0.3.87] - 2026-12-10
 
 ### Sécurité

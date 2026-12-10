@@ -1,7 +1,7 @@
 import type { Member } from "../../types";
 import type { ProjectedRental } from "../../services/financialCalculations";
 import { formatCents } from "../../services/financialCalculations";
-import { formatDateShort } from "../../utils/rentalUtils";
+import { formatDateShort, getRentalTenantNames } from "../../utils/rentalUtils";
 import { Card } from "../ui/Card";
 
 interface ProjectedRentalListProps {
@@ -10,8 +10,6 @@ interface ProjectedRentalListProps {
 }
 
 export const ProjectedRentalList = ({ projectedRentals, members }: ProjectedRentalListProps) => {
-  const memberById = new Map(members.map((member) => [member.id, member]));
-
   return (
     <Card>
       <h2 className="text-lg font-semibold text-gray-900">Locations à venir</h2>
@@ -21,11 +19,13 @@ export const ProjectedRentalList = ({ projectedRentals, members }: ProjectedRent
       ) : (
         <ul className="mt-3 divide-y divide-gray-100">
           {projectedRentals.map(({ rental, amountCents }) => {
-            const owner = memberById.get(rental.ownerId);
+            // Le membre qui loue d'abord, puis son propriétaire (comme sur les cartes de location).
+            const { tenantName, ownerName } = getRentalTenantNames(rental, members);
             return (
               <li key={rental.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-gray-900">{owner?.label ?? owner?.firstName ?? "Location"}</p>
+                  <p className="truncate font-medium text-gray-900">{tenantName || "Location"}</p>
+                  {ownerName && <p className="truncate text-xs text-gray-500">Propriétaire : {ownerName}</p>}
                   <p className="text-sm text-gray-600">
                     {formatDateShort(rental.startDate)} · {rental.status === "completed" ? "Séjour terminé, paiement en attente" : "Séjour confirmé"}
                   </p>

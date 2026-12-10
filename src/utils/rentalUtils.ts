@@ -2,7 +2,7 @@
 // rentalUtils.ts — Utilitaires purs pour locations/notifications
 // ============================================================
 
-import type { Rental } from "../types";
+import type { Member, Rental } from "../types";
 
 const toTime = (iso: string): number => new Date(iso).getTime();
 
@@ -98,6 +98,25 @@ export const buildRentalChanges = (previous: Rental, next: Partial<Omit<Rental, 
     }
   }
   return changes;
+};
+
+/** Nom affiché d'un membre : son libellé, sinon prénom + nom. */
+export const getMemberDisplayName = (member: Pick<Member, "label" | "firstName" | "lastName">): string =>
+  member.label || `${member.firstName} ${member.lastName}`.trim();
+
+/**
+ * Qui occupe la maison pour une location : le membre « Famille & Amis » s'il y en a un,
+ * sinon le propriétaire ; `ownerName` est renseigné seulement quand il diffère du locataire.
+ */
+export const getRentalTenantNames = (
+  rental: Pick<Rental, "ownerId" | "subMemberId">,
+  members: Pick<Member, "id" | "label" | "firstName" | "lastName">[]
+): { tenantName?: string; ownerName?: string } => {
+  const owner = members.find((member) => member.id === rental.ownerId);
+  const subMember = rental.subMemberId ? members.find((member) => member.id === rental.subMemberId) : undefined;
+  const ownerName = owner ? getMemberDisplayName(owner) : undefined;
+  if (!subMember) return { tenantName: ownerName };
+  return { tenantName: getMemberDisplayName(subMember), ownerName };
 };
 
 /**

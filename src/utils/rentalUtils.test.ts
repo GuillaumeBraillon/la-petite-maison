@@ -4,6 +4,7 @@ import {
   buildRentalChanges,
   computeRentalTotal,
   getRentalAmountDue,
+  getRentalTenantNames,
   findOverlappingRentals,
   findRentalById,
   getAutoRentalPrice,
@@ -204,5 +205,20 @@ describe("getAutoRentalPrice = auto_rental_price SQL (ROADMAP FIN-01)", () => {
 
   it.each(cases)("du %s au %s pour %i personne(s)", (start, end, guests) => {
     expect(getAutoRentalPrice(start, end, guests)).toBe(sqlAutoRentalPrice(start, end, guests));
+  });
+});
+
+describe("getRentalTenantNames", () => {
+  const members = [
+    { id: "owner-1", label: "", firstName: "Marie", lastName: "Dupont" },
+    { id: "sub-1", label: "Jean", firstName: "Jean", lastName: "Martin" },
+  ];
+
+  it("donne le membre qui loue puis son propriétaire", () => {
+    expect(getRentalTenantNames({ ownerId: "owner-1", subMemberId: "sub-1" }, members)).toEqual({ tenantName: "Jean", ownerName: "Marie Dupont" });
+  });
+
+  it("donne seulement le propriétaire quand il loue lui-même", () => {
+    expect(getRentalTenantNames({ ownerId: "owner-1" }, members)).toEqual({ tenantName: "Marie Dupont" });
   });
 });
