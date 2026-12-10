@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ToastProviderProps } from "../types";
 
 export type ToastVariant = "success" | "error" | "info" | "warning";
@@ -17,8 +17,9 @@ interface ShowToastOptions {
   durationMs?: number;
 }
 
+// ROADMAP PERF-01 : les actions et la liste sont dans deux contextes. Les composants qui
+// appellent `showToast` ne se re-rendent plus à chaque apparition ou disparition de toast.
 interface ToastContextValue {
-  toasts: ToastItem[];
   showToast: (options: ShowToastOptions) => string;
   removeToast: (id: string) => void;
   clearToasts: () => void;
@@ -34,6 +35,7 @@ const createToastId = (): string => {
 };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
+const ToastListContext = createContext<ToastItem[]>([]);
 
 export const ToastProvider = ({ children }: ToastProviderProps) => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -88,7 +90,13 @@ export const ToastProvider = ({ children }: ToastProviderProps) => {
     };
   }, []);
 
-  return <ToastContext.Provider value={{ toasts, showToast, removeToast, clearToasts }}>{children}</ToastContext.Provider>;
+  const actions = useMemo<ToastContextValue>(() => ({ showToast, removeToast, clearToasts }), [showToast, removeToast, clearToasts]);
+
+  return (
+    <ToastContext.Provider value={actions}>
+      <ToastListContext.Provider value={toasts}>{children}</ToastListContext.Provider>
+    </ToastContext.Provider>
+  );
 };
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -99,3 +107,7 @@ export const useToast = (): ToastContextValue => {
   }
   return ctx;
 };
+
+/** Liste des toasts affichés (réservée à `ToastViewport`). */
+// eslint-disable-next-line react-refresh/only-export-components
+export const useToastList = (): ToastItem[] => useContext(ToastListContext);

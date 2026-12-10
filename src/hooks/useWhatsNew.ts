@@ -3,7 +3,7 @@
 // ============================================================
 
 import { useState } from "react";
-import packageJson from "../../package.json";
+import { version as packageVersion } from "../../package.json";
 import { parseWhatsNewVersionsAfter } from "../services/whatsNewParser";
 import type { ParsedChangelog } from "../services/changelogParser";
 
@@ -16,7 +16,7 @@ interface UseWhatsNewReturn {
 }
 
 export const useWhatsNew = (): UseWhatsNewReturn => {
-  const currentVersion = packageJson.version;
+  const currentVersion = packageVersion;
   const lastSeenVersion = localStorage.getItem(STORAGE_KEY);
 
   const isNewVersion = lastSeenVersion !== currentVersion;

@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useToast } from "../../contexts/ToastContext";
+import { useToast, useToastList } from "../../contexts/ToastContext";
 
 const variantClasses: Record<string, string> = {
   success: "border-emerald-200 bg-emerald-50 text-emerald-800",
@@ -9,7 +9,8 @@ const variantClasses: Record<string, string> = {
 };
 
 export const ToastViewport = () => {
-  const { toasts, removeToast } = useToast();
+  const { removeToast } = useToast();
+  const toasts = useToastList();
 
   if (toasts.length === 0) return null;
 

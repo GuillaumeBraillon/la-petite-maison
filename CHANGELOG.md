@@ -5,6 +5,14 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.78] - 2026-12-10
+
+### Performance
+
+- **Toasts sans re-rendu global** (ROADMAP PERF-01) : `ToastContext` sépare les actions (`showToast`, `removeToast`, `clearToasts`, valeur mémoïsée) et la liste des toasts (nouveau contexte lu par `useToastList`, réservé à `ToastViewport`). Afficher ou retirer un toast ne relance plus le rendu de toutes les pages qui appellent `useToast`.
+- **Page publique chargée à la demande** (ROADMAP PERF-01) : `PublicPage` (`/presentation`) est importée avec `lazy` et `importWithReload` ; le bundle principal perd environ 15 Ko.
+- `package.json` est lu par import nommé (`import { version }`) dans `App.tsx` et `useWhatsNew.ts`.
+
 ## [0.3.77] - 2026-12-10
 
 ### Modifié

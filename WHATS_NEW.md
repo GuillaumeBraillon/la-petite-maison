@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.78] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Application plus légère** : la page de présentation de la maison se charge séparément, et l'affichage des messages de confirmation ralentit moins l'application.
+
 ## [0.3.77] - 10 décembre 2026
 
 ### Ce qui change pour vous

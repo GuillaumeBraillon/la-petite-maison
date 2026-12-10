@@ -599,7 +599,8 @@ Points à traiter :
 
 **Performance** · Effort M
 
-- [ ] À faire
+- [x] En partie en 0.3.78 : `PublicPage` chargée à la demande (le reste de l'app reste dans le bundle principal, y compris pour un visiteur de `/presentation`) ; contexte des toasts scindé, donc plus de re-rendu global à chaque toast ; import nommé de la version.
+- [ ] Reste : `schoolHolidaysService` (cache, filtre par dates), `useMemo` des calculs lourds, liens calendrier par carte.
 - **Lazy loading** : `PublicPage` (`/presentation`) n'est pas chargée à la demande. Un visiteur anonyme télécharge toute l'app.
 - **Bundle** : `import packageJson from "../package.json"` embarque le fichier entier, scripts et ref Supabase compris. Utiliser `import { version }`.
 - **`schoolHolidaysService.ts`** : il parcourt tout l'historique des vacances 100 lignes à la fois, de façon séquentielle, à chaque chargement, avec un cache en mémoire seulement. Le filtrer par plage de dates, le mettre en cache dans `localStorage` et partager la promesse en cours.
@@ -672,6 +673,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.78  | PERF-01 (partiel)                           | _à pousser_ | Contexte des toasts scindé (actions mémoïsées / liste) ; `PublicPage` en lazy ; import nommé de la version.                                                                                                                                                  |
 | 2026-12-10 | 0.3.77  | FE-08 (partiel)                             | _à pousser_ | Textes de toast centralisés dans `messageCatalog`, statuts lus depuis `rentalStatus.ts`, `logger` au lieu de `console.error`. Reste : snake_case hors mappers.                                                                                               |
 | 2026-12-10 | 0.3.76  | FE-07                                       | _à pousser_ | Suppression du code mort listé (hook, exports, constante du service worker, appel de hook inutile, doublon `handleSignOut`).                                                                                                                                 |
 | 2026-12-10 | 0.3.75  | FE-05                                       | _à pousser_ | Les formulaires des Suggestions ne vident la saisie qu'en cas de succès (handlers qui renvoient un booléen).                                                                                                                                                 |

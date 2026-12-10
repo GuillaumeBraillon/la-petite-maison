@@ -1,10 +1,10 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { lazy, Suspense, useEffect, useState, useCallback, useRef } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { LayoutDashboard, Users, CalendarDays, List, MessageSquare, Wallet } from "lucide-react";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import type { Member, Rental, RentalStatus, RentalStatusFilter, RentalPaymentFilter, AppShellProps } from "./types";
-import packageJson from "../package.json";
+import { version as appVersion } from "../package.json";
 import { supabase } from "./services/supabaseClient";
 import { fetchCurrentMember, fetchMembers, fetchRentals } from "./services/api";
 import { ErrorProvider, useError } from "./contexts/ErrorContext";
@@ -13,7 +13,6 @@ import { ToastProvider } from "./contexts/ToastContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ErrorModal } from "./components/ui/ErrorModal";
 import { ToastViewport } from "./components/ui/ToastViewport";
-import { PublicPage } from "./pages/PublicPage";
 import { useAuthorization } from "./hooks/useAuthorization";
 import { getAuthProvider } from "./services/authProvider";
 import { LoginScreen } from "./components/Auth/LoginScreen";
@@ -24,6 +23,7 @@ import { LoadingScreen } from "./components/ui/LoadingScreen";
 import { AppShellLayout, type AppNavItem, type AppView } from "./components/app/AppShellLayout";
 import { AppViewRouter } from "./components/app/AppViewRouter";
 import { DebugImpersonationBanner } from "./components/app/DebugImpersonationBanner";
+import { importWithReload } from "./utils/importWithReload";
 import { useWhatsNew } from "./hooks/useWhatsNew";
 import { usePushNotifications } from "./hooks/usePushNotifications";
 
@@ -266,7 +266,7 @@ const AppShell = ({ session }: AppShellProps) => {
         pushSupported={pushSupported}
         pushSubscribed={pushSubscribed}
         isInstallable={isInstallable}
-        appVersion={packageJson.version}
+        appVersion={appVersion}
         onViewChange={handleViewChange}
         onLogout={handleSignOut}
         onInstall={() => {
@@ -452,6 +452,12 @@ const AppRoot = () => {
 // App — wrapper avec providers
 // ------------------------------------------------------------
 
+// ROADMAP PERF-01 : la page publique (/presentation) n'est chargée que si on la visite.
+const PublicPage = lazy(async () => {
+  const module = await importWithReload(() => import("./pages/PublicPage"));
+  return { default: module.PublicPage };
+});
+
 const App = () => {
   const isPublicPath = window.location.pathname === "/presentation";
 
@@ -459,7 +465,13 @@ const App = () => {
     <ErrorBoundary>
       <ErrorProvider>
         <ToastProvider>
-          {isPublicPath ? <PublicPage /> : <AppRoot />}
+          {isPublicPath ? (
+            <Suspense fallback={<LoadingScreen fullScreen />}>
+              <PublicPage />
+            </Suspense>
+          ) : (
+            <AppRoot />
+          )}
           <ToastViewport />
           <Analytics />
           <SpeedInsights />
