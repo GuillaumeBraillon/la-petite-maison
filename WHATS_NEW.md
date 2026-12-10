@@ -3,6 +3,14 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.74] - 10 décembre 2026
+
+### Ce qui change pour vous
+
+- **Finances plus fluides** : après un ajout ou une modification, la page reste en place au lieu de se recharger entièrement.
+- **Filtre conservé** : dans les locations, le filtre par propriétaire ne revient plus à sa valeur par défaut après chaque action.
+- **Après une mise à jour** : ouvrir les Finances dans un onglet resté ouvert recharge simplement l'application au lieu d'afficher une erreur.
+
 ## [0.3.73] - 10 décembre 2026
 
 ### Ce qui change pour vous

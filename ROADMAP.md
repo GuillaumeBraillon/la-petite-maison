@@ -516,7 +516,7 @@ Points à traiter :
 
 **La page Finances perd son état à chaque rafraîchissement** · Effort S
 
-- [ ] À faire
+- [x] Corrigé en 0.3.74 : écran de chargement au premier chargement seulement, `refresh` stable (`currentMember` lu via une ref).
 - **Constat** :
   - `useFinancials` repasse `loading` à `true` à chaque `refresh`, et la page affiche alors `<LoadingScreen />`, ce qui démonte toute la page.
   - Résultats : saisie en ligne perdue, « Historique » refermé, flash après chaque action.
@@ -527,7 +527,7 @@ Points à traiter :
 
 **Le filtre « propriétaire » se réinitialise après chaque action** · Effort S
 
-- [ ] À faire
+- [x] Corrigé en 0.3.74 : l'effet dépend de la valeur par défaut (chaîne), plus de l'objet `currentMember`.
 - **Preuve** : `src/pages/RentalsPage.tsx:104-111`. L'effet dépend de `currentMember`, qui est recréé à chaque `refresh()` (`App.tsx:161`).
 
 ### FE-03
@@ -543,7 +543,7 @@ Points à traiter :
 
 **Écran d'erreur après un déploiement** · Effort S
 
-- [ ] À faire
+- [x] Corrigé en 0.3.74 : `importWithReload` recharge la page une fois si le chunk est introuvable (testé). Le flux « nouvelle version disponible » reste dans PWA-01.
 - **Constat** : un onglet ouvert avant un déploiement demande l'ancien chunk de la page Finances, qui renvoie 404. Il tombe sur l'`ErrorBoundary` racine, et « Réessayer » ne fait rien : `React.lazy` garde la promesse rejetée.
 - **Preuve** : `src/components/app/AppViewRouter.tsx:11-14`.
 - **Correctif** : recharger la page sur une erreur de chunk, et proposer « nouvelle version disponible » (voir PWA-01).
@@ -671,6 +671,7 @@ Points à traiter :
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-10 | 0.3.74  | FE-01, FE-02, FE-04                         | _à pousser_ | Finances : chargement plein écran au premier chargement seulement ; filtre propriétaire stable ; `importWithReload` pour le chunk Finances.                                                                                                                  |
 | 2026-12-10 | 0.3.73  | FIN-05                                      | _à pousser_ | Encart « mouvements sans date » dans le Résumé des Finances (`UndatedTransactionsNotice`), masqué s'il n'y en a aucun.                                                                                                                                       |
 | 2026-12-10 | 0.3.72  | FIN-06 (partiel)                            | _à pousser_ | `isInPeriod` et dates « Retiré le » / nom du `.ics` à l'heure de Paris (`toParisDateString`) ; total arrondi au centime (`computeRentalTotal`). FIN-04 → décision D7.                                                                                        |
 | 2026-12-10 | 0.3.71  | DATA-06, FE-08 (partiel)                    | _à pousser_ | Garde `isLocalEnv()` sur la notification de paiement ; garde double clic sur le vote ; `isLocalEnv` centralisé dans `utils/env.ts`.                                                                                                                          |

@@ -5,6 +5,14 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.74] - 2026-12-10
+
+### Corrigé
+
+- **La page Finances se vidait à chaque action** (ROADMAP FE-01) : `useFinancials` affichait l'écran de chargement à chaque rechargement, ce qui démontait la page (onglet, saisie, historique ouvert perdus). L'écran n'apparaît plus qu'au premier chargement ; `currentMember` est lu via une ref, pour que le rafraîchissement du jeton ne relance plus le chargement.
+- **Le filtre « propriétaire » des locations se réinitialisait après chaque action** (ROADMAP FE-02) : l'effet de `RentalsPage` dépendait de l'objet `currentMember`, recréé à chaque rechargement ; il dépend maintenant de la valeur par défaut calculée (une chaîne).
+- **Écran d'erreur après un déploiement** (ROADMAP FE-04) : nouvelle fonction `importWithReload` (`src/utils/importWithReload.ts`), utilisée pour le chargement différé de `FinancialsPage`. Si l'ancien fichier JS n'existe plus, la page se recharge une fois ; un second échec dans les 10 secondes remonte normalement (pas de boucle). Tests ajoutés.
+
 ## [0.3.73] - 2026-12-10
 
 ### Corrigé

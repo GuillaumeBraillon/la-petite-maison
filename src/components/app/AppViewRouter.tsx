@@ -7,9 +7,10 @@ import { RentalsPage } from "../../pages/RentalsPage";
 import type { AppView } from "./AppShellLayout";
 import { SuggestionsPage } from "../../pages/SuggestionsPage";
 import { LoadingScreen } from "../ui/LoadingScreen";
+import { importWithReload } from "../../utils/importWithReload";
 
 const FinancialsPage = lazy(async () => {
-  const module = await import("../../pages/FinancialsPage");
+  const module = await importWithReload(() => import("../../pages/FinancialsPage"));
   return { default: module.FinancialsPage };
 });
 

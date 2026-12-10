@@ -97,18 +97,20 @@ export const RentalsPage = ({
     if (currentMember.role === "sub_member" && currentMember.ownerId) return currentMember.ownerId;
     return "all";
   };
+  // ROADMAP FE-02 : une valeur simple, pas l'objet `currentMember`, recréé à chaque
+  // rechargement des données : sinon le filtre choisi se réinitialisait après chaque action.
+  const defaultFilter = defaultOwnerFilter();
   const [ownerFilter, setOwnerFilter] = useState<OwnerFilter>(
-    initialOwnerFilter !== undefined && initialOwnerFilter !== "all" ? initialOwnerFilter : defaultOwnerFilter()
+    initialOwnerFilter !== undefined && initialOwnerFilter !== "all" ? initialOwnerFilter : defaultFilter
   );
 
   useEffect(() => {
     if (initialOwnerFilter !== undefined && initialOwnerFilter !== "all") {
       setOwnerFilter(initialOwnerFilter);
     } else {
-      setOwnerFilter(defaultOwnerFilter());
+      setOwnerFilter(defaultFilter);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialOwnerFilter, currentMember]);
+  }, [initialOwnerFilter, defaultFilter]);
 
   const ownerOptions = [{ value: "all", label: "Tous propriétaires" }].concat(
     members
