@@ -24,6 +24,7 @@ const ERROR_FALLBACK = "Erreur lors du chargement des notifications.";
 export const useUserNotifications = (): UseUserNotificationsReturn => {
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -32,33 +33,37 @@ export const useUserNotifications = (): UseUserNotificationsReturn => {
     if (!userId) {
       setNotifications([]);
       setTotalCount(0);
+      setUnreadCount(0);
       setLoading(false);
       return;
     }
 
     setLoading(true);
     try {
-      const {
-        data,
-        error: fetchError,
-        count,
-      } = await supabase
-        .from("user_notifications")
-        .select("id,user_id,type,title,body,url,is_read,created_at", { count: "exact" })
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(8);
+      // Les non lues sont comptées en base : la liste ne contient que les 8 dernières (AUDIT M13).
+      const [{ data, error: fetchError, count }, { error: unreadError, count: unread }] = await Promise.all([
+        supabase
+          .from("user_notifications")
+          .select("id,user_id,type,title,body,url,is_read,created_at", { count: "exact" })
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(8),
+        supabase.from("user_notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("is_read", false),
+      ]);
 
       if (fetchError) throw fetchError;
+      if (unreadError) throw unreadError;
 
       const mapped = ((data ?? []) as DbUserNotification[]).map(mapUserNotificationFromDb);
 
       setNotifications(mapped);
       setTotalCount(count ?? mapped.length);
+      setUnreadCount(unread ?? 0);
       setError(null);
     } catch (err: unknown) {
       setNotifications([]);
       setTotalCount(0);
+      setUnreadCount(0);
       setError(getErrorMessage(err, ERROR_FALLBACK));
     } finally {
       setLoading(false);
@@ -160,6 +165,7 @@ export const useUserNotifications = (): UseUserNotificationsReturn => {
         if (updateError) throw updateError;
 
         setNotifications((prev) => prev.map((item) => (item.id === id ? { ...item, isRead: true } : item)));
+        setUnreadCount((prev) => Math.max(0, prev - 1));
         broadcastNotificationsUpdated();
       } catch (err: unknown) {
         setError(getErrorMessage(err, ERROR_FALLBACK));
@@ -169,7 +175,7 @@ export const useUserNotifications = (): UseUserNotificationsReturn => {
   );
 
   const markAllAsRead = useCallback(async (): Promise<void> => {
-    if (!userId || notifications.every((item) => item.isRead)) return;
+    if (!userId || unreadCount === 0) return;
 
     try {
       const { error: updateError } = await supabase.from("user_notifications").update({ is_read: true }).eq("user_id", userId).eq("is_read", false);
@@ -177,11 +183,12 @@ export const useUserNotifications = (): UseUserNotificationsReturn => {
       if (updateError) throw updateError;
 
       setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
+      setUnreadCount(0);
       broadcastNotificationsUpdated();
     } catch (err: unknown) {
       setError(getErrorMessage(err, ERROR_FALLBACK));
     }
-  }, [notifications, userId, broadcastNotificationsUpdated]);
+  }, [unreadCount, userId, broadcastNotificationsUpdated]);
 
   const deleteNotification = useCallback(
     async (id: string): Promise<void> => {
@@ -250,7 +257,7 @@ export const useUserNotifications = (): UseUserNotificationsReturn => {
   return {
     notifications,
     totalCount,
-    unreadCount: notifications.filter((item) => !item.isRead).length,
+    unreadCount,
     loading,
     error,
     refresh,

@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.132] - 24 décembre 2026
+
+- 🔔 Le nombre de notifications non lues est maintenant exact, même quand il y en a beaucoup.
+- 👥 Membres : le compteur suit les filtres, et il faut choisir un propriétaire avant d'autoriser une personne « Famille & Amis ».
+- 🗑️ Si une suppression n'a pas pu se faire, l'application le signale.
+
 ## [0.3.131] - 24 décembre 2026
 
 - 📅 Formulaire de location : les dates s'appellent maintenant « Arrivée » et « Départ », avec le jour écrit en toutes lettres.

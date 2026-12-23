@@ -55,11 +55,16 @@ export const MemberForm = ({
     setErrors((prev) => ({ ...prev, [key]: undefined }));
   };
 
-  const validate = (): boolean => {
+  /** `isAllowed` : accès du membre une fois enregistré. */
+  const validate = (isAllowed: boolean): boolean => {
     const next: typeof errors = {};
     if (!values.firstName.trim()) next.firstName = "Le prénom est requis.";
     if (!values.lastName.trim()) next.lastName = "Le nom est requis.";
     if (!values.label.trim()) next.label = "Le libellé est requis.";
+    // Sans propriétaire parent, un membre « Famille & Amis » autorisé ne pourrait rien réserver (AUDIT M11).
+    if (isAllowed && buildSubmitValues().role === "sub_member" && !values.ownerId) {
+      next.ownerId = "Choisissez un propriétaire : sans lui, ce membre ne pourrait rien réserver.";
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -81,7 +86,7 @@ export const MemberForm = ({
   };
 
   const handleToggleAllowed = async (checked: boolean) => {
-    if (!onToggleAuthorization || !validate()) return;
+    if (!onToggleAuthorization || !validate(checked)) return;
     // La case ne change pas avant l'enregistrement : en cas d'échec, elle reste fidèle à la base.
     setIsAuthorizing(true);
     try {
@@ -93,7 +98,7 @@ export const MemberForm = ({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (!validate(values.isAllowed)) return;
     setLoading(true);
     try {
       await onSubmit(buildSubmitValues());
@@ -103,7 +108,7 @@ export const MemberForm = ({
   };
 
   const handleAuthorize = async () => {
-    if (!onAuthorize || !values.email || !validate()) return;
+    if (!onAuthorize || !values.email || !validate(true)) return;
     setIsAuthorizing(true);
     try {
       await onAuthorize({ ...buildSubmitValues(), isAllowed: true });
@@ -181,6 +186,8 @@ export const MemberForm = ({
           value={values.ownerId ?? ""}
           onChange={(e) => set("ownerId", e.target.value || undefined)}
           placeholder="Sélectionner un propriétaire"
+          error={errors.ownerId}
+          hint="Obligatoire pour autoriser l'accès à l'application."
           disabled={!canEdit}
         >
           {ownerCandidates.map((m) => (

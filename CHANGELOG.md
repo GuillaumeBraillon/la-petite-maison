@@ -5,6 +5,20 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.132] - 2026-12-24
+
+### Corrigé
+
+- **Autoriser un membre « Famille & Amis »** (AUDIT M11) : le propriétaire parent est obligatoire. Sans lui, le membre pouvait se connecter mais ne pouvait rien réserver. Une fiche sans accès peut toujours être enregistrée sans propriétaire.
+- **Suppressions refusées par la base** (AUDIT M12) : elles sont signalées pour les versements récurrents, les photos de la page publique et les suggestions, au lieu d'être annoncées comme réussies (`deleteRowOrThrow`). Le fichier d'une photo n'est retiré qu'une fois sa ligne supprimée.
+- **Notifications non lues** (AUDIT M13) : elles sont comptées en base, et non plus parmi les 8 dernières. « Tout marquer lu » fonctionne aussi quand les non lues sont plus anciennes.
+- **Recherche d'un membre par email** (AUDIT M14) : comparaison exacte. Un `_` dans une adresse n'est plus traité comme un joker.
+- **Compteur de la page Membres** (AUDIT M15) : il suit la liste filtrée (« 1 membre sur 3 »).
+
+### Tests
+
+- 7 tests : suppressions refusées, propriétaire obligatoire, compteurs. Total : 513 tests.
+
 ## [0.3.131] - 2026-12-24
 
 ### Corrigé

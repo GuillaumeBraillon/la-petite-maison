@@ -83,6 +83,7 @@ describe("MembersPage : autorisation d'un membre (AUDIT I2)", () => {
     vi.mocked(updateMember).mockRejectedValue(new Error("Réseau indisponible"));
     renderPage(pending);
     openEdit();
+    fireEvent.change(screen.getByLabelText(/Propriétaire parent/), { target: { value: "owner-1" } });
     fireEvent.click(accessCheckbox());
 
     await waitFor(() => expect(accessCheckbox()).toHaveProperty("disabled", false));
@@ -98,6 +99,7 @@ describe("MembersPage : autorisation d'un membre (AUDIT I2)", () => {
     await user.type(screen.getByLabelText(/^Prénom/), "Nicole");
     await user.type(screen.getByLabelText(/^Nom/), "Dupont");
     await user.type(screen.getByLabelText(/^Email/), email);
+    fireEvent.change(screen.getByLabelText(/Propriétaire parent/), { target: { value: "owner-1" } });
     await user.click(screen.getByRole("button", { name: /Créer et autoriser/ }));
   };
 
@@ -116,5 +118,21 @@ describe("MembersPage : autorisation d'un membre (AUDIT I2)", () => {
 
     expect(createMember).not.toHaveBeenCalled();
     expect(updateMember).not.toHaveBeenCalled();
+  });
+
+  it("un membre « Famille & Amis » ne peut pas être autorisé sans propriétaire (AUDIT M11)", async () => {
+    renderPage(pending);
+    openEdit();
+    fireEvent.click(accessCheckbox());
+
+    expect(await screen.findByText(/Choisissez un propriétaire/)).toBeTruthy();
+    expect(updateMember).not.toHaveBeenCalled();
+  });
+
+  it("le compteur suit la liste filtrée (AUDIT M15)", () => {
+    renderPage(allowed);
+    expect(screen.getByText("3 membres")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Profil"), { target: { value: "sub_member" } });
+    expect(screen.getByText("1 membre sur 3")).toBeTruthy();
   });
 });

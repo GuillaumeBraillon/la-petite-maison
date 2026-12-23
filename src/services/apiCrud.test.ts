@@ -11,6 +11,7 @@ const db = vi.hoisted(() => ({
   /** Lignes renvoyées par `delete().select()` */
   deleteResult: { data: [] as unknown[], error: null as unknown },
   isDelete: false,
+  removeFile: vi.fn(async () => ({ error: null })),
 }));
 
 vi.mock("./supabaseClient", () => {
@@ -32,7 +33,7 @@ vi.mock("./supabaseClient", () => {
     maybeSingle: async () => db.result,
     single: async () => db.readResult,
   };
-  return { supabase: { from: () => builder } };
+  return { supabase: { from: () => builder, storage: { from: () => ({ remove: db.removeFile }) } } };
 });
 
 vi.mock("./rentalNotifications", () => ({
@@ -49,7 +50,7 @@ vi.mock("./emailNotifications", () => ({
   notifyEmailDeletedRental: vi.fn(),
 }));
 
-const { deleteMember, deleteRental, updateRental } = await import("./apiCrud");
+const { deleteMember, deleteOwnerContributionSchedule, deletePublicPageImage, deleteRental, deleteSuggestionMessage, updateRental } = await import("./apiCrud");
 const { notifyDeletedRental, notifyStatusChange } = await import("./rentalNotifications");
 const { SERVICE_ERROR_MESSAGES } = await import("./messageCatalog");
 
@@ -144,5 +145,30 @@ describe("deleteMember", () => {
   it("signale une suppression refusée par la base au lieu d'annoncer un succès", async () => {
     db.deleteResult = { data: [], error: null };
     await expect(deleteMember("m-1")).rejects.toThrow(SERVICE_ERROR_MESSAGES.memberNotDeleted);
+  });
+});
+
+describe("suppressions refusées par la base (AUDIT M12)", () => {
+  const image = { id: "img-1", storagePath: "a.png", publicUrl: "", position: 0, createdAt: "2026-01-01T00:00:00.000Z" };
+
+  beforeEach(() => {
+    db.isDelete = false;
+    db.removeFile.mockClear();
+  });
+
+  it.each([
+    ["échéancier", () => deleteOwnerContributionSchedule("s-1"), SERVICE_ERROR_MESSAGES.contributionScheduleNotDeleted],
+    ["photo", () => deletePublicPageImage(image), SERVICE_ERROR_MESSAGES.publicPageImageNotDeleted],
+    ["suggestion", () => deleteSuggestionMessage("m-1"), SERVICE_ERROR_MESSAGES.suggestionNotDeleted],
+  ])("%s : signalée, sans effacer de fichier", async (_label, remove, message) => {
+    db.deleteResult = { data: [], error: null };
+    await expect(remove()).rejects.toThrow(message);
+    expect(db.removeFile).not.toHaveBeenCalled();
+  });
+
+  it("une photo vraiment supprimée retire aussi son fichier", async () => {
+    db.deleteResult = { data: [{ id: "img-1" }], error: null };
+    await deletePublicPageImage(image);
+    expect(db.removeFile).toHaveBeenCalledWith(["a.png"]);
   });
 });

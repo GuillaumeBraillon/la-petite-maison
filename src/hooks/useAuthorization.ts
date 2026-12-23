@@ -126,7 +126,7 @@ export const useAuthorization = (session: Session | null) => {
           const { data: byEmail, error: byEmailError } = await supabase
             .from("members")
             .select(MEMBER_ACCESS_COLUMNS)
-            .ilike("email", normalizedEmail)
+            .eq("email", normalizedEmail)
             .maybeSingle();
 
           if (byEmailError && byEmailError.code !== NOT_FOUND_ERROR_CODE) {

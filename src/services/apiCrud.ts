@@ -78,7 +78,7 @@ export const recordMemberLogin = async (user: User): Promise<void> => {
         authProvider: getAuthProvider(user) ?? undefined,
       })
     )
-    .ilike("email", normalizedEmail);
+    .eq("email", normalizedEmail);
 
   if (error) throw error;
 };
@@ -92,7 +92,7 @@ export const createMember = async (member: Omit<Member, "id" | "createdAt" | "up
     const normalizedEmail = member.email?.trim().toLowerCase();
 
     if (isConflict && normalizedEmail) {
-      const { data: existingMember, error: existingMemberError } = await supabase.from("members").select("*").ilike("email", normalizedEmail).maybeSingle();
+      const { data: existingMember, error: existingMemberError } = await supabase.from("members").select("*").eq("email", normalizedEmail).maybeSingle();
 
       if (existingMemberError) {
         throw existingMemberError;
@@ -126,15 +126,22 @@ export const updateMember = async (id: string, updates: Partial<Omit<Member, "id
   return mapMemberFromDb(data as DbMember);
 };
 
-export const deleteMember = async (id: string): Promise<void> => {
-  // Sous RLS, une suppression refusée ne supprime rien sans lever d'erreur (comme deleteRental).
-  const { data: deletedRows, error } = await supabase.from("members").delete().eq("id", id).select("id");
+/**
+ * Supprime une ligne et vérifie qu'elle l'est vraiment : sous RLS, une suppression refusée
+ * ne supprime rien sans lever d'erreur (AUDIT M12).
+ */
+const deleteRowOrThrow = async (
+  table: "members" | "owner_contribution_schedules" | "public_page_images" | "feedback_messages",
+  id: string,
+  notDeletedMessage: string
+): Promise<void> => {
+  const { data: deletedRows, error } = await supabase.from(table).delete().eq("id", id).select("id");
 
   if (error) throw error;
-  if (!deletedRows || deletedRows.length === 0) {
-    throw new Error(SERVICE_ERROR_MESSAGES.memberNotDeleted);
-  }
+  if (!deletedRows || deletedRows.length === 0) throw new Error(notDeletedMessage);
 };
+
+export const deleteMember = (id: string): Promise<void> => deleteRowOrThrow("members", id, SERVICE_ERROR_MESSAGES.memberNotDeleted);
 
 // ------------------------------------------------------------
 // Rental CRUD
@@ -311,11 +318,8 @@ export const updateOwnerContributionSchedule = async (
   return mapOwnerContributionScheduleFromDb(data as DbOwnerContributionSchedule);
 };
 
-export const deleteOwnerContributionSchedule = async (id: string): Promise<void> => {
-  const { error } = await supabase.from("owner_contribution_schedules").delete().eq("id", id);
-
-  if (error) throw error;
-};
+export const deleteOwnerContributionSchedule = (id: string): Promise<void> =>
+  deleteRowOrThrow("owner_contribution_schedules", id, SERVICE_ERROR_MESSAGES.contributionScheduleNotDeleted);
 
 export const setOwnerContributionScheduleActive = async (id: string, isActive: boolean): Promise<OwnerContributionSchedule> => {
   const { data, error } = await supabase.from("owner_contribution_schedules").update({ is_active: isActive }).eq("id", id).select().single();
@@ -377,9 +381,8 @@ export const uploadPublicPageImage = async (file: File, caption?: string): Promi
 };
 
 export const deletePublicPageImage = async (image: PublicPageImage): Promise<void> => {
-  const { error: dbError } = await supabase.from("public_page_images").delete().eq("id", image.id);
-
-  if (dbError) throw dbError;
+  // Le fichier n'est retiré qu'une fois la ligne vraiment supprimée.
+  await deleteRowOrThrow("public_page_images", image.id, SERVICE_ERROR_MESSAGES.publicPageImageNotDeleted);
 
   const { error: storageError } = await supabase.storage.from("public-page-images").remove([image.storagePath]);
 
@@ -410,11 +413,7 @@ export const updateSuggestionMessage = async (id: string, body: string): Promise
   return mapSuggestionMessageFromDb(data as DbFeedbackMessage);
 };
 
-export const deleteSuggestionMessage = async (id: string): Promise<void> => {
-  const { error } = await supabase.from("feedback_messages").delete().eq("id", id);
-
-  if (error) throw error;
-};
+export const deleteSuggestionMessage = (id: string): Promise<void> => deleteRowOrThrow("feedback_messages", id, SERVICE_ERROR_MESSAGES.suggestionNotDeleted);
 
 /**
  * Vote sur un message ou une réponse.

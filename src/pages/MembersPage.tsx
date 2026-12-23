@@ -226,7 +226,8 @@ export const MembersPage = () => {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Membres</h1>
           <p className="text-sm text-gray-500 mt-1">
-            {members.length} membre{members.length !== 1 ? "s" : ""}
+            {filteredMembers.length} membre{filteredMembers.length !== 1 ? "s" : ""}
+            {filteredMembers.length !== visibleMembers.length && ` sur ${visibleMembers.length}`}
           </p>
         </div>
         {permissions.createMembers && (

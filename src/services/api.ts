@@ -56,7 +56,7 @@ export const fetchCurrentMember = async (session: Session): Promise<Member | nul
 
   if (!normalizedEmail) return null;
 
-  const { data: byEmail, error: byEmailError } = await supabase.from("members").select("*").ilike("email", normalizedEmail).maybeSingle();
+  const { data: byEmail, error: byEmailError } = await supabase.from("members").select("*").eq("email", normalizedEmail).maybeSingle();
 
   if (byEmailError) throw byEmailError;
   if (!byEmail) return null;
