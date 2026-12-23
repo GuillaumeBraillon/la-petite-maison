@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
-import type { Member } from "../types";
+import type { Member, MemberFormValues } from "../types";
 import { useAppDataContext } from "../contexts/AppDataContext";
 import { getPermissions } from "../services/permissions";
 import { MemberList } from "../components/members/MemberList";
@@ -132,50 +132,60 @@ export const MembersPage = () => {
     }
   };
 
-  const handleAuthorizeFromForm = async (email: string, values: Omit<Member, "id" | "createdAt" | "updatedAt">) => {
-    const isProfileComplete = values.label.trim().length > 0 && values.firstName.trim().length > 0 && values.lastName.trim().length > 0;
+  /** Email de bienvenue, avec le propriétaire qui vient d'être enregistré sur la fiche. */
+  const sendWelcomeEmail = (member: Member) => {
+    if (!member.email) return;
+    const owner = member.role === "sub_member" ? members.find((candidate) => candidate.id === member.ownerId) : undefined;
+    void notifyEmailMemberAuthorized({
+      email: member.email,
+      firstName: member.firstName,
+      lastName: member.lastName,
+      ownerName: owner ? `${owner.firstName} ${owner.lastName}`.trim() : undefined,
+    });
+  };
 
-    if (!isProfileComplete) {
-      setError({
-        message: "Complétez prénom, nom et libellé avant autorisation.",
-        context: "Autorisation utilisateur",
-      });
+  const handleAuthorizeFromForm = async (values: MemberFormValues) => {
+    const email = values.email?.trim().toLowerCase();
+    // Une fiche déjà autorisée n'est jamais écrasée par une création (ROADMAP SEC-03).
+    // `createMember` complète une demande en attente qui a le même email.
+    if (members.some((member) => member.isAllowed && member.email?.toLowerCase() === email)) {
+      setError({ message: "Un membre autorisé utilise déjà cet email.", context: "Autorisation utilisateur" });
       return;
     }
 
     try {
-      // Chercher si le membre existe déjà en DB
-      let m = members.find((member) => member.email === email);
-
-      if (!m) {
-        // Créer le nouveau membre d'abord
-        m = await createMember(values);
-      } else {
-        // Ou le modifier s'il existe
-        m = await updateMember(m.id, values);
-      }
-
-      // Puis l'autoriser
-      await updateMember(m.id, { isAllowed: true });
-      const ownerForWelcome = values.ownerId ? members.find((mb) => mb.id === values.ownerId) : undefined;
-      const ownerNameForWelcome = ownerForWelcome ? `${ownerForWelcome.firstName} ${ownerForWelcome.lastName}`.trim() : undefined;
-      void notifyEmailMemberAuthorized({
-        email: m.email,
-        firstName: values.firstName.trim(),
-        lastName: values.lastName.trim(),
-        ownerName: ownerNameForWelcome,
-      });
+      const created = await createMember(values);
+      sendWelcomeEmail(created);
       await onRefresh();
       closeModal();
-      const authorizedToast = TOAST_MESSAGES.member.authorized(`${values.firstName} ${values.lastName}`);
       showToast({
         variant: "success",
-        ...authorizedToast,
+        ...TOAST_MESSAGES.member.authorized(`${created.firstName} ${created.lastName}`),
       });
     } catch (err) {
       setError({
         message: err instanceof Error ? err.message : "Une erreur est survenue.",
         context: "Autorisation utilisateur",
+      });
+    }
+  };
+
+  const handleToggleAuthorization = async (isAllowed: boolean, values: MemberFormValues) => {
+    if (!editing) return;
+
+    try {
+      const updated = await updateMember(editing.id, { ...values, isAllowed });
+      if (isAllowed) sendWelcomeEmail(updated);
+      await onRefresh();
+      closeModal();
+      showToast({
+        variant: "success",
+        ...TOAST_MESSAGES.member.authUpdated(isAllowed),
+      });
+    } catch (err) {
+      setError({
+        message: err instanceof Error ? err.message : "Une erreur est survenue.",
+        context: "Modification de l'autorisation",
       });
     }
   };
@@ -302,58 +312,7 @@ export const MembersPage = () => {
           canChangeRole={permissions.changeMemberRoles}
           onSubmit={handleSubmit}
           onAuthorize={handleAuthorizeFromForm}
-          onToggleAuthorization={
-            editing
-              ? async (isAllowed: boolean, values: Omit<Member, "id" | "createdAt" | "updatedAt">) => {
-                  try {
-                    if (isAllowed) {
-                      const isProfileComplete = values.label.trim().length > 0 && values.firstName.trim().length > 0 && values.lastName.trim().length > 0;
-
-                      if (!isProfileComplete) {
-                        setError({
-                          message: "Complétez prénom, nom et libellé avant autorisation.",
-                          context: "Modification de l'autorisation",
-                        });
-                        return;
-                      }
-                    }
-
-                    const authorizationPayload: Partial<Omit<Member, "id" | "createdAt" | "updatedAt">> = isAllowed
-                      ? {
-                          isAllowed: true,
-                          label: values.label.trim(),
-                          firstName: values.firstName.trim(),
-                          lastName: values.lastName.trim(),
-                        }
-                      : { isAllowed: false };
-
-                    await updateMember(editing.id, authorizationPayload);
-                    if (isAllowed && editing.email) {
-                      const ownerForWelcome = values.ownerId ? members.find((mb) => mb.id === values.ownerId) : undefined;
-                      const ownerNameForWelcome = ownerForWelcome ? `${ownerForWelcome.firstName} ${ownerForWelcome.lastName}`.trim() : undefined;
-                      void notifyEmailMemberAuthorized({
-                        email: editing.email,
-                        firstName: values.firstName.trim(),
-                        lastName: values.lastName.trim(),
-                        ownerName: ownerNameForWelcome,
-                      });
-                    }
-                    await onRefresh();
-                    closeModal();
-                    const authUpdatedToast = TOAST_MESSAGES.member.authUpdated(isAllowed);
-                    showToast({
-                      variant: "success",
-                      ...authUpdatedToast,
-                    });
-                  } catch (err) {
-                    setError({
-                      message: err instanceof Error ? err.message : "Une erreur est survenue.",
-                      context: "Modification de l'autorisation",
-                    });
-                  }
-                }
-              : undefined
-          }
+          onToggleAuthorization={editing ? handleToggleAuthorization : undefined}
           onCancel={closeModal}
           submitLabel={editing ? "Enregistrer" : "Créer"}
         />

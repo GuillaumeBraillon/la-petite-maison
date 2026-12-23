@@ -2,7 +2,7 @@
 
 Audit du 23 décembre 2026, version 0.3.124 (commit `850e6ffe`). Il reprend les points encore ouverts de l'audit d'août (supprimé, conservé dans l'historique git) et de [ROADMAP.md](ROADMAP.md).
 
-> **Suivi (23/12/2026) :** C1 et I1 corrigés en 0.3.125, I3 et I4 en 0.3.126, I6 et I12 en 0.3.127 (I6 : fonction `inactive-login-reminder` à redéployer ; I12 : les tests RLS restent séparés de la CI). La migration `20261223120000` est appliquée à la production ; elle verrouille aussi dans la base les locations terminées ou payées (D8) et vide le total périmé quand un non-validateur change un séjour. Les descriptions ci-dessous datent d'avant les corrections. Le refus décrit en C1 a été confirmé par les tests RLS, lancés depuis (83 vérifications réussies).
+> **Suivi (23/12/2026) :** C1 et I1 corrigés en 0.3.125, I3 et I4 en 0.3.126, I2 et I9 en 0.3.128 (I9 : migration `20261223180000` à appliquer pour les adresses existantes), I6 et I12 en 0.3.127 (I6 : fonction `inactive-login-reminder` à redéployer ; I12 : les tests RLS restent séparés de la CI). La migration `20261223120000` est appliquée à la production ; elle verrouille aussi dans la base les locations terminées ou payées (D8) et vide le total périmé quand un non-validateur change un séjour. Les descriptions ci-dessous datent d'avant les corrections. Le refus décrit en C1 a été confirmé par les tests RLS, lancés depuis (83 vérifications réussies).
 
 Effort : **S** = moins d'une demi-journée, **M** = 1 à 2 jours, **L** = plus.
 
@@ -97,7 +97,7 @@ const [isTotalLocked, setIsTotalLocked] = useState(() => {
 
 Contrôler ensuite les locations terminées dont le total diffère de « tarif + électricité ».
 
-#### I2. Autoriser un membre perd les autres modifications du formulaire · S
+#### ✅ I2. Autoriser un membre perd les autres modifications du formulaire · S
 
 - **Où** : [MembersPage.tsx:321-342](src/pages/MembersPage.tsx#L321-L342)
 - **Problème** : cocher « Accès autorisé » enregistre seulement l'accès, le libellé, le prénom et le nom, puis ferme la fenêtre. Le rôle, le propriétaire parent, l'email, l'adresse et le statut Validateur modifiés juste avant sont perdus.
@@ -151,7 +151,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 - **Conséquence** : avec un mauvais réseau, un membre déjà autorisé lit « Un administrateur doit maintenant autoriser votre accès ».
 - **Correction** : distinguer « erreur » de « refusé » et afficher un écran « Connexion impossible » avec « Réessayer ».
 
-#### I9. Une majuscule dans l'email d'un membre empêche l'envoi de ses emails · S
+#### ✅ I9. Une majuscule dans l'email d'un membre empêche l'envoi de ses emails · S
 
 - **Où** : [apiMappers.ts:88-90](src/services/apiMappers.ts#L88-L90), [send-email/index.ts:199](supabase/functions/send-email/index.ts#L199)
 - **Problème** : l'email saisi garde ses majuscules, mais `send-email` cherche en minuscules avec une comparaison exacte. Elle répond « 200, 0 envoyé ».
@@ -220,7 +220,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 
 1. ✅ **C1** : fait en 0.3.125.
 2. ✅ **I1** : corrigé en 0.3.125. Reste à contrôler les locations existantes (S).
-3. **I2 et I9** : fiabiliser l'autorisation des membres et l'email de bienvenue (S).
+3. ✅ **I2 et I9** : corrigés en 0.3.128. Reste à appliquer la migration des adresses (S).
 4. **I11** : protéger la suppression des photos (S).
 5. ✅ **I6 et I12** : corrigés en 0.3.127. Reste à redéployer la fonction de relance (S).
 6. ✅ **I3, I4 et DATA-13** : fait en 0.3.126, migration appliquée.

@@ -55,6 +55,10 @@ describe("mapMemberFromDb / mapMemberToDb", () => {
     expect(mapMemberToDb({ email: undefined }).email).toBeNull();
   });
 
+  it("enregistre l'email en minuscules, sans espaces autour (AUDIT I9)", () => {
+    expect(mapMemberToDb({ email: " Nicole.Dupont@Example.COM " }).email).toBe("nicole.dupont@example.com");
+  });
+
   it("n'inclut pas les champs absents d'une mise à jour partielle", () => {
     expect(mapMemberToDb({ firstName: "Jeanne" })).toEqual({ first_name: "Jeanne" });
   });

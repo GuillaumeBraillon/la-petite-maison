@@ -5,6 +5,23 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.128] - 2026-12-23
+
+### Corrigé
+
+- **Autoriser un membre, ou retirer son accès, enregistre tout le formulaire** (AUDIT I2). Le rôle, le statut Validateur, le propriétaire parent, l'email et l'adresse modifiés juste avant étaient perdus. L'email de bienvenue cite le propriétaire réellement enregistré.
+- **Case « Accès autorisé »** : si l'enregistrement échoue, elle garde l'état réel au lieu de rester cochée.
+- **« Créer et autoriser »** : création et autorisation en une seule écriture. L'email d'un membre déjà autorisé est refusé, au lieu d'écraser sa fiche.
+- **Emails des membres toujours en minuscules** (AUDIT I9) : avec une majuscule, l'email de bienvenue et les notifications n'étaient pas envoyés, sans alerte.
+
+### Base de données
+
+- Migration `20261223180000_lowercase_member_emails.sql`, **à appliquer à la production** (`npm run supabase:push`) : met en minuscules les emails déjà enregistrés. Aucun changement de schéma.
+
+### Tests
+
+- `MembersPage.test.tsx` (6 tests) et un test du mapper. Total : 474 tests.
+
 ## [0.3.127] - 2026-12-23
 
 ### Corrigé

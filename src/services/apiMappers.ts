@@ -86,7 +86,8 @@ export const mapMemberToDb = (member: Partial<Omit<Member, "id" | "createdAt" | 
     // 'email' in member distingue "champ absent d'un update partiel" (pas inclus)
     // de "champ undefined dans un create" → on envoie null pour insérer NULL en DB
     ...("email" in member && {
-      email: normalizeOptionalTextToNull(member.email),
+      // Toujours en minuscules : send-email compare les adresses à l'identique (AUDIT I9).
+      email: normalizeOptionalTextToNull(member.email)?.toLowerCase() ?? null,
     }),
     ...("authProvider" in member && {
       auth_provider: normalizeOptionalTextToNull(member.authProvider),

@@ -94,7 +94,9 @@ export interface MemberFormProps {
   /** Rôle et statut « Validateur » modifiables (admin uniquement, décision D6). */
   canChangeRole?: boolean;
   onSubmit: (values: MemberFormValues) => Promise<void>;
-  onAuthorize?: (email: string, values: MemberFormValues) => Promise<void>;
+  /** Crée le membre et l'autorise, en une fois. */
+  onAuthorize?: (values: MemberFormValues) => Promise<void>;
+  /** Autorise ou retire l'accès, et enregistre aussi tout le formulaire. */
   onToggleAuthorization?: (isAllowed: boolean, values: MemberFormValues) => Promise<void>;
   onCancel: () => void;
   submitLabel?: string;

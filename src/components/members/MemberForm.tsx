@@ -55,28 +55,6 @@ export const MemberForm = ({
     setErrors((prev) => ({ ...prev, [key]: undefined }));
   };
 
-  const handleToggleAllowed = async (checked: boolean) => {
-    if (checked) {
-      const profileComplete = values.label.trim().length > 0 && values.firstName.trim().length > 0 && values.lastName.trim().length > 0;
-
-      if (!profileComplete) {
-        validate();
-        return;
-      }
-    }
-
-    set("isAllowed", checked);
-
-    if (onToggleAuthorization && initialValues?.isAllowed !== undefined) {
-      setIsAuthorizing(true);
-      try {
-        await onToggleAuthorization(checked, values);
-      } finally {
-        setIsAuthorizing(false);
-      }
-    }
-  };
-
   const validate = (): boolean => {
     const next: typeof errors = {};
     if (!values.firstName.trim()) next.firstName = "Le prénom est requis.";
@@ -86,33 +64,49 @@ export const MemberForm = ({
     return Object.keys(next).length === 0;
   };
 
+  /** Valeurs à enregistrer, identiques quel que soit le bouton utilisé (AUDIT I2). */
+  const buildSubmitValues = (): MemberFormValues => {
+    const submitValues = { ...values, label: values.label.trim(), firstName: values.firstName.trim(), lastName: values.lastName.trim() };
+    // Décision D6 : sans le droit de changer les rôles, on renvoie ceux d'origine
+    // (« Famille & Amis » non validateur pour un nouveau membre), comme l'exige la base.
+    if (!canChangeRole) {
+      submitValues.role = initialValues?.role ?? defaultValues.role;
+      submitValues.isEditor = initialValues?.isEditor ?? defaultValues.isEditor;
+    }
+    // Si le rôle n'est pas "owner", forcer isEditor à false
+    if (submitValues.role !== "owner") {
+      submitValues.isEditor = false;
+    }
+    return submitValues;
+  };
+
+  const handleToggleAllowed = async (checked: boolean) => {
+    if (!onToggleAuthorization || !validate()) return;
+    // La case ne change pas avant l'enregistrement : en cas d'échec, elle reste fidèle à la base.
+    setIsAuthorizing(true);
+    try {
+      await onToggleAuthorization(checked, { ...buildSubmitValues(), isAllowed: checked });
+    } finally {
+      setIsAuthorizing(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
     setLoading(true);
     try {
-      // Si le rôle n'est pas "owner", forcer isEditor à false
-      const submitValues = { ...values };
-      // Décision D6 : sans le droit de changer les rôles, on renvoie ceux d'origine
-      // (« Famille & Amis » non validateur pour un nouveau membre), comme l'exige la base.
-      if (!canChangeRole) {
-        submitValues.role = initialValues?.role ?? defaultValues.role;
-        submitValues.isEditor = initialValues?.isEditor ?? defaultValues.isEditor;
-      }
-      if (submitValues.role !== "owner") {
-        submitValues.isEditor = false;
-      }
-      await onSubmit(submitValues);
+      await onSubmit(buildSubmitValues());
     } finally {
       setLoading(false);
     }
   };
 
   const handleAuthorize = async () => {
-    if (!onAuthorize || !values.email) return;
+    if (!onAuthorize || !values.email || !validate()) return;
     setIsAuthorizing(true);
     try {
-      await onAuthorize(values.email, values);
+      await onAuthorize({ ...buildSubmitValues(), isAllowed: true });
     } finally {
       setIsAuthorizing(false);
     }
@@ -228,7 +222,8 @@ export const MemberForm = ({
             <span className="text-sm font-medium text-gray-700">Accès autorisé à l&apos;application</span>
           </label>
           <p className="text-xs text-gray-500 mt-1 ml-7">
-            {values.isAllowed ? "Ce membre peut se connecter et utiliser l'application" : "Ce membre ne peut pas se connecter"}
+            {values.isAllowed ? "Ce membre peut se connecter et utiliser l'application" : "Ce membre ne peut pas se connecter"}. Cocher ou décocher enregistre
+            aussi vos autres modifications.
           </p>
         </div>
       )}
