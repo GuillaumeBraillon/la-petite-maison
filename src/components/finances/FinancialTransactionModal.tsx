@@ -58,7 +58,13 @@ export const FinancialTransactionModal = ({
   const [ownerId, setOwnerId] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
-  const availableCategories = useMemo(() => categories.filter((category) => category.isActive && category.type === type), [categories, type]);
+  // La catégorie désactivée ou le propriétaire révoqué d'un mouvement existant restent proposés :
+  // sinon, corriger une description changerait la catégorie sans prévenir (AUDIT I3, I4).
+  const availableCategories = useMemo(
+    () => categories.filter((category) => category.type === type && (category.isActive || category.id === transaction?.categoryId)),
+    [categories, transaction?.categoryId, type]
+  );
+  const availableOwners = useMemo(() => owners.filter((owner) => owner.isAllowed || owner.id === transaction?.ownerId), [owners, transaction?.ownerId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -71,10 +77,9 @@ export const FinancialTransactionModal = ({
     setFormError(null);
   }, [contributionLink?.ownerId, defaultDate, defaultType, initialAmount, initialCategoryId, isOpen, transaction]);
 
-  useEffect(() => {
-    if (availableCategories.some((category) => category.id === categoryId)) return;
-    setCategoryId(availableCategories[0]?.id ?? "");
-  }, [availableCategories, categoryId]);
+  // Catégorie d'un autre type (ou pas encore choisie) : la première disponible. Calculé au rendu
+  // et non dans un effet, qui pouvait écraser la catégorie du mouvement à l'ouverture.
+  const selectedCategoryId = availableCategories.some((category) => category.id === categoryId) ? categoryId : (availableCategories[0]?.id ?? "");
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -88,7 +93,7 @@ export const FinancialTransactionModal = ({
       setFormError("Choisissez une date valide.");
       return;
     }
-    if (!categoryId) {
+    if (!selectedCategoryId) {
       setFormError("Choisissez une catégorie.");
       return;
     }
@@ -98,7 +103,7 @@ export const FinancialTransactionModal = ({
       type,
       amount: parsedAmount,
       transactionDate,
-      categoryId,
+      categoryId: selectedCategoryId,
       description: description.trim(),
       ownerId: ownerId || undefined,
     });
@@ -143,10 +148,16 @@ export const FinancialTransactionModal = ({
           required
         />
         <Input label="Date" type="date" value={transactionDate} onChange={(event) => setTransactionDate(event.target.value)} required />
-        <Select label="Catégorie" value={categoryId} onChange={(event) => setCategoryId(event.target.value)} placeholder="Choisir une catégorie" required>
+        <Select
+          label="Catégorie"
+          value={selectedCategoryId}
+          onChange={(event) => setCategoryId(event.target.value)}
+          placeholder="Choisir une catégorie"
+          required
+        >
           {availableCategories.map((category) => (
             <option key={category.id} value={category.id}>
-              {category.name}
+              {category.isActive ? category.name : `${category.name} (désactivée)`}
             </option>
           ))}
         </Select>
@@ -157,9 +168,10 @@ export const FinancialTransactionModal = ({
           disabled={Boolean(contributionLink || transaction?.contributionScheduleId)}
         >
           <option value="">Aucun propriétaire associé</option>
-          {owners.map((owner) => (
+          {availableOwners.map((owner) => (
             <option key={owner.id} value={owner.id}>
               {owner.label || `${owner.firstName} ${owner.lastName}`}
+              {!owner.isAllowed && " (accès retiré)"}
             </option>
           ))}
         </Select>

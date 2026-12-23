@@ -34,11 +34,11 @@ Tests use Vitest (config in `vite.config.ts`, Node environment, `TZ=Europe/Paris
 Database access rules (RLS) are tested in SQL by `npm run test:rls` (`scripts/test-rls.sh`). The script creates a throwaway Postgres 17 cluster, using `PG_BIN` or Homebrew's `postgresql@17`, and loads the following in order:
 
 1. `supabase/tests/rls/00_supabase_stubs.sql`, which fakes the parts of Supabase the schema needs: roles, `auth.uid()` / `auth.jwt()` read from `request.jwt.claims`, and `storage`;
-2. `supabase/schema.sql`;
+2. `supabase/schema.sql`, then any migration newer than the « Dernière migration incluse » line of its header (update that line when regenerating the snapshot);
 3. `10_helpers_and_fixtures.sql`, which holds the test members and rentals plus the `tests.login`, `tests.check`, `tests.affected` and `tests.denied` helpers;
 4. every other `*.sql` file in that folder, in order. Each scenario runs in its own `begin … rollback`.
 
-The `rls-tests.yml` workflow runs the same script in the `postgres:17` image. It is separate from CI, so a failure blocks neither deploy nor release. Add or adjust a scenario whenever a policy changes; after a migration, regenerate `schema.sql` first, because that is what gets tested.
+The `rls-tests.yml` workflow runs the same script in the `postgres:17` image. It is separate from CI, so a failure blocks neither deploy nor release. Add or adjust a scenario whenever a policy changes; pending migrations are tested on top of `schema.sql`, which is regenerated once they are applied.
 
 ## Commits and releases
 

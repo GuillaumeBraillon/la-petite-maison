@@ -2,7 +2,7 @@
 
 Audit du 23 décembre 2026, version 0.3.124 (commit `850e6ffe`). Il reprend les points encore ouverts de l'audit d'août (supprimé, conservé dans l'historique git) et de [ROADMAP.md](ROADMAP.md).
 
-> **Suivi :** C1 et I1 corrigés en 0.3.125, hors production tant que cette version n'est pas poussée. Leurs descriptions ci-dessous datent d'avant la correction. Le refus décrit en C1 est confirmé par les tests RLS, lancés depuis (63 vérifications réussies). Reste une migration à écrire (ROADMAP DATA-13) : verrou D8 dans la base, et total périmé quand un non-validateur change un séjour dont le total était déjà enregistré.
+> **Suivi :** C1 et I1 corrigés en 0.3.125, I3 et I4 en 0.3.126, pas encore en production. I3 et I4 demandent aussi la migration `20261223120000`, écrite et testée mais **pas encore appliquée** ; elle ajoute dans la base le verrou des locations terminées ou payées (D8) et vide le total périmé quand un non-validateur change un séjour. Les descriptions ci-dessous datent d'avant les corrections. Le refus décrit en C1 est confirmé par les tests RLS, lancés depuis (83 vérifications réussies).
 
 Effort : **S** = moins d'une demi-journée, **M** = 1 à 2 jours, **L** = plus.
 
@@ -104,7 +104,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 - **Conséquence** : un nouveau membre peut rester sans propriétaire parent et ne rien pouvoir réserver, alors que son email de bienvenue cite ce propriétaire.
 - **Correction** : pour une autorisation, envoyer toutes les valeurs du formulaire, avec les mêmes règles que `handleSubmit` de [MemberForm.tsx:94-105](src/components/members/MemberForm.tsx#L94-L105).
 
-#### I3. Catégorie désactivée : mouvement impossible à supprimer, ou reclassé sans prévenir · S
+#### ✅ I3. Catégorie désactivée : mouvement impossible à supprimer, ou reclassé sans prévenir · S
 
 - **Où** : [schema.sql:1652-1658](supabase/schema.sql#L1652-L1658), [apiCrud.ts:253](src/services/apiCrud.ts#L253), [FinancialsPage.tsx:129](src/pages/FinancialsPage.tsx#L129), [FinancialTransactionModal.tsx:74-77](src/components/finances/FinancialTransactionModal.tsx#L74-L77)
 - **Problème** : la règle SQL exige une catégorie active, même pour annuler un mouvement. Dans la fenêtre de modification, la catégorie désactivée n'est pas proposée et la première catégorie active la remplace.
@@ -112,7 +112,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 - **Conséquence** : suppression refusée, et historique comptable faussé en corrigeant une simple description.
 - **Correction** : autoriser l'annulation dans la règle SQL (`voided_at is not null or …`). Garder la catégorie actuelle dans la liste de la fenêtre et l'accepter en base si elle n'a pas changé.
 
-#### I4. Propriétaire dont l'accès est retiré : ses données se bloquent · M
+#### ✅ I4. Propriétaire dont l'accès est retiré : ses données se bloquent · M
 
 - **Où** : [schema.sql:898-906](supabase/schema.sql#L898-L906), [schema.sql:1518](supabase/schema.sql#L1518), [schema.sql:1731-1733](supabase/schema.sql#L1731-L1733), [apiCrud.ts:320](src/services/apiCrud.ts#L320)
 - **Problème** : les règles exigent un propriétaire encore autorisé, même pour arrêter ou nettoyer.
@@ -223,7 +223,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 3. **I2 et I9** : fiabiliser l'autorisation des membres et l'email de bienvenue (S).
 4. **I11** : protéger la suppression des photos (S).
 5. **I6 et I12** : respecter le refus des emails et rendre les échecs visibles (S).
-6. **I3, I4 et DATA-13** : une seule migration, avec ses tests RLS (M).
+6. ✅ **I3, I4 et DATA-13** : migration écrite. Reste à l'appliquer à la production (S).
 7. **I7 et I8** : appareil partagé et écran « Connexion impossible » (S).
 8. **I10** : relire les journaux et activer la CSP (S).
 9. **I5** : terminer l'envoi des notifications par le serveur (L).

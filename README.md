@@ -365,7 +365,7 @@ Comportements connus, suivis dans `ROADMAP.md` :
 2. Écrire `supabase/migrations/<AAAAMMJJHHMMSS>_<description>.sql`, puis l'essayer sur le Supabase local : `npm run local:reset` rejoue toutes les migrations, et `npm run dev:local` lance l'app dessus.
 3. `npm run supabase:push:dry` pour voir ce qui sera appliqué, puis `npm run supabase:push` pour appliquer les migrations manquantes à la production. La CLI demande une confirmation avant d'appliquer. Ces scripts ajoutent `--remote` : sans lui, la CLI v3 vise une base locale (Docker).
 4. `npm run supabase:migrations` : vérifie que local et distant sont alignés.
-5. Régénérer `supabase/schema.sql` à partir de la production.
+5. Régénérer `supabase/schema.sql` à partir de la production, et mettre à jour la ligne « Dernière migration incluse » de son en-tête. D'ici là, `npm run test:rls` applique lui-même les migrations plus récentes.
 
 Projet Supabase lié : déclaré dans `package.json` (champ `supabase`), vérifiable avec `npm run supabase:check`.
 

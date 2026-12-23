@@ -2,7 +2,8 @@
 # ROADMAP OPS-01 : tests des règles d'accès (RLS) sur une base Postgres 17 jetable.
 #
 # Crée un cluster temporaire, charge une simulation de Supabase (supabase/tests/rls/00_*),
-# puis supabase/schema.sql (instantané de la production), le jeu de données et les tests
+# puis supabase/schema.sql (instantané de la production), les migrations plus récentes que
+# l'instantané (ligne « Dernière migration incluse » de son en-tête), le jeu de données et les tests
 # (supabase/tests/rls/*.sql, dans l'ordre). Aucune connexion à la production.
 #
 # Binaires Postgres : variable PG_BIN, sinon /opt/homebrew/opt/postgresql@17/bin, sinon le PATH.
@@ -47,6 +48,20 @@ run_sql -f "$TEST_DIR/00_supabase_stubs.sql"
 # (extensions maison, propriétaire de la publication realtime).
 grep -v -E '^CREATE EXTENSION IF NOT EXISTS "(pg_stat_statements|supabase_vault)"|^ALTER PUBLICATION "supabase_realtime"' "$ROOT/supabase/schema.sql" >"$WORK_DIR/schema.sql"
 run_sql -f "$WORK_DIR/schema.sql" >/dev/null
+
+# Migrations pas encore dans l'instantané : testées ici avant d'être appliquées à la production.
+snapshot_version="$(sed -n -E 's/^-- Dernière migration incluse : ([0-9]{14})$/\1/p' "$ROOT/supabase/schema.sql")"
+if [ -z "$snapshot_version" ]; then
+  echo "En-tête de supabase/schema.sql : ligne « Dernière migration incluse » introuvable." >&2
+  exit 1
+fi
+for migration in "$ROOT"/supabase/migrations/*.sql; do
+  version="$(basename "$migration" | cut -d_ -f1)"
+  if [ "$version" -gt "$snapshot_version" ]; then
+    echo "+ migration en attente : $(basename "$migration")"
+    run_sql -f "$migration" >/dev/null
+  fi
+done
 
 failed=0
 passed=0

@@ -250,9 +250,9 @@ export const FinancialsPage = ({ onOpenRental }: FinancialsPageProps) => {
         defaultDate={today}
         initialAmount={transactionModal.contribution?.amount}
         initialCategoryId={transactionModal.contribution ? contributionCategoryId : undefined}
-        owners={owners}
+        owners={transactionOwners}
         contributionLink={transactionModal.contribution}
-        categories={manualCategories}
+        categories={categories.filter((category) => category.code !== "rentals")}
         saving={transactionModal.saving}
         onClose={transactionModal.close}
         onSubmit={async (values) => {

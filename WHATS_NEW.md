@@ -3,6 +3,11 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.126] - 23 décembre 2026
+
+- 🧾 Finances : modifier un ancien mouvement ne change plus sa catégorie si celle-ci a été désactivée.
+- 👤 Finances : les mouvements et versements d'un propriétaire qui n'a plus accès à l'application peuvent être corrigés ou arrêtés.
+
 ## [0.3.125] - 23 décembre 2026
 
 - 📅 Vous pouvez de nouveau changer les dates ou le nombre de personnes de votre demande de location.

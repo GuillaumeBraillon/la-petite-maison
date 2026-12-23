@@ -16,11 +16,11 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 ## 🚧 Reste à faire
 
-| ID                    | Sujet                                                                                                               | Prio | Effort | Bloqué par / condition                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------- | ---- | ------ | ------------------------------------------------------------------------- |
-| [SEC-02](#sec-02)     | Rendre la CSP bloquante                                                                                             | 🔴   | S      | Quelques jours de journaux sans violation de l'app                        |
-| [NOTIF-01](#notif-01) | Notifications envoyées par le serveur (inclut SEC-01 et SEC-06)                                                     | 🟡   | L      | Étapes 1-2 (0.3.116) et 3a (0.3.123) « à blanc » ; contrôle, puis étape 3 |
-| DATA-13               | RLS : verrouiller les locations terminées ou payées (D8) et vider le total quand un non-validateur change le séjour | 🟠   | S      | Migration, à grouper avec `AUDIT.md` I3 et I4                             |
+| ID                    | Sujet                                                                                                   | Prio | Effort | Bloqué par / condition                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------- | ---- | ------ | ------------------------------------------------------------------------- |
+| [SEC-02](#sec-02)     | Rendre la CSP bloquante                                                                                 | 🔴   | S      | Quelques jours de journaux sans violation de l'app                        |
+| [NOTIF-01](#notif-01) | Notifications envoyées par le serveur (inclut SEC-01 et SEC-06)                                         | 🟡   | L      | Étapes 1-2 (0.3.116) et 3a (0.3.123) « à blanc » ; contrôle, puis étape 3 |
+| DATA-13               | Appliquer la migration `20261223120000` (D8, total périmé, AUDIT I3 et I4), puis régénérer `schema.sql` | 🟠   | S      | Écrite et testée en 0.3.126 ; accord avant `supabase:push`                |
 
 ### SEC-02
 
@@ -132,6 +132,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-23 | 0.3.126 | DATA-13                                     | _à pousser_ | AUDIT I3 et I4, D8 dans la RLS, total périmé vidé. Migration 20261223120000 écrite et testée, à appliquer.                                                                                                                                                   |
 | 2026-12-23 | 0.3.125 | DATA-11, DATA-12                            | _à pousser_ | Modification d'une demande par un non-validateur ; total recalculé ; D8 côté application.                                                                                                                                                                    |
 | 2026-12-10 | 0.3.124 | SEC-02                                      | `v0.3.124`  | CSP : hôte de la photo de profil (`homeassistant.maison.guillaumebraillon.fr`) ajouté à `img-src`, seul blocage venant de l'app.                                                                                                                             |
 | 2026-12-10 | 0.3.123 | NOTIF-01                                    | `v0.3.123`  | Étape 3a « à blanc » : textes des push et emails partagés avec le serveur (`_shared`), messages calculés par `process-notification-outbox` ; parité au caractère près (200 cas). Fonction à redéployer.                                                      |

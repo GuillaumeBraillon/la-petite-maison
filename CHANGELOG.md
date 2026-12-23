@@ -5,6 +5,23 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.126] - 2026-12-23
+
+### Corrigé
+
+- **Mouvement dont la catégorie est désactivée** (AUDIT I3) : il peut être supprimé, et le modifier ne change plus sa catégorie sans prévenir. Elle reste affichée avec la mention « (désactivée) ».
+- **Propriétaire dont l'accès est retiré** (AUDIT I4) : son échéancier peut être arrêté, ses mouvements corrigés ou supprimés, et ses locations déjà payées supprimées.
+- **Total périmé** (ROADMAP DATA-13) : quand un non-validateur change les dates ou le nombre de personnes, le total déjà enregistré est vidé (trigger `trg_rentals_reset_total`).
+- **Location terminée ou payée** (décision D8, ROADMAP DATA-13) : la RLS applique la même règle que l'application, seules les notes restent modifiables pour un non-validateur.
+
+### Base de données
+
+- Migration `20261223120000_settled_rentals_and_finance_guards.sql`, **à appliquer à la production** (`npm run supabase:push`), puis régénérer `schema.sql`. Elle ne modifie aucune donnée existante.
+
+### Tests
+
+- `npm run test:rls` applique aussi les migrations plus récentes que `schema.sql` (ligne « Dernière migration incluse » de son en-tête), pour les tester avant la production. Total : 83 vérifications RLS et 460 tests Vitest.
+
 ## [0.3.125] - 2026-12-23
 
 ### Corrigé

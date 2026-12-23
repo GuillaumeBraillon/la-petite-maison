@@ -11,6 +11,9 @@
 -- Il reflète la baseline (supabase/migrations/20261215000000_baseline.sql) et les migrations
 -- suivantes ; les 22 migrations antérieures sont archivées dans supabase/migrations-archive/.
 --
+-- Lue par scripts/test-rls.sh, à mettre à jour à chaque régénération :
+-- Dernière migration incluse : 20261216000000
+--
 -- Usage :
 --   - Lecture / revue : c'est la référence pour connaître tables, fonctions,
 --     triggers et policies RLS.
