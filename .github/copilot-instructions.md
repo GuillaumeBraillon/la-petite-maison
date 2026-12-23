@@ -541,9 +541,9 @@ alter table rentals enable row level security;
 
 ## En-têtes de sécurité (`vercel.json`)
 
-- CSP en `Content-Security-Policy-Report-Only` (ROADMAP SEC-02) : rien n'est bloqué, les violations sont envoyées à l'Edge Function `csp-report`, qui les journalise sans paramètres d'URL. Une fois les journaux propres, la CSP passera en mode bloquant (`Content-Security-Policy`).
+- CSP bloquante (`Content-Security-Policy`, ROADMAP SEC-02, depuis 0.3.130) : ce qui n'est pas autorisé est bloqué, et la violation est envoyée à l'Edge Function `csp-report`, qui la journalise sans paramètres d'URL (journaux conservés environ un jour).
 - Sources autorisées : le site lui-même, Supabase (`https://` et `wss://` du projet), polices Google, `data.education.gouv.fr` (vacances scolaires), photos de profil Google (`*.googleusercontent.com`) et `homeassistant.maison.guillaumebraillon.fr` (photo de profil d'un compte), scripts et mesures Vercel.
-- **Toute nouvelle source externe** (appel `fetch`, image, script, police) doit être ajoutée à la directive correspondante (`connect-src`, `img-src`, `script-src`, `font-src`), sinon elle sera bloquée au passage en mode bloquant.
+- **Toute nouvelle source externe** (appel `fetch`, image, script, police) doit être ajoutée à la directive correspondante (`connect-src`, `img-src`, `script-src`, `font-src`), sinon elle est bloquée en production. `npm run dev` n'envoie pas ces en-têtes : le blocage ne se voit pas en local.
 - Aussi envoyés : `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (caméra, micro et géolocalisation désactivés).
 
 ## PWA — manifest & service worker

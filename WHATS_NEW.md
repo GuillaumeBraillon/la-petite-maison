@@ -3,6 +3,10 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.130] - 23 décembre 2026
+
+_Version technique : rien ne change pour vous._
+
 ## [0.3.129] - 23 décembre 2026
 
 - 🔔 Appareil partagé : quand vous vous déconnectez, l'appareil ne reçoit plus vos notifications. Pensez à les réactiver après vous être reconnecté.

@@ -18,17 +18,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 | ID                    | Sujet                                                           | Prio | Effort | Bloqué par / condition                                                    |
 | --------------------- | --------------------------------------------------------------- | ---- | ------ | ------------------------------------------------------------------------- |
-| [SEC-02](#sec-02)     | Rendre la CSP bloquante                                         | 🔴   | S      | Quelques jours de journaux sans violation de l'app                        |
 | [NOTIF-01](#notif-01) | Notifications envoyées par le serveur (inclut SEC-01 et SEC-06) | 🟡   | L      | Étapes 1-2 (0.3.116) et 3a (0.3.123) « à blanc » ; contrôle, puis étape 3 |
-
-### SEC-02
-
-**Content Security Policy en mode bloquant** · 🔴 · Effort S
-
-- Depuis 0.3.102, la CSP est envoyée en `Content-Security-Policy-Report-Only` (`vercel.json`) et les violations sont journalisées par l'Edge Function `csp-report`.
-- Relevé du 10/12 (quelques heures) : aucune violation venant de l'app. Seules apparaissent la barre d'outils Vercel (`vercel.live`, visible uniquement par le compte Vercel) et les captures automatiques de Vercel (`pptr`).
-- Relevé du 10/12 au soir : un seul blocage venant de l'app, une photo de profil servie par `homeassistant.maison.guillaumebraillon.fr` (avatar d'un compte). En mode bloquant, elle ne s'afficherait plus. Décision : hôte ajouté à `img-src` (0.3.124).
-- **À faire** : après quelques jours de journaux propres (`supabase logs --remote --service functions --search csp-violation`), renommer l'en-tête en `Content-Security-Policy`. Décider si la barre Vercel doit rester utilisable (ajouter `vercel.live`) ou être désactivée dans Vercel.
 
 ### NOTIF-01
 
@@ -61,7 +51,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 | ID       | Sujet                                                                                                                                                                    | Version(s)                        |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
 | SEC-01   | `send-email` authentifié, destinataires limités aux membres, un envoi par personne (phase 1 ; suite → NOTIF-01)                                                          | 0.3.61                            |
-| SEC-02   | Liens des notifications limités aux chemins internes ; en-têtes de sécurité et CSP en observation                                                                        | 0.3.62, 0.3.102                   |
+| SEC-02   | Liens des notifications limités aux chemins internes ; en-têtes de sécurité, CSP en observation puis bloquante                                                           | 0.3.62, 0.3.102, 0.3.130          |
 | SEC-03   | Inscription : impossible d'usurper l'email d'un autre                                                                                                                    | 0.3.62                            |
 | SEC-04   | Validateur : identité, rôle et statut Validateur des membres réservés à l'admin (D6)                                                                                     | 0.3.64, 0.3.94                    |
 | SEC-05   | `notify-deploy` protégé par un secret partagé avec la CI                                                                                                                 | 0.3.63                            |
@@ -132,6 +122,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-23 | 0.3.130 | SEC-02                                      | _à pousser_ | AUDIT I10 : CSP bloquante. Journaux des dernières 24 h sans violation de l'app ; app compilée vérifiée dans Chrome avec la CSP bloquante. Barre Vercel (`vercel.live`) volontairement non autorisée.                                                         |
 | 2026-12-23 | 0.3.129 | —                                           | _à pousser_ | AUDIT I7, I8 et I11 : push libéré à la déconnexion, écran « Connexion impossible », suppression de photo confirmée.                                                                                                                                          |
 | 2026-12-23 | 0.3.128 | —                                           | _à pousser_ | AUDIT I2 et I9 : l'autorisation enregistre tout le formulaire, emails en minuscules. Migration 20261223180000 (données) à appliquer.                                                                                                                         |
 | 2026-12-23 | 0.3.127 | —                                           | _à pousser_ | AUDIT I6 et I12 : relances limitées et respectant le refus des emails, journaux sans adresse, échecs visibles, build en CI. Fonction `inactive-login-reminder` à redéployer.                                                                                 |

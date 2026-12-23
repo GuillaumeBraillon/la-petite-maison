@@ -5,6 +5,14 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.130] - 2026-12-23
+
+### Sécurité
+
+- **Politique de sécurité du contenu (CSP) bloquante** (ROADMAP SEC-02, AUDIT I10) : `vercel.json` envoie `Content-Security-Policy` au lieu de `Content-Security-Policy-Report-Only`. Les sources autorisées ne changent pas, et les violations restent envoyées à `csp-report`.
+- Vérifications : aucune violation venant de l'app dans les journaux des dernières 24 heures (Supabase ne garde pas les précédents) ; app compilée ouverte dans Chrome avec la CSP bloquante et des données fictives, sans violation (connexion, page de présentation, tableau de bord, calendrier, locations, membres, suggestions, finances).
+- La barre d'outils Vercel (`vercel.live`) n'est pas autorisée : elle ne s'affiche plus sur le site.
+
 ## [0.3.129] - 2026-12-23
 
 ### Corrigé

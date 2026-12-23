@@ -2,8 +2,8 @@
 //
 // Reçoit les rapports de violation de la politique de sécurité du contenu (CSP) envoyés
 // par les navigateurs (directive `report-uri` de `vercel.json`, ROADMAP SEC-02).
-// Tant que la CSP est en `Report-Only`, ces rapports disent ce qu'elle bloquerait : on les
-// lit dans les journaux de la fonction avant de passer la CSP en mode bloquant.
+// La CSP est bloquante depuis 0.3.130 : chaque rapport décrit une ressource bloquée, à lire
+// dans les journaux de la fonction (conservés environ un jour).
 //
 // Pas d'authentification possible (le navigateur envoie le rapport tout seul) : la fonction
 // n'écrit rien en base, limite la taille du corps et ne journalise que des champs utiles,

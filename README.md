@@ -167,7 +167,7 @@ flowchart TD
 - Les Finances (chargées à la demande) et les Suggestions ont leurs propres chargements.
 - **Navigation** : la vue courante est un état (`AppView`). Des liens profonds sont gérés au démarrage (`?view=rentals&status=pending`, `?view=calendar`…), notamment depuis les emails.
 - **Page publique** : si `location.pathname === "/presentation"`, `App.tsx` affiche `PublicPage` sans authentification. Vercel redirige toutes les routes vers `index.html` (`vercel.json`).
-- **En-têtes de sécurité** : `vercel.json` envoie une CSP, en `Report-Only` pour l'instant (violations journalisées par la fonction `csp-report`), et les en-têtes `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` et `Permissions-Policy`. Une nouvelle source externe doit être ajoutée à la CSP.
+- **En-têtes de sécurité** : `vercel.json` envoie une CSP bloquante (violations journalisées par la fonction `csp-report`), et les en-têtes `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` et `Permissions-Policy`. Une nouvelle source externe doit être ajoutée à la CSP, sinon elle est bloquée en production.
 
 ### Couche services
 

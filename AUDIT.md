@@ -2,7 +2,7 @@
 
 Audit du 23 décembre 2026, version 0.3.124 (commit `850e6ffe`). Il reprend les points encore ouverts de l'audit d'août (supprimé, conservé dans l'historique git) et de [ROADMAP.md](ROADMAP.md).
 
-> **Suivi (23/12/2026) :** C1 et I1 corrigés en 0.3.125, I3 et I4 en 0.3.126, I7, I8 et I11 en 0.3.129, I2 et I9 en 0.3.128 (migration `20261223180000` appliquée), I6 et I12 en 0.3.127 (I6 : fonction `inactive-login-reminder` déployée ; I12 : les tests RLS restent séparés de la CI). La migration `20261223120000` est appliquée à la production ; elle verrouille aussi dans la base les locations terminées ou payées (D8) et vide le total périmé quand un non-validateur change un séjour. Les descriptions ci-dessous datent d'avant les corrections. Le refus décrit en C1 a été confirmé par les tests RLS, lancés depuis (83 vérifications réussies).
+> **Suivi (23/12/2026) :** C1 et I1 corrigés en 0.3.125, I3 et I4 en 0.3.126, I7, I8 et I11 en 0.3.129, I10 en 0.3.130, I2 et I9 en 0.3.128 (migration `20261223180000` appliquée), I6 et I12 en 0.3.127 (I6 : fonction `inactive-login-reminder` déployée ; I12 : les tests RLS restent séparés de la CI). La migration `20261223120000` est appliquée à la production ; elle verrouille aussi dans la base les locations terminées ou payées (D8) et vide le total périmé quand un non-validateur change un séjour. Les descriptions ci-dessous datent d'avant les corrections. Le refus décrit en C1 a été confirmé par les tests RLS, lancés depuis (83 vérifications réussies).
 
 Effort : **S** = moins d'une demi-journée, **M** = 1 à 2 jours, **L** = plus.
 
@@ -23,7 +23,7 @@ Aucune faille ouverte à un visiteur non connecté n'a été trouvée.
 | Suggestions, page publique, nouveautés, mise à jour de l'app        | Terminé (défaut I11 sur les photos)                                                                                      |
 | Notifications push et email                                         | Fonctionnent, envoyées par le navigateur                                                                                 |
 | Notifications envoyées par le serveur (NOTIF-01)                    | **En cours** : calculées « à blanc », rien n'est envoyé                                                                  |
-| CSP bloquante (SEC-02)                                              | **En cours** : mode observation                                                                                          |
+| CSP bloquante (SEC-02)                                              | Terminé en 0.3.130                                                                                                       |
 | Relances des membres inactifs                                       | En service (défaut I6)                                                                                                   |
 | Occupants nominatifs, images dans les suggestions, assistant d'aide | **Pas commencé** : documents de conception seulement                                                                     |
 | Relevés électriques début / fin                                     | **Abandonné** : encore décrits dans [copilot-instructions.md:205](.github/copilot-instructions.md#L205), absents du code |
@@ -158,7 +158,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 - **Conséquence** : un membre créé avec `Nicole@…` ne reçoit pas son email de bienvenue, sans aucune alerte. Sa première connexion corrige l'adresse.
 - **Correction** : mettre l'email en minuscules dans `mapMemberToDb` et corriger les lignes existantes.
 
-#### I10. La CSP observe mais ne bloque rien · S
+#### ✅ I10. La CSP observe mais ne bloque rien · S
 
 - **Où** : [vercel.json:8](vercel.json#L8). **Origine** : ROADMAP (SEC-02)
 - **Conséquence** : la protection contre un script injecté n'est pas active. Le risque est limité, car le code n'insère jamais de HTML brut.
@@ -225,7 +225,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 5. ✅ **I6 et I12** : corrigés en 0.3.127. Fonction de relance déployée.
 6. ✅ **I3, I4 et DATA-13** : fait en 0.3.126, migration appliquée.
 7. ✅ **I7 et I8** : corrigés en 0.3.129.
-8. **I10** : relire les journaux et activer la CSP (S).
+8. ✅ **I10** : CSP bloquante en 0.3.130.
 9. **I5** : terminer l'envoi des notifications par le serveur (L).
 10. **Mineurs** : textes et formulaires (M1 à M10), puis documentation et dépendances (M17 à M20) (M).
 
