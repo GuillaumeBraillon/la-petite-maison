@@ -3,6 +3,8 @@ import { UserCircle } from "lucide-react";
 import { supabase } from "../../services/supabaseClient";
 import { useUserNotifications } from "../../hooks/useUserNotifications";
 import { useToast } from "../../contexts/ToastContext";
+import { getErrorMessage } from "../../services/appError";
+import { getAuthErrorMessage } from "../../services/authErrors";
 import { TOAST_MESSAGES } from "../../services/messageCatalog";
 import type { UserNotification, MemberRole } from "../../types";
 import type { UserInfoCardProps } from "../../componentProps";
@@ -129,7 +131,7 @@ export const UserInfoCard = ({ currentMember, session, onLogout, appVersion, onM
       });
       setSelectedNotification(null);
     } catch (err: unknown) {
-      const message = err instanceof Error && err.message ? err.message : "Impossible de supprimer la notification.";
+      const message = getErrorMessage(err, "Impossible de supprimer la notification.");
       setNotificationModalError(message);
     }
     setDeleteNotificationLoading(false);
@@ -156,7 +158,7 @@ export const UserInfoCard = ({ currentMember, session, onLogout, appVersion, onM
       }
       setIsDeleteAllNotificationsOpen(false);
     } catch (err: unknown) {
-      const message = err instanceof Error && err.message ? err.message : TOAST_MESSAGES.notification.deleteAllError.message;
+      const message = getErrorMessage(err, TOAST_MESSAGES.notification.deleteAllError.message);
       setNotificationModalError(message);
     }
 
@@ -190,7 +192,7 @@ export const UserInfoCard = ({ currentMember, session, onLogout, appVersion, onM
     });
 
     if (error) {
-      setAccountActionError(error.message);
+      setAccountActionError(getAuthErrorMessage(error));
     } else {
       setIsEmailModalOpen(false);
       setAccountActionMessage("Email de confirmation envoyé. Vérifiez votre boîte de réception.");
@@ -215,7 +217,7 @@ export const UserInfoCard = ({ currentMember, session, onLogout, appVersion, onM
     });
 
     if (error) {
-      setAccountActionError(error.message);
+      setAccountActionError(getAuthErrorMessage(error));
     } else {
       setAccountActionMessage("Email de réinitialisation du mot de passe envoyé.");
     }

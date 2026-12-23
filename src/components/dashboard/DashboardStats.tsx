@@ -12,7 +12,7 @@ import {
   RENTAL_STATUS_TEXT_COLOR_SUBTLE_MAP,
   getRentalStatusLabel,
 } from "../../services/rentalStatus";
-import { getDaysForRental, getEffectiveRentalDates, getRentalAmountDue } from "../../utils/rentalUtils";
+import { getDaysForRental, getEffectiveRentalDates, getRentalAmountDue, getRentalYear } from "../../utils/rentalUtils";
 import { fromCents, toCents } from "../../services/financialCalculations";
 import { Avatar } from "../ui/Avatar";
 
@@ -103,7 +103,7 @@ const computeStats = (rentals: Rental[]) => {
   const now = new Date();
   const currentYear = now.getFullYear();
   const daysInYear = (currentYear % 4 === 0 && currentYear % 100 !== 0) || currentYear % 400 === 0 ? 366 : 365;
-  const rentalsThisYear = rentals.filter((r) => new Date(r.startDate).getFullYear() === currentYear);
+  const rentalsThisYear = rentals.filter((r) => getRentalYear(r) === currentYear);
 
   const base = computeRentalStats(rentalsThisYear, now);
   const occupancy = Math.min(100, Math.round((base.days / daysInYear) * 100));
@@ -123,7 +123,7 @@ const computeOwnerStats = (rentals: Rental[], members: Member[], currentYear: nu
   return members
     .filter((member) => member.role === "owner")
     .map((owner) => {
-      const ownerRentals = rentals.filter((rental) => rental.ownerId === owner.id && new Date(rental.startDate).getFullYear() === currentYear);
+      const ownerRentals = rentals.filter((rental) => rental.ownerId === owner.id && getRentalYear(rental) === currentYear);
       const base = computeRentalStats(ownerRentals, now);
       const nextSubMember = base.nextSubMemberId ? members.find((member) => member.id === base.nextSubMemberId) : null;
       const nextSubMemberLabel = nextSubMember?.label ?? null;
@@ -221,7 +221,7 @@ export const DashboardStats = ({ rentals, members: _members, currentMember: _cur
   const nextMemberName = nextSubMember ? `${nextSubMember.label} (${nextOwner?.firstName ?? ""})` : (nextOwner?.firstName ?? "Aucun");
 
   const handleStatusCardClick = (status: RentalStatus, ownerId?: string): void => {
-    onStatusCardClick?.(status, ownerId);
+    onStatusCardClick?.(status, stats.currentYear, ownerId);
   };
 
   const handlePaymentCardClick = (payment: RentalPaymentFilter): void => {
@@ -275,7 +275,7 @@ export const DashboardStats = ({ rentals, members: _members, currentMember: _cur
         <p className="text-sm font-medium text-gray-900">{currentStaySummary}</p>
       </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiCard label="Prochain sejour" value={stats.nextRentalDate ?? "Aucun"} icon={<Clock size={18} />} trend={nextMemberName} trendUp={true} />
+        <KpiCard label="Prochain séjour" value={stats.nextRentalDate ?? "Aucun"} icon={<Clock size={18} />} trend={nextMemberName} trendUp={true} />
         <KpiCard
           label={`Total locations (${stats.currentYear})`}
           value={`${stats.totalRevenue.toFixed(0)} €`}
@@ -284,13 +284,13 @@ export const DashboardStats = ({ rentals, members: _members, currentMember: _cur
           trendUp={true}
         />
         <KpiCard
-          label={`Cout electrique (${stats.currentYear})`}
+          label={`Coût électrique (${stats.currentYear})`}
           value={`${stats.totalElectricityCost.toFixed(0)} €`}
           icon={<Zap size={18} />}
           trend={`${stats.avgElectricityCostPerRental.toFixed(0)} € / location`}
           trendUp={true}
         />
-        <KpiCard label="Moy. elec. / nuit" value={`${stats.avgElectricityCostPerDay.toFixed(2)} €`} icon={<Zap size={18} />} />
+        <KpiCard label="Moy. élec. / nuit" value={`${stats.avgElectricityCostPerDay.toFixed(2)} €`} icon={<Zap size={18} />} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -327,7 +327,7 @@ export const DashboardStats = ({ rentals, members: _members, currentMember: _cur
 
             <div className="grid grid-cols-2 gap-1">
               <KpiCard
-                label="Prochain sejour"
+                label="Prochain séjour"
                 value={ownerStatsItem.nextRentalDate ?? "Aucun"}
                 icon={<Clock size={18} />}
                 trend={ownerStatsItem.nextSubMemberLabel ?? ""}
@@ -343,14 +343,14 @@ export const DashboardStats = ({ rentals, members: _members, currentMember: _cur
                 compact
               />
               <KpiCard
-                label="Cout electrique"
+                label="Coût électrique"
                 value={`${ownerStatsItem.totalElectricityCost.toFixed(0)} €`}
                 icon={<Zap size={18} />}
                 trend={`${ownerStatsItem.avgElectricityCostPerRental.toFixed(0)} € / location`}
                 trendUp={true}
                 compact
               />
-              <KpiCard label="Moy. elec. / nuit" value={`${ownerStatsItem.avgElectricityCostPerDay.toFixed(2)} €`} icon={<Zap size={18} />} compact />
+              <KpiCard label="Moy. élec. / nuit" value={`${ownerStatsItem.avgElectricityCostPerDay.toFixed(2)} €`} icon={<Zap size={18} />} compact />
             </div>
           </Card>
         ))}

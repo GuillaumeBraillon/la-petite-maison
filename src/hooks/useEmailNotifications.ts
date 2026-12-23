@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { updateMember } from "../services/apiCrud";
 import type { Member } from "../types";
+import { getErrorMessage } from "../services/appError";
 
 interface UseEmailNotificationsReturn {
   isEnabled: boolean;
@@ -42,7 +43,7 @@ export const useEmailNotifications = (currentMember: Member | null | undefined, 
       onSuccess?.(newValue);
       return null;
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Erreur lors de la mise à jour.";
+      const message = getErrorMessage(err, "Erreur lors de la mise à jour.");
       setError(message);
       return message;
     } finally {

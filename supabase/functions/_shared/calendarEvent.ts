@@ -125,16 +125,16 @@ export const buildRentalCalendarEvent = ({ rental, owner, subMember, appUrl = DE
   const rentalUrl = `${appUrl}?view=rentals&status=${rental.status}`;
   const title = `La Petite Maison - ${displayName}`;
   const details: string[] = [
-    `Reservation: ${displayName}`,
-    ...(ownerLabel && displayName !== ownerLabel ? [`Proprietaire: ${ownerLabel}`] : []),
-    `Personnes: ${rental.guestCount}`,
-    `Statut: ${statusLabel}`,
-    `Tarif location: ${rental.price.toFixed(2)} EUR`,
-    `Voir dans l'application: ${rentalUrl}`,
+    `Réservation : ${displayName}`,
+    ...(ownerLabel && displayName !== ownerLabel ? [`Propriétaire : ${ownerLabel}`] : []),
+    `Personnes : ${rental.guestCount}`,
+    `Statut : ${statusLabel}`,
+    `Tarif location : ${rental.price.toFixed(2)} €`,
+    `Voir dans l'application : ${rentalUrl}`,
   ];
 
   if (rental.notes) {
-    details.push(`Notes: ${rental.notes}`);
+    details.push(`Notes : ${rental.notes}`);
   }
 
   const attendees: CalendarAttendee[] = [];

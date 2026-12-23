@@ -30,6 +30,7 @@ export const RentalsPage = ({
   initialStatusFilter,
   initialOwnerFilter,
   initialPaymentFilter,
+  initialYearFilter,
   initialRentalIdToOpen,
   onInitialRentalOpenHandled,
 }: RentalsPageProps) => {
@@ -85,24 +86,25 @@ export const RentalsPage = ({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialStatusFilter ?? "all");
   const [paymentFilter, setPaymentFilter] = useState<RentalPaymentFilter>(initialPaymentFilter ?? "all");
   const [viewMode, setViewMode] = useRentalsViewMode();
-  // Année en cours par défaut. Un lien qui arrive avec un filtre (email, tableau de bord) montre
-  // toutes les années, pour ne pas cacher par exemple une demande en attente de l'année suivante.
+  // Année en cours par défaut. Le tableau de bord transmet l'année de ses compteurs (AUDIT M9). Un autre
+  // filtre demandé sans année (email, paiements en attente) montre toutes les années, pour ne pas cacher
+  // par exemple une demande de l'année suivante.
   const currentYear = Number((toParisDateString(new Date().toISOString()) ?? "").slice(0, 4)) || new Date().getFullYear();
   const defaultYearFilter = String(currentYear);
-  const [yearFilter, setYearFilter] = useState<string>(initialStatusFilter !== undefined || initialPaymentFilter !== undefined ? "all" : defaultYearFilter);
+  const hasInitialFilter = (initialStatusFilter ?? "all") !== "all" || (initialPaymentFilter ?? "all") !== "all";
+  const requestedYearFilter = initialYearFilter !== undefined ? String(initialYearFilter) : hasInitialFilter ? "all" : defaultYearFilter;
+  const [yearFilter, setYearFilter] = useState<string>(requestedYearFilter);
 
   useEffect(() => {
-    if (initialStatusFilter !== undefined) {
-      setStatusFilter(initialStatusFilter);
-      setYearFilter("all");
-    }
+    setYearFilter(requestedYearFilter);
+  }, [requestedYearFilter]);
+
+  useEffect(() => {
+    if (initialStatusFilter !== undefined) setStatusFilter(initialStatusFilter);
   }, [initialStatusFilter]);
 
   useEffect(() => {
-    if (initialPaymentFilter !== undefined) {
-      setPaymentFilter(initialPaymentFilter);
-      setYearFilter("all");
-    }
+    if (initialPaymentFilter !== undefined) setPaymentFilter(initialPaymentFilter);
   }, [initialPaymentFilter]);
 
   const defaultOwnerFilter = (): OwnerFilter => {

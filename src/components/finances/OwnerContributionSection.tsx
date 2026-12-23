@@ -5,6 +5,7 @@ import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { OwnerContributionPeriodTable } from "./OwnerContributionPeriodTable";
+import { getErrorMessage } from "../../services/appError";
 
 interface OwnerContributionSectionProps {
   schedules: OwnerContributionSchedule[];
@@ -75,7 +76,7 @@ export const OwnerContributionSection = ({
       setScheduleToDeactivate(null);
       setDeactivationError(null);
     } catch (error) {
-      setDeactivationError(error instanceof Error ? error.message : "Impossible d’arrêter cette configuration.");
+      setDeactivationError(getErrorMessage(error, "Impossible d’arrêter cette configuration."));
     } finally {
       setDeactivating(false);
     }
@@ -89,7 +90,7 @@ export const OwnerContributionSection = ({
       await onDeleteSchedule(scheduleToDelete);
       setScheduleToDelete(null);
     } catch (error) {
-      setDeletionError(error instanceof Error ? error.message : "Impossible de supprimer cette configuration.");
+      setDeletionError(getErrorMessage(error, "Impossible de supprimer cette configuration."));
     } finally {
       setDeletingSchedule(false);
     }
@@ -103,7 +104,7 @@ export const OwnerContributionSection = ({
       await onReactivateSchedule(scheduleToReactivate);
       setScheduleToReactivate(null);
     } catch (error) {
-      setReactivationError(error instanceof Error ? error.message : "Impossible de réactiver cette configuration.");
+      setReactivationError(getErrorMessage(error, "Impossible de réactiver cette configuration."));
     } finally {
       setReactivatingSchedule(false);
     }

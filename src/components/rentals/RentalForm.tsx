@@ -154,6 +154,11 @@ export const RentalForm = ({
     setErrors((prev) => ({ ...prev, [key]: undefined }));
   };
 
+  /** Une date vidée ou incomplète est ignorée : le séjour garde la précédente (AUDIT M7). */
+  const setStayDate = (key: "startDate" | "endDate", inputValue: string): void => {
+    if (inputValue) set(key, new Date(inputValue).toISOString());
+  };
+
   const updateNewMember = (updates: Partial<RentalSubMemberDraftState>) => {
     setNewMember((prev) => ({ ...prev, ...updates }));
   };
@@ -245,8 +250,6 @@ export const RentalForm = ({
     }
   };
 
-  const startDateLabel = values.startDate ? formatDateLabelLong(values.startDate) : "Début";
-  const endDateLabel = values.endDate ? formatDateLabelLong(values.endDate) : "Fin";
   const durationDays = getDurationDays(values.startDate, values.endDate);
   const actualDurationDays = values.actualStartDate && values.actualEndDate ? getDurationDays(values.actualStartDate, values.actualEndDate) : 0;
   const actualDateDiffParts = getActualDateDiffLabel(values);
@@ -285,19 +288,21 @@ export const RentalForm = ({
       {/* Dates */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Input
-          label={startDateLabel}
+          label="Arrivée"
           type="datetime-local"
           value={toDatetimeLocal(values.startDate)}
-          onChange={(e) => set("startDate", new Date(e.target.value).toISOString())}
+          onChange={(e) => setStayDate("startDate", e.target.value)}
+          hint={values.startDate ? formatDateLabelLong(values.startDate) : undefined}
           error={errors.startDate}
           disabled={!canEditRentalDetails}
           required
         />
         <Input
-          label={endDateLabel}
+          label="Départ"
           type="datetime-local"
           value={toDatetimeLocal(values.endDate)}
-          onChange={(e) => set("endDate", new Date(e.target.value).toISOString())}
+          onChange={(e) => setStayDate("endDate", e.target.value)}
+          hint={values.endDate ? formatDateLabelLong(values.endDate) : undefined}
           error={errors.endDate}
           disabled={!canEditRentalDetails}
           required
@@ -433,9 +438,12 @@ export const RentalForm = ({
           ℹ️ Cette location est terminée ou payée : seules les notes sont modifiables. Pour le reste, contactez un validateur.
         </div>
       ) : isRestricted ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
-          ⏳ Votre demande sera soumise avec le statut <span className="font-semibold">En attente</span> et devra être validée par un administrateur.
-        </div>
+        // Seule une création est envoyée « En attente » : une modification garde le statut (AUDIT M8).
+        !isEditing && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
+            ⏳ Votre demande sera soumise avec le statut <span className="font-semibold">En attente</span> et devra être validée par un administrateur.
+          </div>
+        )
       ) : (
         <div className="flex flex-col gap-1">
           <Select label="Statut" value={values.status} onChange={(e) => set("status", e.target.value as RentalStatus)} disabled={!canEditStatus} required>

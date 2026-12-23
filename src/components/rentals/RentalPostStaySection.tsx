@@ -48,14 +48,16 @@ export const RentalPostStaySection = ({
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input
-            label={values.actualStartDate ? formatDateLabelLong(values.actualStartDate) : "Début réel"}
+            label="Arrivée réelle"
+            hint={values.actualStartDate ? formatDateLabelLong(values.actualStartDate) : undefined}
             type="datetime-local"
             value={values.actualStartDate ? toDatetimeLocal(values.actualStartDate) : ""}
             onChange={(e) => onChange("actualStartDate", e.target.value ? new Date(e.target.value).toISOString() : undefined)}
             disabled={!canEdit}
           />
           <Input
-            label={values.actualEndDate ? formatDateLabelLong(values.actualEndDate) : "Fin réelle"}
+            label="Départ réel"
+            hint={values.actualEndDate ? formatDateLabelLong(values.actualEndDate) : undefined}
             type="datetime-local"
             value={values.actualEndDate ? toDatetimeLocal(values.actualEndDate) : ""}
             onChange={(e) => onChange("actualEndDate", e.target.value ? new Date(e.target.value).toISOString() : undefined)}

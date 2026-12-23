@@ -7,7 +7,7 @@ import { createRental, updateRental, deleteRental } from "../services/apiCrud";
 import { notifyPaymentToggled } from "../services/rentalNotifications";
 import { TOAST_MESSAGES } from "../services/messageCatalog";
 import { getRentalStatusLabel } from "../services/rentalStatus";
-import { buildRentalChanges, findRentalById, formatDate, getAutoRentalPrice, requiresRevalidation, restrictRentalEdit } from "../utils/rentalUtils";
+import { buildPaymentNotes, buildRentalChanges, findRentalById, getAutoRentalPrice, requiresRevalidation, restrictRentalEdit } from "../utils/rentalUtils";
 import { getPermissions, getRentalActionPermissions } from "../services/permissions";
 import { buildAppError } from "../services/appError";
 import { isLocalEnv } from "../utils/env";
@@ -283,7 +283,7 @@ export const useRentalModals = () => {
         acquired = true;
 
         const markingAsPaid = !rental.isPaid;
-        const updatedNotes = markingAsPaid ? [rental.notes, `Payé le ${formatDate(new Date().toISOString())}`].filter(Boolean).join("\n") : rental.notes;
+        const updatedNotes = buildPaymentNotes(rental.notes, markingAsPaid, new Date().toISOString());
         const updated = await updateRental(rental.id, { isPaid: markingAsPaid, notes: updatedNotes });
         // Seul déclencheur hors apiCrud : même garde, pour ne pas prévenir la famille depuis un poste de dev (ROADMAP DATA-06).
         if (!isLocalEnv()) void notifyPaymentToggled(updated);

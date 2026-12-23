@@ -12,6 +12,7 @@ import { SuggestionCategoryFilter } from "../components/suggestions/SuggestionCa
 import { Button } from "../components/ui/Button";
 import { SuggestionMessageList } from "../components/suggestions/SuggestionMessageList";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { buildAppError } from "../services/appError";
 import { useError } from "../contexts/ErrorContext";
 import { useToast } from "../contexts/ToastContext";
 
@@ -44,10 +45,7 @@ export const SuggestionsPage = () => {
       setMessages(messagesData);
       setVotes(votesData);
     } catch (err) {
-      setError({
-        message: err instanceof Error ? err.message : "Une erreur est survenue.",
-        context: "Chargement des suggestions",
-      });
+      setError(buildAppError({ error: err, context: "Chargement des suggestions" }));
     } finally {
       setLoading(false);
     }
@@ -80,10 +78,7 @@ export const SuggestionsPage = () => {
       showToast({ variant: "success", ...TOAST_MESSAGES.suggestion.created });
       return true;
     } catch (err) {
-      setError({
-        message: err instanceof Error ? err.message : "Une erreur est survenue.",
-        context: "Publication du message",
-      });
+      setError(buildAppError({ error: err, context: "Publication du message", currentMember }));
       return false;
     } finally {
       setPosting(false);
@@ -100,10 +95,7 @@ export const SuggestionsPage = () => {
       showToast({ variant: "success", ...TOAST_MESSAGES.suggestion.created });
       return true;
     } catch (err) {
-      setError({
-        message: err instanceof Error ? err.message : "Une erreur est survenue.",
-        context: "Réponse au message",
-      });
+      setError(buildAppError({ error: err, context: "Réponse au message", currentMember }));
       return false;
     }
   };
@@ -115,10 +107,7 @@ export const SuggestionsPage = () => {
       showToast({ variant: "success", ...TOAST_MESSAGES.suggestion.updated });
       return true;
     } catch (err) {
-      setError({
-        message: err instanceof Error ? err.message : "Une erreur est survenue.",
-        context: "Modification du message",
-      });
+      setError(buildAppError({ error: err, context: "Modification du message", currentMember }));
       return false;
     }
   };
@@ -132,10 +121,7 @@ export const SuggestionsPage = () => {
       setMessageToDelete(null);
       showToast({ variant: "success", ...TOAST_MESSAGES.suggestion.deleted });
     } catch (err) {
-      setError({
-        message: err instanceof Error ? err.message : "Une erreur est survenue.",
-        context: "Suppression du message",
-      });
+      setError(buildAppError({ error: err, context: "Suppression du message", currentMember }));
     } finally {
       setDeleting(false);
     }
@@ -150,10 +136,7 @@ export const SuggestionsPage = () => {
       await setSuggestionVote(messageId, currentMember.id, 1);
       await loadData();
     } catch (err) {
-      setError({
-        message: err instanceof Error ? err.message : "Une erreur est survenue.",
-        context: "Vote",
-      });
+      setError(buildAppError({ error: err, context: "Vote", currentMember }));
     } finally {
       pendingVotesRef.current.delete(messageId);
     }

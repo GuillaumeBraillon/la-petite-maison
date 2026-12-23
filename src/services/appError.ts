@@ -102,6 +102,17 @@ export const buildToastErrorMessage = (fallbackMessage: string, error: unknown):
   return parts.join(" — ");
 };
 
+/**
+ * Message pour une erreur affichée dans une page. Les erreurs de base Supabase ne sont pas des `Error` :
+ * on garde alors le texte français de repli, suivi du code et du détail (AUDIT M4).
+ */
+export const getErrorMessage = (error: unknown, fallbackMessage: string): string => {
+  if (error instanceof Error || typeof error === "string") {
+    return getText(error instanceof Error ? error.message : error) ?? fallbackMessage;
+  }
+  return buildToastErrorMessage(fallbackMessage, error);
+};
+
 export const formatAppErrorForShare = (error: AppError): string => {
   const parts = [
     "Erreur La Petite Maison",

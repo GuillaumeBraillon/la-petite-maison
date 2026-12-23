@@ -189,4 +189,20 @@ describe("RentalForm", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it("dates : libellés fixes, et une date vidée garde la précédente (AUDIT M7)", () => {
+    const { startInput } = renderForm({ initialValues: { ...JULY_STAY, ownerId: "owner-1" } });
+
+    expect(screen.getByLabelText(/^Arrivée/)).toBe(startInput);
+    expect(screen.getByLabelText(/^Départ/)).toBeTruthy();
+    expect(screen.getByText("Dimanche 5 juillet 2026")).toBeTruthy();
+
+    fireEvent.change(startInput, { target: { value: "" } });
+    expect(startInput.value).toBe("2026-07-05T10:00");
+  });
+
+  it("n'annonce pas une nouvelle demande quand on modifie une location (AUDIT M8)", () => {
+    renderForm({ currentMember: subMember, isEditing: true, rentalId: "rental-1", initialValues: { ...JULY_STAY, ownerId: "owner-1", status: "pending" } });
+    expect(screen.queryByText(/Votre demande sera soumise/)).toBeNull();
+  });
 });

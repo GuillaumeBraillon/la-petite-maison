@@ -3,6 +3,14 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.131] - 24 décembre 2026
+
+- 📅 Formulaire de location : les dates s'appellent maintenant « Arrivée » et « Départ », avec le jour écrit en toutes lettres.
+- 📊 Tableau de bord : cliquer sur un compteur affiche les locations de la même année.
+- 🗂️ La page Locations s'ouvre sur l'année en cours. Le filtre « Année » permet de voir les autres.
+- 💳 Annuler un paiement retire aussi la mention « Payé le… » des notes.
+- 🔑 Connexion et création de compte : les messages d'erreur sont en français, et votre saisie est conservée en cas d'échec.
+
 ## [0.3.130] - 23 décembre 2026
 
 _Version technique : rien ne change pour vous._

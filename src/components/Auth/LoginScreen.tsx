@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../../services/supabaseClient";
+import { getAuthErrorMessage } from "../../services/authErrors";
 import { LoginView } from "./LoginView";
 
 interface LoginScreenProps {
@@ -22,7 +23,7 @@ export const LoginScreen = ({ error }: LoginScreenProps) => {
       provider: "google",
     });
     if (error) {
-      setLoginError(error.message);
+      setLoginError(getAuthErrorMessage(error));
     }
     setGoogleLoading(false);
   };
@@ -36,17 +37,17 @@ export const LoginScreen = ({ error }: LoginScreenProps) => {
       password,
     });
     if (error) {
-      setLoginError(error.message);
+      setLoginError(getAuthErrorMessage(error));
     }
     setEmailLoading(false);
   };
 
-  const handleSignUp = async (email: string, password: string) => {
+  const handleSignUp = async (email: string, password: string): Promise<boolean> => {
     setLoginInfo(null);
     setLoginError(null);
     if (!email || !password) {
       setLoginError("Email et mot de passe requis.");
-      return;
+      return false;
     }
     setSignUpLoading(true);
     const { error } = await supabase.auth.signUp({
@@ -57,18 +58,19 @@ export const LoginScreen = ({ error }: LoginScreenProps) => {
       },
     });
     if (error) {
-      setLoginError(error.message);
+      setLoginError(getAuthErrorMessage(error));
     } else {
-      setLoginInfo("Compte cree. Verifie ton email pour confirmer l'inscription.");
+      setLoginInfo("Compte créé. Vérifiez vos emails pour confirmer l'inscription.");
     }
     setSignUpLoading(false);
+    return !error;
   };
 
   const handleResetPassword = async (email: string) => {
     setLoginInfo(null);
     setLoginError(null);
     if (!email) {
-      setLoginError("Email requis pour la reinitialisation.");
+      setLoginError("Saisissez votre email pour réinitialiser le mot de passe.");
       return;
     }
     setResetLoading(true);
@@ -76,9 +78,9 @@ export const LoginScreen = ({ error }: LoginScreenProps) => {
       redirectTo: window.location.origin,
     });
     if (error) {
-      setLoginError(error.message);
+      setLoginError(getAuthErrorMessage(error));
     } else {
-      setLoginInfo("Email de reinitialisation envoye.");
+      setLoginInfo("Email de réinitialisation envoyé.");
     }
     setResetLoading(false);
   };

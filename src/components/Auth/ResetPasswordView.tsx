@@ -18,7 +18,7 @@ export const ResetPasswordView = ({ onSubmit, onContinue, loading, error, succes
     setLocalError(null);
 
     if (password.length < 8) {
-      setLocalError("Le mot de passe doit contenir au moins 8 caracteres.");
+      setLocalError("Le mot de passe doit contenir au moins 8 caractères.");
       return;
     }
 
@@ -38,7 +38,7 @@ export const ResetPasswordView = ({ onSubmit, onContinue, loading, error, succes
             <Lock size={28} className="text-primary-600" />
           </div>
           <CardTitle className="text-2xl">Nouveau mot de passe</CardTitle>
-          <p className="mt-1 text-sm text-gray-500">Choisis un mot de passe securise.</p>
+          <p className="mt-1 text-sm text-gray-500">Choisissez un mot de passe sécurisé.</p>
         </CardHeader>
 
         <CardContent className="space-y-4">
@@ -55,7 +55,7 @@ export const ResetPasswordView = ({ onSubmit, onContinue, loading, error, succes
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   autoComplete="new-password"
-                  hint="8+ caracteres, avec majuscule, minuscule, chiffre, symbole."
+                  hint="8+ caractères, avec majuscule, minuscule, chiffre, symbole."
                   required
                 />
                 <button
@@ -86,7 +86,7 @@ export const ResetPasswordView = ({ onSubmit, onContinue, loading, error, succes
                 </button>
               </div>
               <Button type="submit" loading={loading} size="lg" className="w-full">
-                Mettre a jour
+                Mettre à jour
               </Button>
             </form>
           ) : (

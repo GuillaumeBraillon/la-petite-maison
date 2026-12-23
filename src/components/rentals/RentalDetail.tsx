@@ -150,10 +150,10 @@ export const RentalDetail = ({
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Infos post-location</p>
 
           {rental.status === "completed" && rental.actualStartDate && (
-            <DetailRow icon={<CalendarDays size={16} />} label="Début réel" value={formatDateLong(rental.actualStartDate)} />
+            <DetailRow icon={<CalendarDays size={16} />} label="Arrivée réelle" value={formatDateLong(rental.actualStartDate)} />
           )}
           {rental.status === "completed" && rental.actualEndDate && (
-            <DetailRow icon={<CalendarDays size={16} />} label="Fin réelle" value={formatDateLong(rental.actualEndDate)} />
+            <DetailRow icon={<CalendarDays size={16} />} label="Départ réel" value={formatDateLong(rental.actualEndDate)} />
           )}
           {rental.status === "completed" && rental.actualStartDate && rental.actualEndDate && hasActualDatesChanged(rental) && (
             <p className="text-xs text-amber-600">⚠️ Les dates réelles diffèrent des dates prévues{actualDateDiffParts ? ` : ${actualDateDiffParts}.` : "."}</p>

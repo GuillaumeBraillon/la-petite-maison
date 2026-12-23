@@ -23,7 +23,7 @@ import type {
 } from "./types";
 
 export interface DashboardPageProps {
-  onOpenRentalsWithStatus?: (status: RentalStatus, ownerId?: string) => void;
+  onOpenRentalsWithStatus?: (status: RentalStatus, year: number, ownerId?: string) => void;
   onOpenRentalsWithPayment?: (payment: RentalPaymentFilter) => void;
   onOpenSuggestions?: () => void;
 }
@@ -32,6 +32,8 @@ export interface RentalsPageProps {
   initialStatusFilter?: RentalStatusFilter;
   initialOwnerFilter?: string | "all";
   initialPaymentFilter?: RentalPaymentFilter;
+  /** Année à afficher ; absente : l'année en cours, ou toutes si un autre filtre est demandé. */
+  initialYearFilter?: number;
   initialRentalIdToOpen?: string | null;
   onInitialRentalOpenHandled?: (rentalId: string) => void;
 }
@@ -82,7 +84,8 @@ export interface DashboardStatsProps {
   rentals: Rental[];
   members: Member[];
   currentMember?: Member;
-  onStatusCardClick?: (status: RentalStatus, ownerId?: string) => void;
+  /** `year` : année sur laquelle porte le compteur cliqué. */
+  onStatusCardClick?: (status: RentalStatus, year: number, ownerId?: string) => void;
   onPaymentCardClick?: (payment: RentalPaymentFilter) => void;
 }
 
@@ -212,7 +215,8 @@ export interface KpiCardProps {
 export interface LoginViewProps {
   onLoginGoogle: () => void;
   onLoginEmail: (email: string, password: string) => void;
-  onSignUp: (email: string, password: string) => void;
+  /** Renvoie `true` si le compte est créé ; sinon le formulaire reste affiché. */
+  onSignUp: (email: string, password: string) => Promise<boolean>;
   onResetPassword: (email: string) => void;
   loadingGoogle: boolean;
   loadingEmail: boolean;

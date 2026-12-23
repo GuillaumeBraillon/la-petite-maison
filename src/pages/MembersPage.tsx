@@ -9,6 +9,8 @@ import { MemberForm } from "../components/members/MemberForm";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { Modal } from "../components/ui/Modal";
 import { Button } from "../components/ui/Button";
+import { buildAppError } from "../services/appError";
+import { getAuthErrorMessage } from "../services/authErrors";
 import { useError } from "../contexts/ErrorContext";
 import { useToast } from "../contexts/ToastContext";
 import { createMember, updateMember, deleteMember } from "../services/apiCrud";
@@ -94,10 +96,7 @@ export const MembersPage = () => {
       await onRefresh();
       closeModal();
     } catch (err) {
-      setError({
-        message: err instanceof Error ? err.message : "Une erreur est survenue.",
-        context: editing ? "Modification du membre" : "Création du membre",
-      });
+      setError(buildAppError({ error: err, context: editing ? "Modification du membre" : "Création du membre", currentMember }));
     }
   };
 
@@ -123,10 +122,7 @@ export const MembersPage = () => {
         ...deletedToast,
       });
     } catch (err) {
-      setError({
-        message: err instanceof Error ? err.message : "Une erreur est survenue.",
-        context: "Suppression du membre",
-      });
+      setError(buildAppError({ error: err, context: "Suppression du membre", currentMember }));
     } finally {
       setDeletingMember(false);
     }
@@ -163,10 +159,7 @@ export const MembersPage = () => {
         ...TOAST_MESSAGES.member.authorized(`${created.firstName} ${created.lastName}`),
       });
     } catch (err) {
-      setError({
-        message: err instanceof Error ? err.message : "Une erreur est survenue.",
-        context: "Autorisation utilisateur",
-      });
+      setError(buildAppError({ error: err, context: "Autorisation utilisateur", currentMember }));
     }
   };
 
@@ -183,10 +176,7 @@ export const MembersPage = () => {
         ...TOAST_MESSAGES.member.authUpdated(isAllowed),
       });
     } catch (err) {
-      setError({
-        message: err instanceof Error ? err.message : "Une erreur est survenue.",
-        context: "Modification de l'autorisation",
-      });
+      setError(buildAppError({ error: err, context: "Modification de l'autorisation", currentMember }));
     }
   };
 
@@ -221,8 +211,8 @@ export const MembersPage = () => {
       });
     } catch (err) {
       setError({
-        message: err instanceof Error ? err.message : TOAST_MESSAGES.member.passwordResetError.message,
-        context: "Envoi du lien de réinitialisation",
+        ...buildAppError({ error: err, context: "Envoi du lien de réinitialisation", currentMember }),
+        message: getAuthErrorMessage(err),
       });
     } finally {
       setSendingPasswordResetForId(null);

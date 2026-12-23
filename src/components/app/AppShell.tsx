@@ -102,6 +102,7 @@ export const AppShell = ({ session }: AppShellProps) => {
               rentalsStatusFilter={navigation.rentalsStatusFilter}
               rentalsOwnerFilter={navigation.rentalsOwnerFilter}
               rentalsPaymentFilter={navigation.rentalsPaymentFilter}
+              rentalsYearFilter={navigation.rentalsYearFilter}
               rentalToOpenId={navigation.rentalToOpenId}
               onOpenRentalsWithStatus={navigation.openRentalsWithStatus}
               onOpenRentalsWithPayment={navigation.openRentalsWithPayment}

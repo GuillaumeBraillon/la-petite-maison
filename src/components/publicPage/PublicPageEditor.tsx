@@ -4,6 +4,7 @@ import type { PublicPageContent } from "../../types";
 import type { PublicPageEditorProps } from "../../componentProps";
 import { PublicPageImageGrid } from "./PublicPageImageGrid";
 import { RichTextArea } from "./RichTextArea";
+import { getErrorMessage } from "../../services/appError";
 
 export const PublicPageEditor = ({ content, images, saving, onSave, onAddImage, onDeleteImage, onCancel }: PublicPageEditorProps) => {
   const [title, setTitle] = useState(content.title);
@@ -27,7 +28,7 @@ export const PublicPageEditor = ({ content, images, saving, onSave, onAddImage, 
     try {
       await onSave(updates);
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : "Erreur lors de l'enregistrement.");
+      setSaveError(getErrorMessage(err, "Erreur lors de l'enregistrement."));
     }
   };
 

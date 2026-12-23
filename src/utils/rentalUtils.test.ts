@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeRental } from "../test/factories";
 import {
+  buildPaymentNotes,
   buildRentalChanges,
   computeRentalTotal,
   getRentalAmountDue,
@@ -293,5 +294,23 @@ describe("filtre par année et tri de la page Locations", () => {
     ];
     expect(sortRentalsMostRecentFirst(rentals).map((r) => r.id)).toEqual(["b", "a", "c"]);
     expect(rentals.map((r) => r.id)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("buildPaymentNotes (AUDIT M10)", () => {
+  const paidAt = "2026-08-01T10:00:00.000Z";
+
+  it("ajoute la date du paiement, puis la retire à l'annulation", () => {
+    const paid = buildPaymentNotes("Clés chez Paul", true, paidAt);
+    expect(paid).toBe("Clés chez Paul\nPayé le 01/08/2026");
+    expect(buildPaymentNotes(paid, false, paidAt)).toBe("Clés chez Paul");
+  });
+
+  it("vide les notes qui ne contenaient que cette ligne", () => {
+    expect(buildPaymentNotes("Payé le 01/08/2026", false, paidAt)).toBeUndefined();
+  });
+
+  it("garde une ligne complétée à la main", () => {
+    expect(buildPaymentNotes("Payé le 01/08/2026 par chèque", false, paidAt)).toBe("Payé le 01/08/2026 par chèque");
   });
 });

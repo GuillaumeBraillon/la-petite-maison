@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { ContributionFrequency, Member, OwnerContributionSchedule, OwnerContributionScheduleInput } from "../../types";
 import { Button } from "../ui/Button";
@@ -50,8 +50,12 @@ export const OwnerContributionScheduleModal = ({
   const [paymentDay, setPaymentDay] = useState("1");
   const [error, setError] = useState<string | null>(null);
 
+  // Valeurs posées seulement à l'ouverture : un rechargement des membres pendant la saisie ne doit rien effacer (AUDIT M2).
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (!isOpen) return;
+    const isOpening = isOpen && !wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+    if (!isOpening) return;
     const defaults = getInitialValues(currentYear);
     setOwnerId(schedule?.ownerId ?? owners[0]?.id ?? "");
     setAmount(String(schedule?.amount ?? defaults.amount));

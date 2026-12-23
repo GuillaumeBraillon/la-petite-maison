@@ -19,8 +19,9 @@ interface AppViewRouterProps {
   rentalsStatusFilter: RentalStatusFilter;
   rentalsOwnerFilter: string | "all";
   rentalsPaymentFilter: RentalPaymentFilter;
+  rentalsYearFilter?: number;
   rentalToOpenId: string | null;
-  onOpenRentalsWithStatus: (status: RentalStatus, ownerId?: string) => void;
+  onOpenRentalsWithStatus: (status: RentalStatus, year: number, ownerId?: string) => void;
   onOpenRentalsWithPayment: (payment: RentalPaymentFilter) => void;
   onOpenSuggestions: () => void;
   onOpenRental: (rentalId: string) => void;
@@ -33,6 +34,7 @@ export const AppViewRouter = ({
   rentalsStatusFilter,
   rentalsOwnerFilter,
   rentalsPaymentFilter,
+  rentalsYearFilter,
   rentalToOpenId,
   onOpenRentalsWithStatus,
   onOpenRentalsWithPayment,
@@ -55,6 +57,7 @@ export const AppViewRouter = ({
           initialStatusFilter={rentalsStatusFilter}
           initialOwnerFilter={rentalsOwnerFilter}
           initialPaymentFilter={rentalsPaymentFilter}
+          initialYearFilter={rentalsYearFilter}
           initialRentalIdToOpen={rentalToOpenId}
           onInitialRentalOpenHandled={onInitialRentalOpenHandled}
         />

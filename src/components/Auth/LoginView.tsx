@@ -49,7 +49,7 @@ export const LoginView = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isEmailExpanded, setIsEmailExpanded] = useState(false);
 
-  const handleEmailSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleEmailSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     if (mode === "login") {
       onLoginEmail(email.trim(), password);
@@ -67,8 +67,8 @@ export const LoginView = ({
         setSignupError("Les mots de passe ne correspondent pas.");
         return;
       }
-      setSignupCompleted(true);
-      onSignUp(email.trim(), password);
+      // Le formulaire ne disparaît qu'après une inscription réussie (AUDIT M1).
+      setSignupCompleted(await onSignUp(email.trim(), password));
     }
   };
 

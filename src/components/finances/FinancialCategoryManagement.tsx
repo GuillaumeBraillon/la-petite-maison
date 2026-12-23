@@ -6,6 +6,7 @@ import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { isProtectedFinancialCategory } from "../../services/financialCategories";
+import { getErrorMessage } from "../../services/appError";
 
 interface FinancialCategoryManagementProps {
   categories: FinancialCategory[];
@@ -39,7 +40,7 @@ export const FinancialCategoryManagement = ({ categories, canManage, onCreate, o
       await onCreate(type, cleanName);
       setName("");
     } catch (creationError) {
-      setError(creationError instanceof Error ? creationError.message : "Impossible d’ajouter cette catégorie.");
+      setError(getErrorMessage(creationError, "Impossible d’ajouter cette catégorie."));
     } finally {
       setSaving(false);
     }
@@ -60,7 +61,7 @@ export const FinancialCategoryManagement = ({ categories, canManage, onCreate, o
       setEditingCategoryId(null);
       setEditedName("");
     } catch (updateError) {
-      setEditError(updateError instanceof Error ? updateError.message : "Impossible de modifier cette catégorie.");
+      setEditError(getErrorMessage(updateError, "Impossible de modifier cette catégorie."));
     } finally {
       setSavingEdit(false);
     }

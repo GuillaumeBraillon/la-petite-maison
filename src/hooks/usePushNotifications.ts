@@ -7,6 +7,7 @@ import {
   subscribeToPush,
   unsubscribeFromPush,
 } from "../services/pushNotifications";
+import { getErrorMessage } from "../services/appError";
 
 interface UsePushNotificationsReturn {
   isSupported: boolean;
@@ -18,11 +19,7 @@ interface UsePushNotificationsReturn {
   error: string | null;
 }
 
-const getErrorMessage = (err: unknown): string => {
-  if (err instanceof Error && err.message) return err.message;
-  if (typeof err === "string" && err.trim().length > 0) return err;
-  return "Erreur lors de la gestion des notifications.";
-};
+const ERROR_FALLBACK = "Erreur lors de la gestion des notifications.";
 
 export const usePushNotifications = (): UsePushNotificationsReturn => {
   const isSupported = useMemo(() => getPushSupportStatus(), []);
@@ -54,7 +51,7 @@ export const usePushNotifications = (): UsePushNotificationsReturn => {
       }
       setError(null);
     } catch (err: unknown) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, ERROR_FALLBACK));
       setIsSubscribedState(false);
     } finally {
       setLoading(false);
@@ -120,7 +117,7 @@ export const usePushNotifications = (): UsePushNotificationsReturn => {
       setIsSubscribedState(true);
       window.dispatchEvent(new CustomEvent("push-subscription-changed", { detail: { isSubscribed: true } }));
     } catch (err: unknown) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, ERROR_FALLBACK));
       setIsSubscribedState(false);
     } finally {
       setLoading(false);
@@ -144,7 +141,7 @@ export const usePushNotifications = (): UsePushNotificationsReturn => {
         setPermission(Notification.permission);
       }
     } catch (err: unknown) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, ERROR_FALLBACK));
     } finally {
       setLoading(false);
     }

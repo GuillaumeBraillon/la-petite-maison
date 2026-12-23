@@ -273,7 +273,7 @@ export const statusChangeTemplate = ({
     status === "confirmed" && (googleCalendarUrl || otherCalendarsUrl)
       ? `
     <div style="margin-top:12px;">
-      ${paragraph("Ajoutez ce sejour a votre agenda :")}
+      ${paragraph("Ajoutez ce séjour à votre agenda :")}
       ${googleCalendarUrl ? ctaButton("Google Agenda", googleCalendarUrl) : ""}
       ${otherCalendarsUrl ? `<a href="${escapeHtml(otherCalendarsUrl)}" style="display:inline-block;margin-top:8px;margin-left:8px;padding:10px 20px;background-color:#ffffff;color:${BRAND_COLOR};font-size:14px;font-weight:600;border-radius:8px;text-decoration:none;border:1px solid #d1d5db;">Autres agendas (.ics)</a>` : ""}
     </div>`

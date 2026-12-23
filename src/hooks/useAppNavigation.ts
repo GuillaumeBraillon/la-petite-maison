@@ -12,17 +12,19 @@ export const useAppNavigation = () => {
   const [rentalsStatusFilter, setRentalsStatusFilter] = useState<RentalStatusFilter>("all");
   const [rentalsOwnerFilter, setRentalsOwnerFilter] = useState<string | "all">("all");
   const [rentalsPaymentFilter, setRentalsPaymentFilter] = useState<RentalPaymentFilter>("all");
+  const [rentalsYearFilter, setRentalsYearFilter] = useState<number | undefined>(undefined);
   const [rentalToOpenId, setRentalToOpenId] = useState<string | null>(null);
 
-  const openRentals = (filters: { status?: RentalStatusFilter; ownerId?: string; payment?: RentalPaymentFilter; rentalId?: string }): void => {
+  const openRentals = (filters: { status?: RentalStatusFilter; ownerId?: string; payment?: RentalPaymentFilter; year?: number; rentalId?: string }): void => {
     setRentalToOpenId(filters.rentalId ?? null);
     setRentalsStatusFilter(filters.status ?? "all");
     setRentalsOwnerFilter(filters.ownerId ?? "all");
     setRentalsPaymentFilter(filters.payment ?? "all");
+    setRentalsYearFilter(filters.year);
     setView("rentals");
   };
 
-  const openRentalsWithStatus = (status: RentalStatus, ownerId?: string): void => openRentals({ status, ownerId });
+  const openRentalsWithStatus = (status: RentalStatus, year: number, ownerId?: string): void => openRentals({ status, year, ownerId });
 
   const openRentalsWithPayment = (payment: RentalPaymentFilter): void => openRentals({ payment });
 
@@ -38,6 +40,7 @@ export const useAppNavigation = () => {
       setRentalsStatusFilter("all");
       setRentalsOwnerFilter("all");
       setRentalsPaymentFilter("all");
+      setRentalsYearFilter(undefined);
     }
     setView(nextView);
   };
@@ -56,6 +59,7 @@ export const useAppNavigation = () => {
     rentalsStatusFilter,
     rentalsOwnerFilter,
     rentalsPaymentFilter,
+    rentalsYearFilter,
     rentalToOpenId,
     changeView,
     openRentalsWithStatus,

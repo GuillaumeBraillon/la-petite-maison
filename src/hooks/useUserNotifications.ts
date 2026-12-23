@@ -3,6 +3,7 @@ import { supabase } from "../services/supabaseClient";
 import { mapUserNotificationFromDb } from "../services/apiMappers";
 import type { DbUserNotification } from "../services/dbTypes";
 import type { UserNotification } from "../types";
+import { getErrorMessage } from "../services/appError";
 const USER_NOTIFICATIONS_UPDATED_EVENT = "user-notifications-updated";
 
 interface UseUserNotificationsReturn {
@@ -18,11 +19,7 @@ interface UseUserNotificationsReturn {
   deleteNotifications: (ids: string[]) => Promise<void>;
 }
 
-const getErrorMessage = (err: unknown): string => {
-  if (err instanceof Error && err.message) return err.message;
-  if (typeof err === "string" && err.trim().length > 0) return err;
-  return "Erreur lors du chargement des notifications.";
-};
+const ERROR_FALLBACK = "Erreur lors du chargement des notifications.";
 
 export const useUserNotifications = (): UseUserNotificationsReturn => {
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
@@ -62,7 +59,7 @@ export const useUserNotifications = (): UseUserNotificationsReturn => {
     } catch (err: unknown) {
       setNotifications([]);
       setTotalCount(0);
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, ERROR_FALLBACK));
     } finally {
       setLoading(false);
     }
@@ -165,7 +162,7 @@ export const useUserNotifications = (): UseUserNotificationsReturn => {
         setNotifications((prev) => prev.map((item) => (item.id === id ? { ...item, isRead: true } : item)));
         broadcastNotificationsUpdated();
       } catch (err: unknown) {
-        setError(getErrorMessage(err));
+        setError(getErrorMessage(err, ERROR_FALLBACK));
       }
     },
     [notifications, broadcastNotificationsUpdated]
@@ -182,7 +179,7 @@ export const useUserNotifications = (): UseUserNotificationsReturn => {
       setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
       broadcastNotificationsUpdated();
     } catch (err: unknown) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, ERROR_FALLBACK));
     }
   }, [notifications, userId, broadcastNotificationsUpdated]);
 
@@ -212,7 +209,7 @@ export const useUserNotifications = (): UseUserNotificationsReturn => {
         setTotalCount((prev) => Math.max(0, prev - 1));
         broadcastNotificationsUpdated();
       } catch (err: unknown) {
-        const message = getErrorMessage(err);
+        const message = getErrorMessage(err, ERROR_FALLBACK);
         setError(message);
         throw new Error(message);
       }
@@ -242,7 +239,7 @@ export const useUserNotifications = (): UseUserNotificationsReturn => {
         setTotalCount((prev) => Math.max(0, prev - ids.length));
         broadcastNotificationsUpdated();
       } catch (err: unknown) {
-        const message = getErrorMessage(err);
+        const message = getErrorMessage(err, ERROR_FALLBACK);
         setError(message);
         throw new Error(message);
       }

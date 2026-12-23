@@ -5,6 +5,23 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.131] - 2026-12-24
+
+### Corrigé
+
+- **Inscription** (AUDIT M1) : si la création du compte échoue, le formulaire et la saisie restent affichés.
+- **Versements récurrents** (AUDIT M2) : un rechargement des membres pendant la saisie n'efface plus le formulaire.
+- **Rechargements inutiles** (AUDIT M3) : membres et locations sont chargés une fois par compte, et non à chaque nouvelle session. Au retour sur l'app, ils sont relus s'ils datent de plus d'une minute. La dernière connexion est enregistrée une fois par heure au plus.
+- **Erreurs** (AUDIT M4) : le détail et le code des erreurs Supabase ne sont plus perdus (`buildAppError`, nouveau `getErrorMessage`).
+- **Textes** (AUDIT M5, M6) : vouvoiement et accents (connexion, tableau de bord, email de confirmation, événement d'agenda). Les erreurs de connexion courantes sont en français (`authErrors.ts`).
+- **Formulaire de location** (AUDIT M7, M8) : champs « Arrivée » et « Départ », avec le jour en toutes lettres dessous. Vider une date ne provoque plus d'erreur. « Votre demande sera soumise… » n'apparaît qu'à la création.
+- **Compteurs du tableau de bord** (AUDIT M9) : un clic ouvre les locations de l'année du compteur. Depuis le menu, la page Locations s'ouvre bien sur l'année en cours ; elle montrait toutes les années.
+- **Annulation d'un paiement** (AUDIT M10) : la ligne « Payé le… » est retirée des notes, sauf si elle a été complétée à la main.
+
+### Tests
+
+- 19 tests, dont `LoginView`, `OwnerContributionScheduleModal`, `useAppData`, `useAuthSession`, `RentalsPage` et `appError`. Total : 506 tests.
+
 ## [0.3.130] - 2026-12-23
 
 ### Sécurité

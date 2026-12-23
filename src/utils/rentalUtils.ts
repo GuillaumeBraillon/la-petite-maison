@@ -4,7 +4,13 @@
 
 import type { Member, Rental } from "../types";
 import { toParisDateString } from "./parisDate";
-import { getActualDayOffsets, getDurationDays, getParisDayOffset, type ActualDatesInput } from "../../supabase/functions/_shared/notificationFormat.ts";
+import {
+  formatDate,
+  getActualDayOffsets,
+  getDurationDays,
+  getParisDayOffset,
+  type ActualDatesInput,
+} from "../../supabase/functions/_shared/notificationFormat.ts";
 
 // Dates, nuits et montants des notifications : code partagé avec les Edge Functions (ROADMAP NOTIF-01).
 export {
@@ -335,6 +341,17 @@ export const getActualDateDiffCompactLabel = (params: ActualDatesInput): string 
   return [arrival !== 0 ? `A${formatDayOffset(arrival, days)}` : null, departure !== 0 ? `D${formatDayOffset(departure, days)}` : null]
     .filter(Boolean)
     .join(" · ");
+};
+
+/**
+ * Notes d'une location quand son paiement change : ajoute « Payé le JJ/MM/AAAA », ou retire
+ * cette ligne à l'annulation (AUDIT M10). Une ligne complétée à la main est conservée.
+ */
+export const buildPaymentNotes = (notes: string | undefined, isPaid: boolean, paidAt: string): string | undefined => {
+  if (isPaid) return [notes, `Payé le ${formatDate(paidAt)}`].filter(Boolean).join("\n");
+  if (!notes) return notes;
+  const keptLines = notes.split("\n").filter((line) => !/^Payé le \d{2}\/\d{2}\/\d{4}$/.test(line.trim()));
+  return keptLines.join("\n").trim() || undefined;
 };
 
 /** Année (heure de Paris) du début d'une location : c'est elle que filtre la page Locations. */

@@ -5,6 +5,7 @@ import { updatePublicPageContent, uploadPublicPageImage, deletePublicPageImage }
 import type { PublicPageContent, PublicPageImage } from "../types";
 import { PublicPageView } from "../components/publicPage/PublicPageView";
 import { PublicPageEditor } from "../components/publicPage/PublicPageEditor";
+import { getErrorMessage } from "../services/appError";
 
 export const PublicPage = () => {
   const [content, setContent] = useState<PublicPageContent | null>(null);
@@ -24,7 +25,7 @@ export const PublicPage = () => {
         setContent(pageData.content);
         setImages(pageData.images);
       } catch (err) {
-        setLoadError(err instanceof Error ? err.message : "Erreur de chargement.");
+        setLoadError(getErrorMessage(err, "Erreur de chargement."));
       } finally {
         setLoading(false);
       }
