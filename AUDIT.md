@@ -2,7 +2,7 @@
 
 Audit du 23 décembre 2026, version 0.3.124 (commit `850e6ffe`). Il reprend les points encore ouverts de l'audit d'août (supprimé, conservé dans l'historique git) et de [ROADMAP.md](ROADMAP.md).
 
-> **Suivi (23/12/2026) :** C1 et I1 corrigés en 0.3.125, I3 et I4 en 0.3.126. La migration `20261223120000` est appliquée à la production ; elle verrouille aussi dans la base les locations terminées ou payées (D8) et vide le total périmé quand un non-validateur change un séjour. Les descriptions ci-dessous datent d'avant les corrections. Le refus décrit en C1 a été confirmé par les tests RLS, lancés depuis (83 vérifications réussies).
+> **Suivi (23/12/2026) :** C1 et I1 corrigés en 0.3.125, I3 et I4 en 0.3.126, I6 et I12 en 0.3.127 (I6 : fonction `inactive-login-reminder` à redéployer ; I12 : les tests RLS restent séparés de la CI). La migration `20261223120000` est appliquée à la production ; elle verrouille aussi dans la base les locations terminées ou payées (D8) et vide le total périmé quand un non-validateur change un séjour. Les descriptions ci-dessous datent d'avant les corrections. Le refus décrit en C1 a été confirmé par les tests RLS, lancés depuis (83 vérifications réussies).
 
 Effort : **S** = moins d'une demi-journée, **M** = 1 à 2 jours, **L** = plus.
 
@@ -130,7 +130,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 - **Conséquence** : une demande peut rester invisible des validateurs, et un compte membre piraté permettrait un hameçonnage crédible.
 - **Correction** : terminer NOTIF-01, déjà bien avancé. Inutile d'optimiser le code du navigateur d'ici là.
 
-#### I6. Les relances ignorent le refus des emails et ne s'arrêtent jamais · S
+#### ✅ I6. Les relances ignorent le refus des emails et ne s'arrêtent jamais · S
 
 - **Où** : [inactive-login-reminder/index.ts:254-270](supabase/functions/inactive-login-reminder/index.ts#L254-L270), [ligne 192](supabase/functions/inactive-login-reminder/index.ts#L192)
 - **Problème** : la fonction ne lit pas `email_notifications_enabled` et envoie par `directEmails`, qui contourne ce réglage. Après 30 jours d'absence, la relance part chaque semaine sans limite, sans lien pour l'arrêter.
@@ -171,7 +171,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 - **Conséquence** : sur téléphone, toucher le coin d'une photo peut la supprimer définitivement.
 - **Correction** : bouton toujours visible, `ConfirmDialog`, et message en cas d'échec.
 
-#### I12. Des contrôles automatiques peuvent rester verts malgré un échec · S
+#### ✅ I12. Des contrôles automatiques peuvent rester verts malgré un échec · S
 
 - **Où** : [inactive-login-reminder.yml:69](.github/workflows/inactive-login-reminder.yml#L69), [ci.yml:76](.github/workflows/ci.yml#L76), [ci.yml:18-27](.github/workflows/ci.yml#L18-L27), [rls-tests.yml:5](.github/workflows/rls-tests.yml#L5)
 - **Problème** : deux appels `curl` n'ont pas `--fail-with-body`, donc une erreur 401 ou 500 passe pour un succès. La CI ne lance pas `vite build`, et un échec des tests RLS ne bloque rien.
@@ -208,7 +208,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 
 ## 5. À vérifier
 
-- **Emails dans les journaux GitHub** (vérifié le 23/12/2026) : le dépôt est **public**, donc ses journaux Actions aussi. Aucune adresse dans les 90 journaux de relance lisibles depuis septembre. Le risque reste ouvert : une simulation ou un échec d'envoi afficherait des adresses ([index.ts:278-284](supabase/functions/inactive-login-reminder/index.ts#L278-L284), [ligne 318](supabase/functions/inactive-login-reminder/index.ts#L318)). À corriger avec I6 : ne renvoyer que des identifiants, et ne pas lancer de simulation avant.
+- **Emails dans les journaux GitHub** (vérifié le 23/12/2026) : le dépôt est **public**, donc ses journaux Actions aussi. Aucune adresse dans les 90 journaux de relance lisibles depuis septembre. Une simulation ou un échec d'envoi en afficherait encore tant que la fonction corrigée (0.3.127) n'est pas déployée : pas de simulation avant.
 - **Notifications en temps réel** : [useUserNotifications.ts:134-148](src/hooks/useUserNotifications.ts#L134-L148) écoute `user_notifications`, mais `schema.sql` n'ajoute cette table à aucune publication. À contrôler dans Supabase.
 - **Locations dont le total est déjà faux** à cause de I1 : une lecture en production suffit.
 - **Lien de réinitialisation des relances** : sa durée en production n'est pas dans le dépôt. S'il expire en une heure, il sera souvent périmé à la lecture.
@@ -222,7 +222,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 2. ✅ **I1** : corrigé en 0.3.125. Reste à contrôler les locations existantes (S).
 3. **I2 et I9** : fiabiliser l'autorisation des membres et l'email de bienvenue (S).
 4. **I11** : protéger la suppression des photos (S).
-5. **I6 et I12** : respecter le refus des emails et rendre les échecs visibles (S).
+5. ✅ **I6 et I12** : corrigés en 0.3.127. Reste à redéployer la fonction de relance (S).
 6. ✅ **I3, I4 et DATA-13** : fait en 0.3.126, migration appliquée.
 7. **I7 et I8** : appareil partagé et écran « Connexion impossible » (S).
 8. **I10** : relire les journaux et activer la CSP (S).

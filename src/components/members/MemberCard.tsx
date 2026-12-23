@@ -100,7 +100,7 @@ export const MemberCard = ({
               Dernière connexion : <span className="font-medium text-gray-600">{new Date(member.lastLogin).toLocaleString()}</span>
             </p>
           )}
-          {member.email && (
+          {member.email && (member.lastInactiveReminderAt || member.emailNotificationsEnabled) && (
             <p className="text-xs text-gray-400 mt-0.5">
               {member.lastInactiveReminderAt ? (
                 <>

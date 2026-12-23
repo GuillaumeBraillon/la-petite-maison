@@ -25,6 +25,8 @@ jobs:
         run: npm run lint
       - name: Run tests
         run: npm test
+      - name: Production build
+        run: npx vite build
 
   notify-deploy:
     runs-on: ubuntu-latest
@@ -62,8 +64,10 @@ jobs:
           echo "Notify members: $SHOULD_NOTIFY"
           echo "changed=$SHOULD_NOTIFY" >> "$GITHUB_OUTPUT"
 
+      # Un échec est signalé en rouge sur cette étape, sans bloquer la release (release.yml attend une CI verte).
       - name: Send deploy notification
         if: steps.version_check.outputs.changed == 'true'
+        continue-on-error: true
         env:
           SUPABASE_FUNCTIONS_URL: ${{ secrets.SUPABASE_FUNCTIONS_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -71,9 +75,9 @@ jobs:
         run: |
           if [ -z "$NOTIFY_DEPLOY_SECRET" ]; then
             echo "Missing secret NOTIFY_DEPLOY_SECRET : notification de déploiement non envoyée."
-            exit 0
+            exit 1
           fi
-          curl -sS -X POST \
+          curl -sS --fail-with-body -X POST \
             "${SUPABASE_FUNCTIONS_URL}/notify-deploy" \
             -H "Content-Type: application/json" \
             -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \

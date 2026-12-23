@@ -1,4 +1,16 @@
+// supabase/functions/inactive-login-reminder/index.ts
+//
+// Relance par email les membres inactifs qui acceptent les emails (règles et texte :
+// `_shared/inactiveReminder.ts`). Appelée chaque jour par `inactive-login-reminder.yml`,
+// avec l'en-tête `x-cron-secret`.
+//
+// Le dépôt GitHub est public, donc les journaux du workflow aussi : la réponse ne contient
+// jamais d'adresse, de nom ni de détail d'erreur, seulement des identifiants (AUDIT I6).
+// Si au moins une relance échoue, la réponse est 502 et le workflow passe au rouge ; les
+// membres déjà relancés ne le seront pas une seconde fois.
+
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { buildReminderEmail, shouldRemind, type ReminderEmail } from "../_shared/inactiveReminder.ts";
 
 interface ReminderRequest {
   inactiveDays?: number;
@@ -11,18 +23,10 @@ interface MemberRow {
   id: string;
   email: string | null;
   first_name: string;
-  last_name: string;
   auth_provider: string | null;
-  is_allowed: boolean;
   created_at: string;
   last_login: string | null;
   last_inactive_reminder_at: string | null;
-}
-
-interface EmailTemplate {
-  subject: string;
-  htmlContent: string;
-  textContent: string;
 }
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -48,7 +52,8 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 });
 
 const toErrorMessage = (error: unknown): string => {
-  if (error instanceof Error) return error.message;
+  // Les erreurs de la base sont de simples objets avec un `message`.
+  if (typeof error === "object" && error !== null && "message" in error) return String(error.message);
   return String(error);
 };
 
@@ -65,24 +70,6 @@ const isGoogleProvider = (provider: string | null): boolean => {
   return provider.toLowerCase().includes("google");
 };
 
-const toMs = (value: string | null | undefined): number | null => {
-  if (!value) return null;
-  const ms = Date.parse(value);
-  return Number.isNaN(ms) ? null : ms;
-};
-
-const isInactiveEnough = (member: MemberRow, nowMs: number, inactiveDays: number): boolean => {
-  const baseMs = toMs(member.last_login) ?? toMs(member.created_at);
-  if (baseMs === null) return false;
-  return nowMs - baseMs >= inactiveDays * 24 * 60 * 60 * 1000;
-};
-
-const isOutsideCooldown = (member: MemberRow, nowMs: number, cooldownDays: number): boolean => {
-  const lastReminderMs = toMs(member.last_inactive_reminder_at);
-  if (lastReminderMs === null) return true;
-  return nowMs - lastReminderMs >= cooldownDays * 24 * 60 * 60 * 1000;
-};
-
 /** Comparaison en temps constant pour ne pas révéler le secret par la durée de réponse. */
 const secretsMatch = (provided: string, expected: string): boolean => {
   const encoder = new TextEncoder();
@@ -95,74 +82,7 @@ const secretsMatch = (provided: string, expected: string): boolean => {
   return diff === 0;
 };
 
-/** Le prénom vient du membre (ou de son compte Google) : il est échappé avant d'entrer dans le HTML (SEC-09). */
-const escapeHtml = (text: string): string =>
-  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-
-const buildReminderTemplate = (params: { firstName: string; inactiveDays: number; loginUrl: string; resetUrl?: string; isGoogle: boolean }): EmailTemplate => {
-  const { firstName, inactiveDays, loginUrl, resetUrl, isGoogle } = params;
-  const subject = "On ne vous voit plus sur La Petite Maison";
-  const greeting = firstName.trim() || "Bonjour";
-  const resetBlock =
-    !isGoogle && resetUrl
-      ? `<p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#374151;">Si vous avez oublie votre mot de passe, vous pouvez en definir un nouveau :</p>
-         <p style="margin:0 0 20px;">
-           <a href="${resetUrl}" style="display:inline-block;padding:10px 20px;background-color:#ffffff;border:1px solid #d1d5db;color:#2563eb;font-size:14px;font-weight:600;border-radius:8px;text-decoration:none;">Reinitialiser mon mot de passe</a>
-         </p>`
-      : "";
-
-  const htmlContent = `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${subject}</title>
-</head>
-<body style="margin:0;padding:0;background-color:#f3f4f6;font-family:sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f3f4f6;padding:32px 16px;">
-    <tr>
-      <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.08);">
-          <tr>
-            <td style="background-color:#2563eb;padding:20px 28px;">
-              <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;">La Petite Maison</p>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:28px;">
-              <h1 style="margin:0 0 16px;font-size:20px;font-weight:700;color:#111827;">${escapeHtml(greeting)}, nous avons besoin de vous</h1>
-              <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#374151;">Vous ne vous etes pas connecte depuis environ ${inactiveDays} jours.</p>
-              <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#374151;">Revenez consulter vos demandes et vos locations en un clic :</p>
-              <p style="margin:0 0 20px;">
-                <a href="${loginUrl}" style="display:inline-block;padding:10px 20px;background-color:#2563eb;color:#ffffff;font-size:14px;font-weight:600;border-radius:8px;text-decoration:none;">Se connecter a l'application</a>
-              </p>
-              ${resetBlock}
-              <p style="margin:0;font-size:12px;line-height:1.6;color:#6b7280;">Si ce message ne vous concerne pas, vous pouvez simplement l'ignorer.</p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-
-  const textLines = [`${greeting},`, "", `Vous ne vous etes pas connecte depuis environ ${inactiveDays} jours.`, "", `Se connecter : ${loginUrl}`];
-
-  if (!isGoogle && resetUrl) {
-    textLines.push(`Reinitialiser le mot de passe : ${resetUrl}`);
-  }
-
-  textLines.push("", "Si ce message ne vous concerne pas, ignorez-le.");
-
-  return {
-    subject,
-    htmlContent,
-    textContent: textLines.join("\n"),
-  };
-};
-
-const buildResetLink = async (email: string): Promise<string | undefined> => {
+const buildResetLink = async (memberId: string, email: string): Promise<string | undefined> => {
   const { data, error } = await supabase.auth.admin.generateLink({
     type: "recovery",
     email,
@@ -172,7 +92,7 @@ const buildResetLink = async (email: string): Promise<string | undefined> => {
   });
 
   if (error) {
-    logError("generate_reset_link_failed", error, { email });
+    logError("generate_reset_link_failed", error, { memberId });
     return undefined;
   }
 
@@ -183,13 +103,13 @@ const buildResetLink = async (email: string): Promise<string | undefined> => {
   return actionLink && actionLink.length > 0 ? actionLink : undefined;
 };
 
-const dispatchReminderEmail = async (email: string, template: EmailTemplate): Promise<void> => {
+const dispatchReminderEmail = async (email: string, template: ReminderEmail): Promise<void> => {
   // En-tête explicite : send-email reconnaît l'appel interne à la clé service-role.
-  const { error } = await supabase.functions.invoke("send-email", {
+  // memberEmails (et non directEmails) : send-email revérifie le choix du membre.
+  const { data, error } = await supabase.functions.invoke("send-email", {
     headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
     body: {
-      memberEmails: [],
-      directEmails: [email],
+      memberEmails: [email],
       subject: template.subject,
       htmlContent: template.htmlContent,
       textContent: template.textContent,
@@ -197,6 +117,8 @@ const dispatchReminderEmail = async (email: string, template: EmailTemplate): Pr
   });
 
   if (error) throw error;
+  // send-email répond 200 avec `sent: 0` si aucun membre autorisé ne correspond à l'adresse.
+  if ((data as { sent?: number } | null)?.sent !== 1) throw new Error("Email non envoyé : aucun destinataire retenu par send-email.");
 };
 
 const parseIntOrDefault = (value: unknown, fallback: number): number => {
@@ -253,21 +175,22 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
   const { data, error } = await supabase
     .from("members")
-    .select("id,email,first_name,last_name,auth_provider,is_allowed,created_at,last_login,last_inactive_reminder_at")
+    .select("id,email,first_name,auth_provider,created_at,last_login,last_inactive_reminder_at")
     .eq("is_allowed", true)
+    .eq("email_notifications_enabled", true)
     .not("email", "is", null)
     .limit(limit);
 
   if (error) {
     logError("load_members_failed", error);
-    return new Response(JSON.stringify({ error: "Failed to load members", detail: toErrorMessage(error) }), {
+    return new Response(JSON.stringify({ error: "Failed to load members" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
 
   const members = ((data ?? []) as MemberRow[]).filter((member) => !!member.email);
-  const candidates = members.filter((member) => isInactiveEnough(member, nowMs, inactiveDays) && isOutsideCooldown(member, nowMs, reminderCooldownDays));
+  const candidates = members.filter((member) => shouldRemind(member, { nowMs, inactiveDays, cooldownDays: reminderCooldownDays }));
 
   if (dryRun) {
     return new Response(
@@ -275,48 +198,33 @@ Deno.serve(async (request: Request): Promise<Response> => {
         inactiveDays,
         reminderCooldownDays,
         scanned: members.length,
-        candidates: candidates.map((member) => ({
-          id: member.id,
-          email: member.email,
-          auth_provider: member.auth_provider,
-          last_login: member.last_login,
-          last_inactive_reminder_at: member.last_inactive_reminder_at,
-        })),
+        candidates: candidates.map((member) => member.id),
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 
   let sent = 0;
-  const failures: Array<{ memberId: string; email: string; reason: string }> = [];
+  const failedMemberIds: string[] = [];
 
   for (const member of candidates) {
     const email = member.email?.trim().toLowerCase();
     if (!email) continue;
 
     try {
-      const googleProvider = isGoogleProvider(member.auth_provider);
-      const resetUrl = googleProvider ? undefined : await buildResetLink(email);
-      const template = buildReminderTemplate({
-        firstName: member.first_name,
-        inactiveDays,
-        loginUrl: APP_URL,
-        resetUrl,
-        isGoogle: googleProvider,
-      });
+      const resetUrl = isGoogleProvider(member.auth_provider) ? undefined : await buildResetLink(member.id, email);
+      const template = buildReminderEmail({ firstName: member.first_name, inactiveDays, loginUrl: APP_URL, resetUrl });
 
       await dispatchReminderEmail(email, template);
+      sent += 1;
 
       const { error: updateError } = await supabase.from("members").update({ last_inactive_reminder_at: nowIso }).eq("id", member.id);
 
-      if (updateError) {
-        logError("mark_reminder_sent_failed", updateError, { memberId: member.id, email });
-      }
-
-      sent += 1;
+      // Sans cette date, le membre serait relancé dès demain : à signaler comme un échec.
+      if (updateError) throw updateError;
     } catch (err: unknown) {
-      failures.push({ memberId: member.id, email, reason: toErrorMessage(err) });
-      logError("send_reminder_failed", err, { memberId: member.id, email });
+      failedMemberIds.push(member.id);
+      logError("send_reminder_failed", err, { memberId: member.id });
     }
   }
 
@@ -324,7 +232,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     scanned: members.length,
     candidates: candidates.length,
     sent,
-    failed: failures.length,
+    failed: failedMemberIds.length,
   });
 
   return new Response(
@@ -334,9 +242,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
       scanned: members.length,
       candidates: candidates.length,
       sent,
-      failed: failures.length,
-      failures,
+      failed: failedMemberIds.length,
+      failedMemberIds,
     }),
-    { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    { status: failedMemberIds.length > 0 ? 502 : 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
   );
 });

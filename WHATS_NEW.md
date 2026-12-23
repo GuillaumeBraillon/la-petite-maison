@@ -3,6 +3,10 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.127] - 23 décembre 2026
+
+- ✉️ Les rappels « On ne vous voit plus » s'arrêtent après 3 messages, et ne sont plus envoyés si vous avez désactivé les emails.
+
 ## [0.3.126] - 23 décembre 2026
 
 - 🧾 Finances : modifier un ancien mouvement ne change plus sa catégorie si celle-ci a été désactivée.

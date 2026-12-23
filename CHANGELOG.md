@@ -5,6 +5,30 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.127] - 2026-12-23
+
+### Corrigé
+
+- **Relances d'inactivité** (AUDIT I6), fonction `inactive-login-reminder` **à redéployer** :
+  - un membre qui a désactivé les emails n'est plus relancé ;
+  - 3 relances au plus par absence, au lieu d'une chaque semaine sans fin. Le nombre se déduit de la durée d'absence, sans migration ;
+  - textes accentués, et indication pour ne plus recevoir d'emails ;
+  - un email non remis (`sent: 0`) compte comme un échec, au lieu d'être noté comme envoyé.
+- **Carte membre** : « Prochaine relance inactivité » n'apparaît plus pour un membre qui refuse les emails.
+
+### Sécurité
+
+- **Plus aucune adresse dans la réponse des relances** : le dépôt est public, donc les journaux de ses workflows aussi. La fonction ne renvoie que des identifiants de membres.
+
+### CI
+
+- Échecs visibles (AUDIT I12) : `--fail-with-body` sur les appels des relances et de `notify-deploy`, réponse 502 si une relance échoue. Un échec de la notification de déploiement est signalé sans bloquer la release.
+- Le build de production est vérifié avant la mise en ligne.
+
+### Tests
+
+- Règles et texte des relances déplacés dans `_shared/inactiveReminder.ts`, avec 7 tests. Total : 467 tests.
+
 ## [0.3.126] - 2026-12-23
 
 ### Corrigé
