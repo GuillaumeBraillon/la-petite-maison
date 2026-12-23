@@ -3,6 +3,7 @@
 // ============================================================
 
 import type { Member, Rental } from "../types";
+import { isRentalSettled } from "../utils/rentalUtils";
 
 export interface Permissions {
   viewLocations: boolean;
@@ -180,7 +181,7 @@ export const getRentalActionPermissions = (member: Member | null, rental: Rental
   const canValidateScopedRental = isOwnerEditor && inScope;
   // Décision D3 : une location payée ou terminée touche à l'argent et à l'historique ;
   // seuls les validateurs peuvent la supprimer (même règle dans les policies RLS).
-  const isSettled = rental.isPaid || rental.status === "completed";
+  const isSettled = isRentalSettled(rental);
 
   return {
     canEdit: inScope,

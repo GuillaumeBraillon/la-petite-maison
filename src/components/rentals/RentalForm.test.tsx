@@ -97,6 +97,61 @@ describe("RentalForm", () => {
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ status: "completed", totalPrice: 47.5 });
   });
 
+  it("location terminée : l'électricité ajoutée après coup entre dans un total automatique déjà enregistré (AUDIT I1)", async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = renderForm({
+      isEditing: true,
+      initialValues: { ...JULY_STAY, ownerId: "owner-1", status: "completed", price: 35, totalPrice: 35 },
+    });
+
+    await user.type(screen.getByLabelText(/Coût/), "20");
+    submit();
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ electricityCost: 20, totalPrice: 55 });
+  });
+
+  it("location terminée : un total saisi à la main est conservé", async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = renderForm({
+      isEditing: true,
+      initialValues: { ...JULY_STAY, ownerId: "owner-1", status: "completed", price: 35, totalPrice: 30 },
+    });
+
+    await user.type(screen.getByLabelText(/Coût/), "20");
+    submit();
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ electricityCost: 20, totalPrice: 30 });
+  });
+
+  it("clôture : un ancien total qui ne correspond plus au tarif est recalculé (AUDIT I1)", async () => {
+    const { onSubmit } = renderForm({
+      isEditing: true,
+      initialValues: { ...JULY_STAY, ownerId: "owner-1", status: "confirmed", guestCount: 2, price: 70, totalPrice: 35 },
+    });
+
+    fireEvent.change(screen.getByLabelText(/Statut/), { target: { value: "completed" } });
+    submit();
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ status: "completed", totalPrice: 70 });
+  });
+
+  it("location terminée : un propriétaire non validateur ne peut modifier que les notes (D8)", () => {
+    const { startInput, endInput } = renderForm({
+      currentMember: makeMember({ ...owner, isEditor: false }),
+      isEditing: true,
+      initialValues: { ...JULY_STAY, ownerId: "owner-1", status: "completed", price: 35 },
+    });
+
+    for (const field of [startInput, endInput, screen.getByLabelText(/Nombre de personnes/), screen.getByLabelText(/Coût/)]) {
+      expect(field).toHaveProperty("disabled", true);
+    }
+    expect(screen.getByPlaceholderText("Commentaires…")).toHaveProperty("disabled", false);
+    expect(screen.getByText(/seules les notes sont modifiables/)).toBeTruthy();
+  });
+
   it("signale un chevauchement avec une autre location, sans bloquer (D1)", async () => {
     const overlapping = makeRental({
       id: "other",

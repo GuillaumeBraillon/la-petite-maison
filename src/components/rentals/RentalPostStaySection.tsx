@@ -7,7 +7,6 @@ type SetRentalValue = <K extends keyof RentalFormValues>(key: K, value: RentalFo
 interface RentalPostStaySectionProps {
   values: RentalFormValues;
   canEdit: boolean;
-  isRestricted: boolean;
   actualDurationDays: number;
   actualDateDiffLabel: string | null;
   recalculatedPrice: number;
@@ -19,7 +18,6 @@ interface RentalPostStaySectionProps {
 export const RentalPostStaySection = ({
   values,
   canEdit,
-  isRestricted,
   actualDurationDays,
   actualDateDiffLabel,
   recalculatedPrice,
@@ -85,7 +83,7 @@ export const RentalPostStaySection = ({
             {actualDurationDays} nuit{actualDurationDays > 1 ? "s" : ""} × {values.guestCount} pers. × {AUTO_RENTAL_PRICE_PER_NIGHT_PER_PERSON} €{" = "}
             <span className="font-semibold">{recalculatedPrice.toFixed(2)} €</span>
           </p>
-          {canEdit && !isRestricted && recalculatedPrice !== values.price && (
+          {canEdit && recalculatedPrice !== values.price && (
             <button
               type="button"
               className="self-start text-xs font-medium text-amber-800 underline hover:text-amber-900 transition-colors"
@@ -134,7 +132,7 @@ export const RentalPostStaySection = ({
               onChange("totalPrice", parsed);
             }
           }}
-          disabled={!canEdit || isRestricted}
+          disabled={!canEdit}
           placeholder="Auto-calculé"
         />
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -143,7 +141,7 @@ export const RentalPostStaySection = ({
             {" = "}
             <span className="font-medium text-gray-700">{computedTotalPrice.toFixed(2)} €</span>
           </p>
-          {canEdit && !isRestricted && values.totalPrice !== computedTotalPrice && (
+          {canEdit && values.totalPrice !== computedTotalPrice && (
             <button type="button" className="text-xs text-primary-600 underline hover:text-primary-800 transition-colors" onClick={onResetTotalPrice}>
               Réinitialiser
             </button>

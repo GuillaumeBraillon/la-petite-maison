@@ -12,8 +12,10 @@ import {
   findOverlappingRentals,
   requiresRevalidation,
   computeRentalTotal,
+  isRentalSettled,
 } from "../../utils/rentalUtils";
 import { RentalOverlapWarning } from "./RentalOverlapWarning";
+import { toCents } from "../../services/financialCalculations";
 import { RENTAL_STATUS_LABEL_MAP } from "../../services/rentalStatus";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
@@ -49,6 +51,9 @@ export const RentalForm = ({
   // Mode restreint : propriétaire non éditeur ou membre
   const isRestricted = !!currentMember && (currentMember.role === "sub_member" || (currentMember.role === "owner" && !currentMember.isEditor));
 
+  // Décision D8 : une location payée ou terminée n'est plus modifiable par un profil restreint, sauf les notes.
+  const isSettledLocked = isRestricted && isEditing && isRentalSettled({ isPaid: initialValues?.isPaid ?? false, status: initialValues?.status ?? "pending" });
+
   // Identifiant du propriétaire imposé selon le rôle du membre connecté
   const restrictedOwnerId: string | undefined =
     currentMember?.role === "sub_member"
@@ -78,13 +83,18 @@ export const RentalForm = ({
   const [priceInputValue, setPriceInputValue] = useState<string>(() => String((initialValues?.price ?? buildDefaultRentalFormValues().price) || 0));
   // true = l'utilisateur a saisi un tarif manuellement (pas de recalcul automatique)
   const [isPriceLocked, setIsPriceLocked] = useState(() => {
-    if (!hasComparableInitialAutoPrice || initialAutoPrice === undefined || initialValues?.price === undefined) {
+    // Profil restreint : la base exige le tarif automatique dès que le séjour change.
+    if (isRestricted || !hasComparableInitialAutoPrice || initialAutoPrice === undefined || initialValues?.price === undefined) {
       return false;
     }
     return Math.abs(initialValues.price - initialAutoPrice) > 0.001;
   });
-  // true = l'utilisateur a saisi un total manuellement
-  const [isTotalLocked, setIsTotalLocked] = useState(() => !!initialValues?.totalPrice);
+  // true = l'utilisateur a saisi un total manuellement. Le total n'est saisissable que sur une
+  // location terminée ; égal à « tarif + électricité », il est automatique et suit les montants.
+  const [isTotalLocked, setIsTotalLocked] = useState(() => {
+    if (initialValues?.status !== "completed" || typeof initialValues.totalPrice !== "number") return false;
+    return toCents(initialValues.totalPrice) !== toCents(computeRentalTotal(initialValues.price ?? 0, initialValues.electricityCost));
+  });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof RentalFormValues, string>>>({});
 
@@ -100,7 +110,7 @@ export const RentalForm = ({
 
   // Initialisation des dates réelles lors du passage en statut "Terminé"
   useEffect(() => {
-    if (values.status !== "completed") return;
+    if (isRestricted || values.status !== "completed") return;
     if (values.actualStartDate || values.actualEndDate) return;
 
     setValues((prev) => ({
@@ -108,7 +118,7 @@ export const RentalForm = ({
       actualStartDate: prev.actualStartDate ?? prev.startDate,
       actualEndDate: prev.actualEndDate ?? prev.endDate,
     }));
-  }, [values.status, values.actualStartDate, values.actualEndDate]);
+  }, [isRestricted, values.status, values.actualStartDate, values.actualEndDate]);
 
   // État du mini-formulaire de création de membre
   const [newMember, setNewMember] = useState<RentalSubMemberDraftState>(() => createSubMemberDraftState());
@@ -169,9 +179,9 @@ export const RentalForm = ({
       // En création restreinte, le statut reste forcément "pending".
       let submittedValues: RentalFormValues = isRestricted && !isEditing ? { ...values, status: "pending" } : values;
       // ROADMAP DATA-01 : une location terminée doit avoir un total final, même si les
-      // montants n'ont pas été retouchés (le total n'est recalculé qu'à la saisie).
+      // montants n'ont pas été retouchés. Un total saisi à la main est conservé.
       // Réservé aux profils non restreints : la RLS interdit aux autres de modifier ce champ.
-      if (!isRestricted && submittedValues.status === "completed" && submittedValues.totalPrice === undefined) {
+      if (!isRestricted && submittedValues.status === "completed" && (!isTotalLocked || submittedValues.totalPrice === undefined)) {
         submittedValues = { ...submittedValues, totalPrice: computeRentalTotal(submittedValues.price, submittedValues.electricityCost) };
       }
       await onSubmit(submittedValues);
@@ -244,7 +254,8 @@ export const RentalForm = ({
     values.actualStartDate && values.actualEndDate ? getAutoRentalPrice(values.actualStartDate, values.actualEndDate, values.guestCount) : 0;
   const isOwnerEditingOwnRental = !!currentMember && currentMember.role === "owner" && !currentMember.isEditor && currentMember.id === values.ownerId;
   const isSubMemberEditingOwnRental = !!currentMember && currentMember.role === "sub_member" && currentMember.id === values.subMemberId;
-  const canEditRentalDetails = canEdit || isOwnerEditingOwnRental || isSubMemberEditingOwnRental;
+  const canEditNotes = canEdit || isOwnerEditingOwnRental || isSubMemberEditingOwnRental;
+  const canEditRentalDetails = canEditNotes && !isSettledLocked;
   const canEditPrice = canEdit && !isRestricted;
   const computedTotalPrice = computeRentalTotal(values.price, values.electricityCost);
   // Le statut n'est modifiable que par un admin ou un owner éditeur
@@ -417,7 +428,11 @@ export const RentalForm = ({
       />
 
       {/* Statut — masqué en mode restreint (toujours "En attente") */}
-      {isRestricted ? (
+      {isSettledLocked ? (
+        <div role="status" className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
+          ℹ️ Cette location est terminée ou payée : seules les notes sont modifiables. Pour le reste, contactez un validateur.
+        </div>
+      ) : isRestricted ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
           ⏳ Votre demande sera soumise avec le statut <span className="font-semibold">En attente</span> et devra être validée par un administrateur.
         </div>
@@ -435,8 +450,7 @@ export const RentalForm = ({
 
       <RentalPostStaySection
         values={values}
-        canEdit={canEdit}
-        isRestricted={isRestricted}
+        canEdit={canEdit && !isRestricted}
         actualDurationDays={actualDurationDays}
         actualDateDiffLabel={actualDateDiffParts}
         recalculatedPrice={recalculatedPrice}
@@ -458,7 +472,7 @@ export const RentalForm = ({
           value={values.notes ?? ""}
           onChange={(e) => set("notes", e.target.value || undefined)}
           placeholder="Commentaires…"
-          disabled={!canEditRentalDetails}
+          disabled={!canEditNotes}
           className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none transition-colors disabled:bg-gray-100 disabled:text-gray-500"
         />
       </div>

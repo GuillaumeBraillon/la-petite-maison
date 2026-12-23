@@ -18,9 +18,9 @@ const admin = makeMember({ id: "admin-1", role: "admin", isAllowed: true });
 const completed = makeRental({ id: "r1", status: "completed", isPaid: false });
 const pending = makeRental({ id: "r2", status: "pending", startDate: "2026-08-05T10:00:00.000Z", endDate: "2026-08-09T10:00:00.000Z" });
 
-const setup = (refresh = vi.fn(async () => undefined)) => {
+const setup = (refresh = vi.fn(async () => undefined), currentMember = admin, initialRentals = [completed, pending]) => {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <TestAppProviders currentMember={admin} members={[admin]} initialRentals={[completed, pending]} refresh={refresh}>
+    <TestAppProviders currentMember={currentMember} members={[currentMember]} initialRentals={initialRentals} refresh={refresh}>
       {children}
     </TestAppProviders>
   );
@@ -109,5 +109,52 @@ describe("useRentalModals : mise à jour locale après une action (ROADMAP FE-06
 
     expect(result.current.data.rentals.find((rental) => rental.id === "r2")?.status).toBe("pending");
     await waitFor(() => expect(result.current.errors.error?.message).toContain("Réseau indisponible"));
+  });
+});
+
+describe("useRentalModals : modification par un profil qui ne valide pas (AUDIT C1)", () => {
+  const owner = makeMember({ id: "owner-1", role: "owner", isEditor: false });
+  const subMember = makeMember({ id: "sub-1", role: "sub_member", ownerId: "owner-1" });
+
+  const editAs = async (member: typeof owner, rental: Rental, values: Partial<Rental>) => {
+    vi.mocked(updateRental).mockReset();
+    vi.mocked(updateRental).mockImplementation(async (id, updates) => ({ ...rental, id, ...updates }) as Rental);
+    const { result } = setup(undefined, member, [rental]);
+    act(() => result.current.modals.openEdit(rental));
+    await act(() => result.current.modals.handleSubmit({ ...rental, ...values }));
+    return result;
+  };
+
+  it.each([owner, subMember])("changer le nombre de personnes n'envoie pas le total recalculé par le formulaire ($role)", async (member) => {
+    const rental = makeRental({ id: "r3", status: "pending", subMemberId: "sub-1", guestCount: 1, price: 35 });
+    await editAs(member, rental, { guestCount: 2, price: 70, totalPrice: 70 });
+    expect(updateRental).toHaveBeenCalledWith("r3", { guestCount: 2, price: 70 }, "pending");
+  });
+
+  it("changer les dates d'une location confirmée la repasse en attente, au tarif automatique (D2)", async () => {
+    const rental = makeRental({ id: "r3", status: "confirmed", price: 50, totalPrice: 50 });
+    const endDate = "2026-07-11T10:00:00.000Z";
+    await editAs(owner, rental, { endDate, totalPrice: 60 });
+    expect(updateRental).toHaveBeenCalledWith("r3", { endDate, price: 60, status: "pending" }, "confirmed");
+  });
+
+  it("modifier les notes ne touche pas à un tarif négocié", async () => {
+    const rental = makeRental({ id: "r3", status: "pending", price: 50 });
+    await editAs(owner, rental, { notes: "Arrivée tardive", price: 70 });
+    expect(updateRental).toHaveBeenCalledWith("r3", { notes: "Arrivée tardive" }, "pending");
+  });
+
+  it.each([
+    ["terminée", makeRental({ id: "r3", status: "completed" })],
+    ["payée", makeRental({ id: "r3", status: "confirmed", isPaid: true })],
+  ])("location %s : seules les notes partent en base (D8)", async (_label, rental) => {
+    await editAs(owner, rental, {
+      notes: "Merci",
+      guestCount: 5,
+      startDate: "2026-07-06T10:00:00.000Z",
+      electricityCost: 20,
+      actualStartDate: rental.startDate,
+    });
+    expect(updateRental).toHaveBeenCalledWith("r3", { notes: "Merci" }, rental.status);
   });
 });

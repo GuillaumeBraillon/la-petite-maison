@@ -5,6 +5,21 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.125] - 2026-12-23
+
+### Corrigé
+
+- **Un propriétaire non validateur ou un membre Famille & Amis peut de nouveau changer les dates et le nombre de personnes de sa demande** (AUDIT C1, ROADMAP DATA-11). Le formulaire envoyait aussi le total recalculé, que la RLS refuse. `restrictRentalEdit` ne laisse passer que les champs autorisés par `restricted_rental_update_is_safe`, avec le tarif automatique dès que le séjour change. L'électricité et les dates réelles sont désactivées pour ces profils.
+- **Le total suit l'électricité et le tarif** (AUDIT I1, ROADMAP DATA-12). Un total enregistré n'est considéré comme saisi à la main que si la location est terminée et s'il diffère de « tarif + électricité ». Un ancien total est recalculé quand la location est terminée depuis le formulaire.
+
+### Modifié
+
+- **Location terminée ou payée : seules les notes restent modifiables pour un profil non validateur** (décision D8). La règle est appliquée par l'application ; la RLS reste à aligner (ROADMAP DATA-13).
+
+### Documentation
+
+- Nouvel audit dans `AUDIT.md`. L'ancien, `projects/audit-la-petite-maison.md`, est supprimé (il reste dans l'historique git).
+
 ## [0.3.124] - 2026-12-10
 
 ### Modifié

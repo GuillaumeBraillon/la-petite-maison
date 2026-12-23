@@ -7,7 +7,7 @@ import { createRental, updateRental, deleteRental } from "../services/apiCrud";
 import { notifyPaymentToggled } from "../services/rentalNotifications";
 import { TOAST_MESSAGES } from "../services/messageCatalog";
 import { getRentalStatusLabel } from "../services/rentalStatus";
-import { buildRentalChanges, findRentalById, formatDate, getAutoRentalPrice, requiresRevalidation } from "../utils/rentalUtils";
+import { buildRentalChanges, findRentalById, formatDate, getAutoRentalPrice, requiresRevalidation, restrictRentalEdit } from "../utils/rentalUtils";
 import { getPermissions, getRentalActionPermissions } from "../services/permissions";
 import { buildAppError } from "../services/appError";
 import { isLocalEnv } from "../utils/env";
@@ -115,10 +115,12 @@ export const useRentalModals = () => {
             denyAction("Modification du statut", TOAST_MESSAGES.rental.denied.status);
             return;
           }
+          // Le formulaire recalcule aussi le total : la base refuserait toute la modification.
+          const allowedValues = actions.canEditStatus ? values : restrictRentalEdit(editing, values);
           // Décision D2 : un profil qui ne valide pas et qui déplace une location
           // confirmée la repasse en attente ; les validateurs sont notifiés.
-          const mustRequeue = !actions.canEditStatus && requiresRevalidation(editing, values);
-          const submittedValues = mustRequeue ? { ...values, status: "pending" as const } : values;
+          const mustRequeue = !actions.canEditStatus && requiresRevalidation(editing, allowedValues);
+          const submittedValues = mustRequeue ? { ...allowedValues, status: "pending" as const } : allowedValues;
 
           // ROADMAP DATA-07 : seuls les champs modifiés partent en base, jamais le paiement.
           const changes = buildRentalChanges(editing, submittedValues);

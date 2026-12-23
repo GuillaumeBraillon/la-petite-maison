@@ -82,6 +82,12 @@ select tests.check(
   tests.denied($$ update public.rentals set status = 'confirmed' where id = '20000000-0000-0000-0000-000000000001' $$),
   'Famille & Amis : impossible de valider sa propre demande');
 select tests.check(
+  tests.denied($$ update public.rentals set guest_count = 3, price = 105, total_price = 105 where id = '20000000-0000-0000-0000-000000000001' $$),
+  'Famille & Amis : modifier le total de sa demande est refusé (AUDIT C1)');
+select tests.check(
+  tests.affected($$ update public.rentals set guest_count = 3, price = 105 where id = '20000000-0000-0000-0000-000000000001' $$) = 1,
+  'Famille & Amis : change le nombre de personnes de sa demande au tarif automatique (AUDIT C1)');
+select tests.check(
   tests.affected($$ update public.rentals set notes = 'x' where id = '20000000-0000-0000-0000-000000000004' $$) = 0,
   'Famille & Amis : aucune modification possible sur la location d''un autre');
 rollback;

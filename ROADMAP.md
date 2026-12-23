@@ -1,6 +1,6 @@
 # 🗺️ Feuille de route
 
-> Suivi des évolutions issues de l'**audit du 9 décembre 2026** (version 0.3.59). L'audit du 31 août 2026 ([`projects/audit-la-petite-maison.md`](projects/audit-la-petite-maison.md)) est entièrement traité.
+> Suivi des évolutions issues de l'**audit du 9 décembre 2026** (version 0.3.59). L'audit du 31 août 2026 est traité ou repris dans [`AUDIT.md`](AUDIT.md) (23 décembre 2026) ; son fichier a été supprimé et reste dans l'historique git.
 > Le détail des constats d'origine (preuves, impacts) est dans l'historique git de ce fichier, avant la version 0.3.115.
 
 ## Comment utiliser ce fichier
@@ -16,10 +16,11 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 ## 🚧 Reste à faire
 
-| ID                    | Sujet                                                           | Prio | Effort | Bloqué par / condition                                                    |
-| --------------------- | --------------------------------------------------------------- | ---- | ------ | ------------------------------------------------------------------------- |
-| [SEC-02](#sec-02)     | Rendre la CSP bloquante                                         | 🔴   | S      | Quelques jours de journaux sans violation de l'app                        |
-| [NOTIF-01](#notif-01) | Notifications envoyées par le serveur (inclut SEC-01 et SEC-06) | 🟡   | L      | Étapes 1-2 (0.3.116) et 3a (0.3.123) « à blanc » ; contrôle, puis étape 3 |
+| ID                    | Sujet                                                                                                               | Prio | Effort | Bloqué par / condition                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- | ---- | ------ | ------------------------------------------------------------------------- |
+| [SEC-02](#sec-02)     | Rendre la CSP bloquante                                                                                             | 🔴   | S      | Quelques jours de journaux sans violation de l'app                        |
+| [NOTIF-01](#notif-01) | Notifications envoyées par le serveur (inclut SEC-01 et SEC-06)                                                     | 🟡   | L      | Étapes 1-2 (0.3.116) et 3a (0.3.123) « à blanc » ; contrôle, puis étape 3 |
+| DATA-13               | RLS : verrouiller les locations terminées ou payées (D8) et vider le total quand un non-validateur change le séjour | 🟠   | S      | Migration, à grouper avec `AUDIT.md` I3 et I4                             |
 
 ### SEC-02
 
@@ -79,6 +80,8 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 | DATA-08  | Revenus annulés à la suppression ou au refus ; suppression d'une location payée réservée aux validateurs (D3)                                                            | 0.3.69                            |
 | DATA-09  | Avertissement de chevauchement de dates, sans blocage (D1)                                                                                                               | 0.3.68                            |
 | DATA-10  | Déplacer une location confirmée la repasse en attente (D2)                                                                                                               | 0.3.68                            |
+| DATA-11  | Un non-validateur peut modifier sa demande (AUDIT C1)                                                                                                                    | 0.3.125                           |
+| DATA-12  | Le total suit le tarif et l'électricité (AUDIT I1)                                                                                                                       | 0.3.125                           |
 | FIN-01   | Une seule règle « montant dû » ; catégories système identifiées par un code                                                                                              | 0.3.81, 0.3.107                   |
 | FIN-02   | Les colonnes du récapitulatif annuel s'additionnent au solde                                                                                                             | 0.3.80                            |
 | FIN-03   | Échéancier verrouillé dès qu'un versement est reçu                                                                                                                       | 0.3.105                           |
@@ -121,6 +124,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 | D5  | Les membres voient-ils les coordonnées des autres ?                         | Oui, site familial                                            | SEC-09   |
 | D6  | Un validateur peut-il changer un rôle ou donner le statut Validateur ?      | Non, réservé à l'admin                                        | SEC-04   |
 | D7  | Première échéance d'un échéancier qui commence après le jour de versement ? | Aucun changement, versements libres                           | FIN-04   |
+| D8  | Un non-validateur peut-il modifier une location terminée ou payée ?         | Non, sauf les notes (23/12/2026)                              | DATA-13  |
 
 ---
 
@@ -128,6 +132,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-23 | 0.3.125 | DATA-11, DATA-12                            | _à pousser_ | Modification d'une demande par un non-validateur ; total recalculé ; D8 côté application.                                                                                                                                                                    |
 | 2026-12-10 | 0.3.124 | SEC-02                                      | `v0.3.124`  | CSP : hôte de la photo de profil (`homeassistant.maison.guillaumebraillon.fr`) ajouté à `img-src`, seul blocage venant de l'app.                                                                                                                             |
 | 2026-12-10 | 0.3.123 | NOTIF-01                                    | `v0.3.123`  | Étape 3a « à blanc » : textes des push et emails partagés avec le serveur (`_shared`), messages calculés par `process-notification-outbox` ; parité au caractère près (200 cas). Fonction à redéployer.                                                      |
 | 2026-12-10 | 0.3.122 | DB-01, SEC-04, SEC-09                       | `v0.3.122`  | Contrôle de non-régression : données de référence d'une base neuve (migration 20261216000000), écarts UI/RLS (membres, page publique), texte brut des emails, relance d'inactivité durcie.                                                                   |

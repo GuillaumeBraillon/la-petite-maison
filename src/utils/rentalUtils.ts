@@ -102,6 +102,34 @@ export const buildRentalChanges = (previous: Rental, next: Partial<Omit<Rental, 
   return changes;
 };
 
+/** Une location payée ou terminée touche à l'argent et à l'historique (décisions D3 et D8). */
+export const isRentalSettled = (rental: Pick<Rental, "isPaid" | "status">): boolean => rental.isPaid || rental.status === "completed";
+
+/**
+ * Ce qu'un profil qui ne valide pas peut réellement modifier (même règle que la fonction
+ * SQL `restricted_rental_update_is_safe`) : les dates, le nombre de personnes et les notes.
+ * - Le tarif suit le tarif automatique, et ne bouge pas si le séjour n'a pas changé.
+ * - Total, électricité, dates réelles, statut et rattachement gardent leur valeur.
+ * - Location payée ou terminée : seules les notes changent (décision D8).
+ */
+export const restrictRentalEdit = (previous: Rental, next: Omit<Rental, "id" | "createdAt" | "updatedAt">): Rental => {
+  if (isRentalSettled(previous)) return { ...previous, notes: next.notes };
+
+  const isSameStay =
+    isSameFieldValue("startDate", previous.startDate, next.startDate) &&
+    isSameFieldValue("endDate", previous.endDate, next.endDate) &&
+    previous.guestCount === next.guestCount;
+
+  return {
+    ...previous,
+    startDate: next.startDate,
+    endDate: next.endDate,
+    guestCount: next.guestCount,
+    price: isSameStay ? previous.price : getAutoRentalPrice(next.startDate, next.endDate, next.guestCount),
+    notes: next.notes,
+  };
+};
+
 /** Nom affiché d'un membre : son libellé, sinon prénom + nom. */
 export const getMemberDisplayName = (member: Pick<Member, "label" | "firstName" | "lastName">): string =>
   member.label || `${member.firstName} ${member.lastName}`.trim();

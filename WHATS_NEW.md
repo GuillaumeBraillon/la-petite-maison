@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.125] - 23 décembre 2026
+
+- 📅 Vous pouvez de nouveau changer les dates ou le nombre de personnes de votre demande de location.
+- 💶 Le total d'une location terminée tient bien compte de l'électricité ajoutée après coup.
+- 🔒 Une location terminée ou payée ne peut plus être modifiée que par un validateur. Vous pouvez toujours changer les notes.
+
 ## [0.3.124] - 10 décembre 2026
 
 _Version technique : rien ne change pour vous._
