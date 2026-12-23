@@ -2,7 +2,7 @@
 -- La Petite Maison : schéma de référence (instantané de PRODUCTION)
 -- ============================================================
 --
--- Généré le 2026-12-09 (mis à jour le 2026-12-10) depuis le projet Supabase "prod" (fhbnxlpsinlhtimmhvrh)
+-- Généré le 2026-12-09 (mis à jour le 2026-12-23) depuis le projet Supabase "prod" (fhbnxlpsinlhtimmhvrh)
 -- avec `supabase db dump --remote` (schéma uniquement, aucune donnée),
 -- puis complété par la section Storage en fin de fichier.
 -- Les schémas gérés par Supabase (auth, storage, realtime, extensions…) sont exclus.
@@ -12,7 +12,7 @@
 -- suivantes ; les 22 migrations antérieures sont archivées dans supabase/migrations-archive/.
 --
 -- Lue par scripts/test-rls.sh, à mettre à jour à chaque régénération :
--- Dernière migration incluse : 20261216000000
+-- Dernière migration incluse : 20261223120000
 --
 -- Usage :
 --   - Lecture / revue : c'est la référence pour connaître tables, fonctions,
@@ -589,6 +589,32 @@ $$;
 ALTER FUNCTION "public"."purge_push_subscriptions_of_revoked_member"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."reset_total_on_restricted_stay_change"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  -- Un total envoyé explicitement n'est pas corrigé ici : la garde ci-dessus le refuse.
+  if new.total_price is not distinct from old.total_price
+    and (
+      new.start_date is distinct from old.start_date
+      or new.end_date is distinct from old.end_date
+      or new.guest_count is distinct from old.guest_count
+    )
+    -- Sans session de membre (tâches serveur, éditeur SQL) : aucun effet.
+    and public.current_member_role() in ('owner', 'sub_member')
+    and not coalesce(public.current_member_is_owner_editor(), false) then
+    new.total_price := null;
+  end if;
+
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."reset_total_on_restricted_stay_change"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."restricted_rental_insert_is_safe"("new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) RETURNS boolean
     LANGUAGE "sql" STABLE
     AS $$
@@ -611,7 +637,7 @@ CREATE OR REPLACE FUNCTION "public"."restricted_rental_update_is_safe"("target_i
     AS $$
 declare
   current_row public.rentals;
-  expected_price numeric;
+  is_same_stay boolean;
 begin
   -- Seul un membre autorisé peut s'en servir (les policies l'exigent déjà).
   if not coalesce(public.current_member_is_allowed(), false) then
@@ -628,26 +654,26 @@ begin
     return false;
   end if;
 
-  expected_price := public.auto_rental_price(
-    case
-      when current_row.status = 'completed' then coalesce(new_actual_start_date, new_start_date)
-      else new_start_date
-    end,
-    case
-      when current_row.status = 'completed' then coalesce(new_actual_end_date, new_end_date)
-      else new_end_date
-    end,
-    new_guest_count
-  );
+  is_same_stay := new_start_date is not distinct from current_row.start_date
+    and new_end_date is not distinct from current_row.end_date
+    and new_guest_count is not distinct from current_row.guest_count;
+
+  -- Décision D8 : location terminée ou payée, seules les notes (non contrôlées ici) changent.
+  if (current_row.is_paid or current_row.status = 'completed')
+    and not (is_same_stay and new_price is not distinct from current_row.price) then
+    return false;
+  end if;
 
   return (
-      new_price is not distinct from expected_price
-      or (
-        new_price is not distinct from current_row.price
-        and new_start_date is not distinct from current_row.start_date
-        and new_end_date is not distinct from current_row.end_date
-        and new_guest_count is not distinct from current_row.guest_count
-      )
+      new_price is not distinct from public.auto_rental_price(new_start_date, new_end_date, new_guest_count)
+      or (is_same_stay and new_price is not distinct from current_row.price)
+    )
+    -- Le total ne se saisit pas ; il est vidé quand le séjour change (trg_rentals_reset_total).
+    and (
+      case
+        when is_same_stay then new_total_price is not distinct from current_row.total_price
+        else new_total_price is null
+      end
     )
     and new_owner_id is not distinct from current_row.owner_id
     and new_sub_member_id is not distinct from current_row.sub_member_id
@@ -662,7 +688,6 @@ begin
       end
     )
     and new_electricity_cost is not distinct from current_row.electricity_cost
-    and new_total_price is not distinct from current_row.total_price
     and new_actual_start_date is not distinct from current_row.actual_start_date
     and new_actual_end_date is not distinct from current_row.actual_end_date
     and new_is_paid is not distinct from current_row.is_paid;
@@ -867,13 +892,40 @@ $$;
 ALTER FUNCTION "public"."sync_rental_financial_transaction"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."validate_financial_transaction_category"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  if new.category_id is distinct from old.category_id and not exists (
+    select 1
+    from public.financial_categories category
+    where category.id = new.category_id
+      and category.is_active = true
+  ) then
+    raise exception 'La catégorie sélectionnée est désactivée.';
+  end if;
+
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."validate_financial_transaction_category"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."validate_financial_transaction_owner"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'
     AS $$
 declare
   linked_owner_id uuid;
+  owner_changed boolean := true;
 begin
+  if tg_op = 'UPDATE' then
+    owner_changed := new.owner_id is distinct from old.owner_id;
+  end if;
+
   if new.rental_id is not null then
     select owner_id
     into linked_owner_id
@@ -898,7 +950,8 @@ begin
     end if;
 
     new.owner_id := linked_owner_id;
-  elsif new.owner_id is not null and not exists (
+  -- Supprimer une location détache ses paiements (rental_id vidé) sans changer le propriétaire.
+  elsif new.owner_id is not null and owner_changed and not exists (
     select 1
     from public.members eligible_owner
     where eligible_owner.id = new.owner_id
@@ -1420,6 +1473,10 @@ CREATE OR REPLACE TRIGGER "trg_financial_transactions_set_updated_at" BEFORE UPD
 
 
 
+CREATE OR REPLACE TRIGGER "trg_financial_transactions_validate_category" BEFORE UPDATE OF "category_id" ON "public"."financial_transactions" FOR EACH ROW EXECUTE FUNCTION "public"."validate_financial_transaction_category"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_financial_transactions_validate_owner" BEFORE INSERT OR UPDATE OF "owner_id", "rental_id", "contribution_schedule_id" ON "public"."financial_transactions" FOR EACH ROW EXECUTE FUNCTION "public"."validate_financial_transaction_owner"();
 
 
@@ -1453,6 +1510,10 @@ CREATE OR REPLACE TRIGGER "trg_public_page_set_updated_at" BEFORE UPDATE ON "pub
 
 
 CREATE OR REPLACE TRIGGER "trg_rentals_enqueue_notification" AFTER INSERT OR DELETE OR UPDATE OF "status", "is_paid" ON "public"."rentals" FOR EACH ROW EXECUTE FUNCTION "public"."enqueue_rental_notification"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_rentals_reset_total" BEFORE UPDATE OF "start_date", "end_date", "guest_count" ON "public"."rentals" FOR EACH ROW EXECUTE FUNCTION "public"."reset_total_on_restricted_stay_change"();
 
 
 
@@ -1652,13 +1713,11 @@ CREATE POLICY "financial_transactions_select_owners_admins" ON "public"."financi
 
 
 
-CREATE POLICY "financial_transactions_update_editors" ON "public"."financial_transactions" FOR UPDATE USING ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("source" = 'manual'::"text") AND ("rental_id" IS NULL))) WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("source" = 'manual'::"text") AND ("rental_id" IS NULL) AND ("transaction_date" IS NOT NULL) AND (("owner_id" IS NULL) OR (EXISTS ( SELECT 1
-   FROM "public"."members" "eligible_owner"
-  WHERE (("eligible_owner"."id" = "financial_transactions"."owner_id") AND ("eligible_owner"."role" = 'owner'::"text") AND ("eligible_owner"."is_allowed" = true))))) AND (("contribution_schedule_id" IS NULL) OR (EXISTS ( SELECT 1
+CREATE POLICY "financial_transactions_update_editors" ON "public"."financial_transactions" FOR UPDATE USING ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("source" = 'manual'::"text") AND ("rental_id" IS NULL))) WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND ("source" = 'manual'::"text") AND ("rental_id" IS NULL) AND ("transaction_date" IS NOT NULL) AND (("contribution_schedule_id" IS NULL) OR (EXISTS ( SELECT 1
    FROM "public"."owner_contribution_schedules" "schedule"
   WHERE (("schedule"."id" = "financial_transactions"."contribution_schedule_id") AND ("schedule"."owner_id" = "financial_transactions"."owner_id"))))) AND (EXISTS ( SELECT 1
    FROM "public"."financial_categories" "category"
-  WHERE (("category"."id" = "financial_transactions"."category_id") AND ("category"."transaction_type" = "financial_transactions"."transaction_type") AND ("category"."is_active" = true) AND ("category"."code" IS DISTINCT FROM 'rentals'::"text"))))));
+  WHERE (("category"."id" = "financial_transactions"."category_id") AND ("category"."transaction_type" = "financial_transactions"."transaction_type") AND ("category"."code" IS DISTINCT FROM 'rentals'::"text"))))));
 
 
 
@@ -1731,9 +1790,9 @@ CREATE POLICY "owner_contribution_schedules_select_owners_admins" ON "public"."o
 
 
 
-CREATE POLICY "owner_contribution_schedules_update_editors" ON "public"."owner_contribution_schedules" FOR UPDATE USING (("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"())) WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND (EXISTS ( SELECT 1
+CREATE POLICY "owner_contribution_schedules_update_editors" ON "public"."owner_contribution_schedules" FOR UPDATE USING (("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"())) WITH CHECK ((("public"."current_member_is_admin"() OR "public"."current_member_is_owner_editor"()) AND (("is_active" = false) OR (EXISTS ( SELECT 1
    FROM "public"."members" "eligible_owner"
-  WHERE (("eligible_owner"."id" = "owner_contribution_schedules"."owner_id") AND ("eligible_owner"."role" = 'owner'::"text") AND ("eligible_owner"."is_allowed" = true))))));
+  WHERE (("eligible_owner"."id" = "owner_contribution_schedules"."owner_id") AND ("eligible_owner"."role" = 'owner'::"text") AND ("eligible_owner"."is_allowed" = true)))))));
 
 
 
@@ -2118,6 +2177,11 @@ GRANT ALL ON FUNCTION "public"."purge_push_subscriptions_of_revoked_member"() TO
 
 
 
+REVOKE ALL ON FUNCTION "public"."reset_total_on_restricted_stay_change"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."reset_total_on_restricted_stay_change"() TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."restricted_rental_insert_is_safe"("new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) TO "anon";
 GRANT ALL ON FUNCTION "public"."restricted_rental_insert_is_safe"("new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."restricted_rental_insert_is_safe"("new_start_date" timestamp with time zone, "new_end_date" timestamp with time zone, "new_guest_count" integer, "new_price" numeric, "new_status" "text", "new_electricity_cost" numeric, "new_total_price" numeric, "new_actual_start_date" timestamp with time zone, "new_actual_end_date" timestamp with time zone, "new_is_paid" boolean) TO "service_role";
@@ -2145,6 +2209,11 @@ GRANT ALL ON FUNCTION "public"."set_updated_at"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."sync_rental_financial_transaction"() TO "anon";
 GRANT ALL ON FUNCTION "public"."sync_rental_financial_transaction"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."sync_rental_financial_transaction"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."validate_financial_transaction_category"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."validate_financial_transaction_category"() TO "service_role";
 
 
 
