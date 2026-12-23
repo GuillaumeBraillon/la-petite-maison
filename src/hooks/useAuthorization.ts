@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../services/supabaseClient";
 import { logger } from "../services/logger";
@@ -49,10 +49,16 @@ const notifyPendingMemberAccess = (params: { fullName: string | null; email: str
     });
 };
 
+/**
+ * Vérifie que le compte connecté est un membre autorisé.
+ * `isAuthorized` reste à `null` tant que la réponse n'est pas connue. Si la vérification échoue
+ * (réseau, panne), `error` est renseigné et `retry` la relance : ce n'est pas un refus (AUDIT I8).
+ */
 export const useAuthorization = (session: Session | null) => {
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const currentEmailRef = useRef<string | null>(null);
   const lastCheckedEmailRef = useRef<string | null>(null);
@@ -157,6 +163,7 @@ export const useAuthorization = (session: Session | null) => {
           });
 
           if (!isCancelled && currentEmailRef.current === normalizedEmail) {
+            lastCheckedEmailRef.current = normalizedEmail;
             setIsAuthorized(false);
           }
           return;
@@ -200,6 +207,7 @@ export const useAuthorization = (session: Session | null) => {
         }
 
         if (!isCancelled && currentEmailRef.current === normalizedEmail) {
+          lastCheckedEmailRef.current = normalizedEmail;
           setIsAuthorized(authorized);
         }
       } catch (err: unknown) {
@@ -208,11 +216,9 @@ export const useAuthorization = (session: Session | null) => {
 
         if (!isCancelled && currentEmailRef.current === normalizedEmail) {
           setError(message);
-          setIsAuthorized(false);
         }
       } finally {
         if (!isCancelled && currentEmailRef.current === normalizedEmail) {
-          lastCheckedEmailRef.current = normalizedEmail;
           setLoading(false);
         }
       }
@@ -223,7 +229,16 @@ export const useAuthorization = (session: Session | null) => {
     return () => {
       isCancelled = true;
     };
-  }, [session]);
+  }, [session, attempt]);
 
-  return { isAuthorized, loading, error };
+  const retry = useCallback(() => setAttempt((current) => current + 1), []);
+
+  // Le réseau revient : on réessaie sans attendre un clic.
+  useEffect(() => {
+    if (!error) return;
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [error, retry]);
+
+  return { isAuthorized, loading, error, retry };
 };

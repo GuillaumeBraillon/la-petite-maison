@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../services/supabaseClient";
 import { recordMemberLogin } from "../services/apiCrud";
-import { useError } from "../contexts/ErrorContext";
+import { logger } from "../services/logger";
 
 /** Message lisible pour une erreur Supabase renvoyée dans le hash de l'URL (ex : lien expiré). */
 const readHashError = (hash: string): string | null => {
@@ -24,7 +24,6 @@ export const useAuthSession = () => {
   const [authLoading, setAuthLoading] = useState(true);
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [hashError, setHashError] = useState<string | null>(null);
-  const { setError } = useError();
 
   useEffect(() => {
     const errorFromHash = readHashError(window.location.hash);
@@ -39,10 +38,8 @@ export const useAuthSession = () => {
       try {
         await recordMemberLogin(sess.user);
       } catch (err) {
-        setError({
-          message: err instanceof Error ? err.message : String(err),
-          context: "Mise à jour de la dernière connexion",
-        });
+        // Sans conséquence pour l'utilisateur : pas de fenêtre d'erreur, surtout hors ligne (AUDIT I8).
+        logger.error("Mise à jour de la dernière connexion :", err);
       }
     };
 
@@ -66,7 +63,7 @@ export const useAuthSession = () => {
     });
 
     return () => listener.subscription.unsubscribe();
-  }, [setError]);
+  }, []);
 
   return { session, authLoading, recoveryMode, exitRecoveryMode: () => setRecoveryMode(false), hashError };
 };

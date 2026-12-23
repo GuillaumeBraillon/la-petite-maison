@@ -2,7 +2,7 @@
 
 Audit du 23 décembre 2026, version 0.3.124 (commit `850e6ffe`). Il reprend les points encore ouverts de l'audit d'août (supprimé, conservé dans l'historique git) et de [ROADMAP.md](ROADMAP.md).
 
-> **Suivi (23/12/2026) :** C1 et I1 corrigés en 0.3.125, I3 et I4 en 0.3.126, I2 et I9 en 0.3.128 (I9 : migration `20261223180000` à appliquer pour les adresses existantes), I6 et I12 en 0.3.127 (I6 : fonction `inactive-login-reminder` à redéployer ; I12 : les tests RLS restent séparés de la CI). La migration `20261223120000` est appliquée à la production ; elle verrouille aussi dans la base les locations terminées ou payées (D8) et vide le total périmé quand un non-validateur change un séjour. Les descriptions ci-dessous datent d'avant les corrections. Le refus décrit en C1 a été confirmé par les tests RLS, lancés depuis (83 vérifications réussies).
+> **Suivi (23/12/2026) :** C1 et I1 corrigés en 0.3.125, I3 et I4 en 0.3.126, I7, I8 et I11 en 0.3.129, I2 et I9 en 0.3.128 (migration `20261223180000` appliquée), I6 et I12 en 0.3.127 (I6 : fonction `inactive-login-reminder` déployée ; I12 : les tests RLS restent séparés de la CI). La migration `20261223120000` est appliquée à la production ; elle verrouille aussi dans la base les locations terminées ou payées (D8) et vide le total périmé quand un non-validateur change un séjour. Les descriptions ci-dessous datent d'avant les corrections. Le refus décrit en C1 a été confirmé par les tests RLS, lancés depuis (83 vérifications réussies).
 
 Effort : **S** = moins d'une demi-journée, **M** = 1 à 2 jours, **L** = plus.
 
@@ -137,14 +137,14 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 - **Conséquence** : un membre qui a coupé les emails en reçoit quand même. Ses signalements en spam peuvent gêner la réception de tous les emails de l'app.
 - **Correction** : ajouter `.eq("email_notifications_enabled", true)` et arrêter après quelques relances. Corriger en même temps les accents manquants (« oublie », « Reinitialiser », lignes 108 à 153).
 
-#### I7. Appareil partagé : les notifications restent liées à l'ancien compte · S
+#### ✅ I7. Appareil partagé : les notifications restent liées à l'ancien compte · S
 
 - **Où** : [authService.ts:3-5](src/services/authService.ts#L3-L5), [pushNotifications.ts:97-113](src/services/pushNotifications.ts#L97-L113), [schema.sql:1566](supabase/schema.sql#L1566)
 - **Problème** : la déconnexion garde l'abonnement push. La personne suivante réutilise la même adresse d'abonnement, dont la ligne appartient à l'ancien compte : la base refuse.
 - **Conséquence** : sur une tablette familiale, l'ancien compte continue de recevoir ses messages et le nouveau ne peut pas activer les siens.
 - **Correction** : appeler `unsubscribeFromPush` avant `signOut`, sans bloquer la déconnexion en cas d'échec. Si l'enregistrement est refusé, recréer l'abonnement du navigateur et réessayer.
 
-#### I8. Une panne réseau s'affiche comme un accès non autorisé · S
+#### ✅ I8. Une panne réseau s'affiche comme un accès non autorisé · S
 
 - **Où** : [useAuthorization.ts:205-216](src/hooks/useAuthorization.ts#L205-L216), [App.tsx:53-55](src/App.tsx#L53-L55), [AppShell.tsx:116](src/components/app/AppShell.tsx#L116)
 - **Problème** : une erreur pendant la vérification met l'accès à `false`, sans nouvel essai. Le vrai message n'est pas visible, car la fenêtre d'erreur n'existe que dans l'app ouverte.
@@ -164,7 +164,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 - **Conséquence** : la protection contre un script injecté n'est pas active. Le risque est limité, car le code n'insère jamais de HTML brut.
 - **Correction** : relire les journaux depuis le 10 décembre puis, s'ils sont propres, renommer l'en-tête en `Content-Security-Policy`.
 
-#### I11. Page publique : une photo se supprime en un geste, sans confirmation · S
+#### ✅ I11. Page publique : une photo se supprime en un geste, sans confirmation · S
 
 - **Où** : [PublicPageImageGrid.tsx:56-64](src/components/publicPage/PublicPageImageGrid.tsx#L56-L64)
 - **Problème** : le bouton est transparent hors survol, donc invisible au doigt mais actif. Il n'y a pas de confirmation, contrairement à la règle du projet, et un échec n'affiche rien.
@@ -208,7 +208,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 
 ## 5. À vérifier
 
-- **Emails dans les journaux GitHub** (vérifié le 23/12/2026) : le dépôt est **public**, donc ses journaux Actions aussi. Aucune adresse dans les 90 journaux de relance lisibles depuis septembre. Une simulation ou un échec d'envoi en afficherait encore tant que la fonction corrigée (0.3.127) n'est pas déployée : pas de simulation avant.
+- **Emails dans les journaux GitHub** (vérifié le 23/12/2026) : le dépôt est **public**, donc ses journaux Actions aussi. Aucune adresse dans les 90 journaux de relance lisibles depuis septembre. Corrigé en 0.3.127 : la fonction déployée ne renvoie plus que des identifiants.
 - **Notifications en temps réel** : [useUserNotifications.ts:134-148](src/hooks/useUserNotifications.ts#L134-L148) écoute `user_notifications`, mais `schema.sql` n'ajoute cette table à aucune publication. À contrôler dans Supabase.
 - **Locations dont le total est déjà faux** à cause de I1 : une lecture en production suffit.
 - **Lien de réinitialisation des relances** : sa durée en production n'est pas dans le dépôt. S'il expire en une heure, il sera souvent périmé à la lecture.
@@ -220,11 +220,11 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 
 1. ✅ **C1** : fait en 0.3.125.
 2. ✅ **I1** : corrigé en 0.3.125. Reste à contrôler les locations existantes (S).
-3. ✅ **I2 et I9** : corrigés en 0.3.128. Reste à appliquer la migration des adresses (S).
-4. **I11** : protéger la suppression des photos (S).
-5. ✅ **I6 et I12** : corrigés en 0.3.127. Reste à redéployer la fonction de relance (S).
+3. ✅ **I2 et I9** : corrigés en 0.3.128. Migration des adresses appliquée.
+4. ✅ **I11** : corrigé en 0.3.129.
+5. ✅ **I6 et I12** : corrigés en 0.3.127. Fonction de relance déployée.
 6. ✅ **I3, I4 et DATA-13** : fait en 0.3.126, migration appliquée.
-7. **I7 et I8** : appareil partagé et écran « Connexion impossible » (S).
+7. ✅ **I7 et I8** : corrigés en 0.3.129.
 8. **I10** : relire les journaux et activer la CSP (S).
 9. **I5** : terminer l'envoi des notifications par le serveur (L).
 10. **Mineurs** : textes et formulaires (M1 à M10), puis documentation et dépendances (M17 à M20) (M).

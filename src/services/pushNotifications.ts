@@ -1,7 +1,13 @@
+import type { PostgrestError } from "@supabase/supabase-js";
 import { supabase } from "./supabaseClient";
 import { mapPushSubscriptionToDb } from "./apiMappers";
+import { logger } from "./logger";
 
 const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY as string;
+
+/** Code Postgres d'une écriture refusée par les règles d'accès. */
+const RLS_DENIED_CODE = "42501";
+const RELEASE_TIMEOUT_MS = 3000;
 
 const bytesToBase64 = (bytes: Uint8Array): string => {
   let binary = "";
@@ -82,6 +88,20 @@ export const requestPermission = async (): Promise<NotificationPermission> => {
   return Notification.requestPermission();
 };
 
+const createSubscription = (registration: ServiceWorkerRegistration): Promise<PushSubscription> =>
+  registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: base64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
+  });
+
+const saveSubscription = async (userId: string, subscription: PushSubscription): Promise<PostgrestError | null> => {
+  const { p256dh, auth } = extractSubscriptionKeys(subscription);
+  const { error } = await supabase
+    .from("push_subscriptions")
+    .upsert(mapPushSubscriptionToDb({ userId, endpoint: subscription.endpoint, p256dh, auth }), { onConflict: "endpoint" });
+  return error;
+};
+
 export const subscribeToPush = async (userId: string): Promise<void> => {
   assertPushSupported();
 
@@ -97,20 +117,40 @@ export const subscribeToPush = async (userId: string): Promise<void> => {
   const registration = await navigator.serviceWorker.ready;
   const existingSubscription = await registration.pushManager.getSubscription();
 
-  const subscription =
-    existingSubscription ??
-    (await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: base64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
-    }));
+  let error = await saveSubscription(userId, existingSubscription ?? (await createSubscription(registration)));
 
-  const { p256dh, auth } = extractSubscriptionKeys(subscription);
-
-  const { error } = await supabase
-    .from("push_subscriptions")
-    .upsert(mapPushSubscriptionToDb({ userId, endpoint: subscription.endpoint, p256dh, auth }), { onConflict: "endpoint" });
+  // Appareil partagé (AUDIT I7) : l'abonnement du navigateur appartient encore au compte
+  // précédent, la base refuse donc de le reprendre. On le remplace ; l'ancien cesse de fonctionner.
+  if (existingSubscription && error?.code === RLS_DENIED_CODE) {
+    await existingSubscription.unsubscribe();
+    error = await saveSubscription(userId, await createSubscription(registration));
+  }
 
   if (error) throw error;
+};
+
+/**
+ * Avant la déconnexion : cet appareil ne doit plus recevoir les notifications du compte (AUDIT I7).
+ * Ne touche pas aux autres appareils du membre. N'échoue jamais et n'attend pas plus de
+ * `RELEASE_TIMEOUT_MS`, pour ne pas bloquer la déconnexion.
+ */
+export const releasePushOnThisDevice = async (): Promise<void> => {
+  if (!isPushSupported()) return;
+
+  const release = async (): Promise<void> => {
+    // `getRegistration` et non `ready`, qui attend sans fin s'il n'y a pas de service worker.
+    const registration = await navigator.serviceWorker.getRegistration();
+    const subscription = await registration?.pushManager.getSubscription();
+    if (!subscription) return;
+
+    // D'abord le navigateur : même hors ligne, l'abonnement n'est alors plus utilisable ici.
+    await subscription.unsubscribe();
+    const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", subscription.endpoint);
+    if (error) throw error;
+  };
+
+  const timeout = new Promise<void>((resolve) => setTimeout(resolve, RELEASE_TIMEOUT_MS));
+  await Promise.race([release().catch((err: unknown) => logger.error("Désabonnement push avant déconnexion :", err)), timeout]);
 };
 
 export const unsubscribeFromPush = async (userId: string): Promise<void> => {

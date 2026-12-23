@@ -12,7 +12,7 @@
 -- suivantes ; les 22 migrations antérieures sont archivées dans supabase/migrations-archive/.
 --
 -- Lue par scripts/test-rls.sh, à mettre à jour à chaque régénération :
--- Dernière migration incluse : 20261223120000
+-- Dernière migration incluse : 20261223180000
 --
 -- Usage :
 --   - Lecture / revue : c'est la référence pour connaître tables, fonctions,

@@ -230,6 +230,12 @@ export interface ResetPasswordViewProps {
   success?: string | null;
 }
 
+export interface ConnectionErrorViewProps {
+  message: string;
+  onRetry: () => void;
+  onLogout: () => void;
+}
+
 export interface UnauthorizedViewProps {
   userEmail?: string;
   onLogout: () => void;

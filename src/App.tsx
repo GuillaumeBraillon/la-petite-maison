@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense } from "react";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
-import { ErrorProvider, useError } from "./contexts/ErrorContext";
+import { ErrorProvider } from "./contexts/ErrorContext";
 import { ToastProvider } from "./contexts/ToastContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ToastViewport } from "./components/ui/ToastViewport";
@@ -9,6 +9,7 @@ import { AppUpdateBanner } from "./components/ui/AppUpdateBanner";
 import { LoadingScreen } from "./components/ui/LoadingScreen";
 import { LoginScreen } from "./components/Auth/LoginScreen";
 import { PasswordRecovery } from "./components/Auth/PasswordRecovery";
+import { ConnectionErrorView } from "./components/Auth/ConnectionErrorView";
 import { UnauthorizedView } from "./components/Auth/UnauthorizedView";
 import { AppShell } from "./components/app/AppShell";
 import { useAuthSession } from "./hooks/useAuthSession";
@@ -22,28 +23,22 @@ import { importWithReload } from "./utils/importWithReload";
 
 const AppRoot = () => {
   const { session, authLoading, recoveryMode, exitRecoveryMode, hashError } = useAuthSession();
-  const { setError } = useError();
-  const { isAuthorized, loading: authorizationLoading, error: authorizationError } = useAuthorization(session);
-
-  useEffect(() => {
-    if (authorizationError) {
-      setError({
-        message: authorizationError,
-        context: "Vérification autorisation",
-      });
-    }
-  }, [authorizationError, setError]);
+  const { isAuthorized, loading: authorizationLoading, error: authorizationError, retry } = useAuthorization(session);
 
   if (authLoading) {
     return <LoadingScreen fullScreen />;
   }
 
   if (!session) {
-    return <LoginScreen error={hashError ?? authorizationError} />;
+    return <LoginScreen error={hashError} />;
   }
 
   if (recoveryMode) {
     return <PasswordRecovery onContinue={exitRecoveryMode} />;
+  }
+
+  if (!authorizationLoading && authorizationError) {
+    return <ConnectionErrorView message={authorizationError} onRetry={retry} onLogout={signOut} />;
   }
 
   if (authorizationLoading || isAuthorized === null) {

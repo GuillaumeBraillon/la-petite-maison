@@ -3,6 +3,12 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.129] - 23 décembre 2026
+
+- 🔔 Appareil partagé : quand vous vous déconnectez, l'appareil ne reçoit plus vos notifications. Pensez à les réactiver après vous être reconnecté.
+- 📶 Sans réseau, l'application affiche « Connexion impossible » et permet de réessayer.
+- 🖼️ Page de présentation : supprimer une photo demande maintenant une confirmation.
+
 ## [0.3.128] - 23 décembre 2026
 
 - 👥 Validation d'un nouveau membre : toutes les informations saisies (profil, propriétaire, email, adresse) sont bien enregistrées.

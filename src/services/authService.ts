@@ -1,6 +1,8 @@
 import { supabase } from "./supabaseClient";
+import { releasePushOnThisDevice } from "./pushNotifications";
 
 export const signOut = async (): Promise<void> => {
+  await releasePushOnThisDevice();
   await supabase.auth.signOut();
 };
 

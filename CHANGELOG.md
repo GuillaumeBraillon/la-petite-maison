@@ -5,6 +5,18 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.129] - 2026-12-23
+
+### Corrigé
+
+- **Appareil partagé** (AUDIT I7) : se déconnecter désabonne cet appareil des notifications push, sans toucher aux autres appareils du membre. Le désabonnement ne bloque jamais la déconnexion (3 secondes au plus). Si l'abonnement du navigateur appartient encore au compte précédent, il est remplacé au moment d'activer les notifications.
+- **Panne réseau au démarrage** (AUDIT I8) : l'app affiche « Connexion impossible » avec un bouton « Réessayer », au lieu de « Un administrateur doit maintenant autoriser votre accès ». La vérification reprend seule au retour du réseau. L'échec de la mise à jour de la dernière connexion n'ouvre plus de fenêtre d'erreur.
+- **Photos de la page publique** (AUDIT I11) : bouton de suppression toujours visible (il était invisible sur mobile, mais actif), confirmation avant suppression, message en cas d'échec.
+
+### Tests
+
+- 13 tests : `pushNotifications.test.ts`, `useAuthorization.test.tsx`, `PublicPageImageGrid.test.tsx`. Total : 487 tests.
+
 ## [0.3.128] - 2026-12-23
 
 ### Corrigé
