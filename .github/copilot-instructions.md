@@ -172,88 +172,17 @@ const ParentComponent = () => <SubComponent />;
 
 Les types métier (membres, locations, finances, notifications…) sont dans `types.ts`. Les props des composants et des pages sont dans `componentProps.ts` (ROADMAP FE-06).
 
-```typescript
-// types.ts — source de vérité unique
+Ne pas recopier les types ici : lire [`src/types.ts`](../src/types.ts), seule source de vérité. À savoir :
 
-export type MemberRole = "admin" | "owner" | "sub_member";
-export type MemberStatus = "family" | "friends" | "other";
-
-export interface Member {
-  id: string;
-  label: string; // ex: "Copine de Nicole" — éditable
-  firstName: string;
-  lastName: string;
-  role: MemberRole;
-  status: MemberStatus;
-  email: string;
-  address?: string; // optionnel
-  ownerId?: string; // lien vers le propriétaire parent (pour sub_member)
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface Rental {
-  id: string;
-  startDate: string; // ISO date — par défaut dimanche midi
-  endDate: string; // ISO date — par défaut dimanche midi suivant
-  ownerId: string; // propriétaire principal
-  subMemberId?: string; // enfant / membre
-  guestCount: number; // nombre de personnes
-  price: number; // tarif libre
-  status: RentalStatus;
-  notes?: string; // commentaires post-location
-  electricityStart?: number;
-  electricityEnd?: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export type RentalStatus = "pending" | "confirmed" | "rejected" | "completed";
-
-export interface AppError {
-  message: string;
-  code?: string;
-  context?: string;
-}
-```
+- `Rental.price` est le tarif du séjour ; `electricityCost` (coût en euros, pas un relevé début / fin), `totalPrice`, `actualStartDate` et `actualEndDate` sont remplis à la clôture ; `isPaid` indique le paiement.
+- `Member.isAllowed` donne l'accès à l'application, `isEditor` le statut « Validateur » d'un propriétaire. Un `sub_member` autorisé a un `ownerId`.
+- Les membres n'ont pas de statut famille / amis : seul le rôle existe.
 
 ---
 
 ## Types DB (`services/dbTypes.ts`)
 
-```typescript
-// dbTypes.ts — reflet exact des tables Supabase (snake_case)
-
-export interface DbMember {
-  id: string;
-  label: string;
-  first_name: string;
-  last_name: string;
-  role: string;
-  status: string;
-  email: string;
-  address: string | null;
-  owner_id: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface DbRental {
-  id: string;
-  start_date: string;
-  end_date: string;
-  owner_id: string;
-  sub_member_id: string | null;
-  guest_count: number;
-  price: number;
-  status: string;
-  notes: string | null;
-  electricity_start: number | null;
-  electricity_end: number | null;
-  created_at: string;
-  updated_at: string;
-}
-```
+[`src/services/dbTypes.ts`](../src/services/dbTypes.ts) reflète les tables Supabase en `snake_case`. À mettre à jour avec `apiMappers.ts` à chaque migration qui change une colonne lue par l'application.
 
 ---
 
@@ -304,10 +233,8 @@ export const updateMember = async (id: string, updates: Partial<Member>): Promis
   return mapMemberFromDb(data);
 };
 
-export const deleteMember = async (id: string): Promise<void> => {
-  const { error } = await supabase.from("members").delete().eq("id", id);
-  if (error) throw error;
-};
+// Suppression : toujours vérifier la ligne supprimée. Refusée par la RLS, elle ne lève pas d'erreur.
+export const deleteMember = (id: string): Promise<void> => deleteRowOrThrow("members", id, SERVICE_ERROR_MESSAGES.memberNotDeleted);
 
 // Même pattern pour createRental, updateRental, deleteRental
 ```
@@ -459,7 +386,7 @@ const {
 
 ### 📅 Calendrier des locations
 
-- Vue calendrier et vue tableau (basculement)
+- Vue mensuelle, vacances scolaires et jours fériés (la vue cartes / tableau est sur la page Locations)
 - Sélection de période : par défaut **dimanche midi → dimanche midi suivant**
 - Affichage sur la période : nom du locataire, libellé, tarif
 - En mobile, si un membre est renseigné : affichage **Membre (Owner)**
@@ -470,10 +397,10 @@ const {
 ### 👤 Membres
 
 - Libellé éditable (ex: "Copine de Nicole")
-- Prénom, nom, statut (famille / amis / autre — éditable)
+- Prénom, nom
 - Email, adresse postale (optionnelle)
 - Rôle (admin / owner / sub_member)
-- Lien optionnel vers un owner parent (pour sub_member)
+- Lien vers un owner parent (pour sub_member), obligatoire pour autoriser l'accès
 
 ### 📋 Location
 
@@ -485,57 +412,19 @@ const {
 - Dans le mini-formulaire inline, le rôle est forcé à `sub_member` (pas de select de rôle)
 - Nombre de personnes
 - Tarif libre
-- Infos post-location : commentaires, relevé électrique (début / fin)
+- Infos post-location : dates réelles, coût électrique, total final, notes
 
 ### 📊 Dashboard
 
-- KPI cards : nombre de locations, revenus, taux d'occupation, prochain séjour
+- KPI cards : nombre de locations, revenus, taux d'occupation (nuits confirmées et terminées de l'année / jours de l'année), prochain séjour, coût électrique
 - Bloc statuts global compact (4 statuts sur une ligne, même style que le détail par propriétaire)
-- KPI propriétaire additionnelle : **Sous location** (locations avec membre)
-- Vue synthétique du calendrier
-- Alertes / demandes en attente (pour les admins)
+- Paiements en attente et occupation actuelle de la maison
 
 ---
 
-## Schema SQL Supabase (référence)
+## Schéma SQL Supabase (référence)
 
-```sql
--- Table members
-create table members (
-  id uuid primary key default gen_random_uuid(),
-  label text not null,
-  first_name text not null,
-  last_name text not null,
-  role text not null check (role in ('admin', 'owner', 'sub_member')),
-  status text not null default 'family' check (status in ('family', 'friends', 'other')),
-  email text,
-  address text,
-  owner_id uuid references members(id),
-  created_at timestamptz default now(),
-  updated_at timestamptz default now()
-);
-
--- Table rentals
-create table rentals (
-  id uuid primary key default gen_random_uuid(),
-  start_date timestamptz not null,
-  end_date timestamptz not null,
-  owner_id uuid not null references members(id),
-  sub_member_id uuid references members(id),
-  guest_count integer not null default 1,
-  price numeric(10,2) not null default 0,
-  status text not null default 'pending' check (status in ('pending', 'confirmed', 'rejected', 'completed')),
-  notes text,
-  electricity_start numeric,
-  electricity_end numeric,
-  created_at timestamptz default now(),
-  updated_at timestamptz default now()
-);
-
--- Row Level Security
-alter table members enable row level security;
-alter table rentals enable row level security;
-```
+Lire [`supabase/schema.sql`](../supabase/schema.sql) : tables, fonctions, triggers et policies RLS réels de la production. Ne jamais l'exécuter. Un changement de schéma passe par une nouvelle migration (voir `CLAUDE.md`).
 
 ---
 
@@ -885,13 +774,6 @@ const { shouldShow: showWhatsNew, entries: whatsNewEntries, dismiss: dismissWhat
 
 ---
 
-## Commandes de démarrage
+## Commandes
 
-```bash
-npm create vite@latest la-petite-maison -- --template react-ts
-cd la-petite-maison
-npm install
-npm install @supabase/supabase-js lucide-react
-npm install -D tailwindcss postcss autoprefixer eslint
-npx tailwindcss init -p
-```
+Voir la section « Scripts npm » du `README.md`.

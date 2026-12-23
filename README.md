@@ -34,19 +34,19 @@ Elle est responsive sur ordinateur et installable sur mobile (PWA), avec une pag
 
 ## ✨ Fonctionnalités
 
-| Module              | Ce qu'il permet                                                                                                                                                                                                                                 |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tableau de bord** | KPI (locations, revenus, taux d'occupation), statuts par propriétaire, prochain séjour, demandes en attente, raccourcis vers les locations filtrées                                                                                             |
-| **Calendrier**      | Vue mensuelle, séjours par défaut **du dimanche midi au dimanche midi suivant**, création rapide en cliquant sur un jour, vacances scolaires (zone A) et jours fériés                                                                           |
-| **Locations**       | Statuts `pending` / `confirmed` / `rejected` / `completed`, tarif automatique (5 € par nuit et par personne) ou libre, frais d'électricité, dates réelles du séjour, paiement, notes, ajout à l'agenda (`.ics` / Google Agenda)                 |
-| **Membres**         | Rôles `admin` / `owner` / `sub_member`, statut famille / amis / autre, rattachement d'un sub_member à son propriétaire, autorisation d'accès par un admin, création rapide d'un membre depuis le formulaire de location                         |
-| **Finances**        | Revenus et dépenses par catégorie, revenus de location créés automatiquement au paiement, échéanciers de versements des propriétaires (mensuel, trimestriel, annuel), récapitulatif annuel, locations « à venir ». Réservé aux admins et owners |
-| **Suggestions**     | Forum interne : messages par catégorie, réponses, votes                                                                                                                                                                                         |
-| **Page publique**   | Présentation de la maison sur `/presentation` (texte Markdown et galerie photos), modifiable par les admins et owners                                                                                                                           |
-| **Notifications**   | Centre de notifications dans l'app, notifications push (Web Push), emails transactionnels, préférences par utilisateur                                                                                                                          |
-| **Nouveautés**      | Modale affichée une fois par version, alimentée par `WHATS_NEW.md`                                                                                                                                                                              |
-| **Relances**        | Email automatique aux membres inactifs (cron quotidien)                                                                                                                                                                                         |
-| **Compte**          | Connexion Google ou email/mot de passe. Pour les comptes email : changement d'email et réinitialisation du mot de passe                                                                                                                         |
+| Module              | Ce qu'il permet                                                                                                                                                                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Tableau de bord** | KPI (locations, revenus, taux d'occupation), statuts par propriétaire, prochain séjour, demandes en attente, raccourcis vers les locations filtrées. Taux d'occupation : nuits des locations confirmées et terminées qui commencent dans l'année, divisées par le nombre de jours de l'année (100 % au plus) |
+| **Calendrier**      | Vue mensuelle, séjours par défaut **du dimanche midi au dimanche midi suivant**, création rapide en cliquant sur un jour, vacances scolaires (zone A) et jours fériés                                                                                                                                        |
+| **Locations**       | Statuts `pending` / `confirmed` / `rejected` / `completed`, tarif automatique (5 € par nuit et par personne) ou libre, frais d'électricité, dates réelles du séjour, paiement, notes, ajout à l'agenda (`.ics` / Google Agenda)                                                                              |
+| **Membres**         | Rôles `admin` / `owner` / `sub_member`, rattachement d'un sub_member à son propriétaire, autorisation d'accès par un admin, création rapide d'un membre depuis le formulaire de location                                                                                                                     |
+| **Finances**        | Revenus et dépenses par catégorie, revenus de location créés automatiquement au paiement, échéanciers de versements des propriétaires (mensuel, trimestriel, annuel), récapitulatif annuel, locations « à venir ». Réservé aux admins et owners                                                              |
+| **Suggestions**     | Forum interne : messages par catégorie, réponses, votes                                                                                                                                                                                                                                                      |
+| **Page publique**   | Présentation de la maison sur `/presentation` (texte Markdown et galerie photos), modifiable par les admins et owners                                                                                                                                                                                        |
+| **Notifications**   | Centre de notifications dans l'app, notifications push (Web Push), emails transactionnels, préférences par utilisateur                                                                                                                                                                                       |
+| **Nouveautés**      | Modale affichée une fois par version, alimentée par `WHATS_NEW.md`                                                                                                                                                                                                                                           |
+| **Relances**        | Email automatique aux membres inactifs (cron quotidien)                                                                                                                                                                                                                                                      |
+| **Compte**          | Connexion Google ou email/mot de passe. Pour les comptes email : changement d'email et réinitialisation du mot de passe                                                                                                                                                                                      |
 
 ---
 
@@ -315,18 +315,14 @@ Les emails Supabase Auth utilisent les modèles et le serveur d'envoi configuré
     - Sinon, observez simplement la prochaine action réelle dans les logs.
   - **Emails Supabase Auth** : « Mot de passe oublié » sur l'écran de connexion, avec votre propre adresse.
 
-Comportements connus, suivis dans `ROADMAP.md` :
-
-- re-sélectionner le même statut peut renvoyer les emails (DATA-02, DATA-03) ;
-- tous les propriétaires reçoivent le récapitulatif de clôture (NOTIF-02) ;
-- les noms insérés dans les emails ne sont pas échappés (SEC-09).
+Choix assumés (décisions dans `ROADMAP.md` et `AUDIT.md`) : l'auteur d'une action est aussi notifié, sur tous les canaux (D4), et tous les propriétaires et validateurs reçoivent le récapitulatif de clôture.
 
 ### Finances
 
 | Table                          | Contenu                                                                                                                                                           |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `financial_categories`         | Catégories de revenus et de dépenses. Certaines catégories système sont protégées                                                                                 |
-| `financial_transactions`       | Mouvements datés (`income` / `expense`) en `numeric(10,2)`. Source `manual` (saisie) ou `rental` (automatique). Jamais supprimés, seulement annulés (`voided_at`) |
+| `financial_transactions`       | Mouvements datés (`income` / `expense`) en `numeric(12,2)`. Source `manual` (saisie) ou `rental` (automatique). Jamais supprimés, seulement annulés (`voided_at`) |
 | `owner_contribution_schedules` | Échéanciers de versements des propriétaires (montant, fréquence, jour, période active)                                                                            |
 
 - **Paiement d'une location** : quand une location passe à `is_paid = true`, un trigger crée les transactions de revenu correspondantes, avec une part loyer et une part électricité. Il les annule quand le paiement est retiré.
@@ -459,13 +455,14 @@ npm run local:status   # état de Supabase local + aide-mémoire (comptes, mot d
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`                                                                | `send-push`                   |
 | `BREVO_API_KEY`, `EMAIL_SENDER_ADDRESS`, `EMAIL_SENDER_NAME`, `APP_URL`                                                 | `send-email`, relances        |
 | `INACTIVE_REMINDER_CRON_SECRET`, `INACTIVE_REMINDER_DAYS`, `INACTIVE_REMINDER_COOLDOWN_DAYS`, `INACTIVE_REMINDER_LIMIT` | `inactive-login-reminder`     |
+| `NOTIFICATION_OUTBOX_SECRET` (même valeur que le secret GitHub)                                                         | `process-notification-outbox` |
 | `NOTIFY_DEPLOY_SECRET` (même valeur que le secret GitHub)                                                               | `notify-deploy`               |
 
 Générer une paire de clés VAPID : `npx web-push generate-vapid-keys`.
 
 ### Secrets GitHub Actions
 
-`SUPABASE_FUNCTIONS_URL`, `SUPABASE_ANON_KEY` et `NOTIFY_DEPLOY_SECRET` (notification de déploiement), `INACTIVE_REMINDER_CRON_SECRET` (relances).
+`SUPABASE_FUNCTIONS_URL`, `SUPABASE_ANON_KEY` et `NOTIFY_DEPLOY_SECRET` (notification de déploiement), `INACTIVE_REMINDER_CRON_SECRET` (relances), `NOTIFICATION_OUTBOX_SECRET` (file des notifications).
 
 ---
 
@@ -477,7 +474,7 @@ npm run build                # tsc + build de production (dist/)
 npm run preview              # Prévisualise le build
 npm run tsc                  # Vérification des types
 npm run lint                 # ESLint (aucun avertissement toléré)
-npm test                     # Tests Vitest (fichiers *.test.ts dans src/)
+npm test                     # Tests Vitest (fichiers *.test.ts et *.test.tsx dans src/)
 npm run test:watch           # Tests en continu pendant le développement
 npm run test:rls             # Tests des règles d'accès (RLS) sur un Postgres 17 jetable, sans toucher à la prod
 npm run lint:fix             # ESLint avec correction automatique

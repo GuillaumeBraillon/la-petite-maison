@@ -5,6 +5,17 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.133] - 2026-12-24
+
+### Sécurité
+
+- **Dépendances** (AUDIT M20) : `npm audit fix` et mise à jour de `typescript-eslint` (8.56 → 8.77), sans changement de version majeure des paquets déclarés. Les alertes passent de 23 à 7, dont aucune dans le code livré aux utilisateurs. Les 7 restantes demandent une version majeure de Vite, Vitest ou jsdom.
+
+### Documentation
+
+- `README.md` (AUDIT M17, M19) : défauts déjà corrigés retirés, montants en `numeric(12,2)`, secret `NOTIFICATION_OUTBOX_SECRET`, calcul du taux d'occupation.
+- `.github/copilot-instructions.md` (AUDIT M18) : les copies périmées des types et du schéma SQL sont remplacées par des renvois vers `types.ts`, `dbTypes.ts` et `schema.sql` ; écrans et suppressions décrits tels qu'ils sont.
+
 ## [0.3.132] - 2026-12-24
 
 ### Corrigé
