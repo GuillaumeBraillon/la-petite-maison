@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeRental, makeSchedule, makeTransaction } from "../test/factories";
 import {
   calculateFinancialSummary,
+  calculateRentalBudget,
   calculateYearlyBreakdown,
   fromCents,
   getExpectedContributions,
@@ -178,5 +179,21 @@ describe("budget des locations (ROADMAP FIN-07)", () => {
 
   it("garde la date du paiement si la location a été supprimée", () => {
     expect(calculateFinancialSummary([payment], [], [], 2027, 2).rentalIncomeCents).toBe(6000);
+  });
+});
+
+describe("calculateRentalBudget", () => {
+  const rentals = [
+    makeRental({ id: "a", status: "completed", price: 105, electricityCost: 13, totalPrice: 148, isPaid: true }),
+    makeRental({ id: "b", price: 60, startDate: "2026-12-31T11:00:00Z", endDate: "2027-01-03T11:00:00Z" }),
+    makeRental({ id: "c", status: "pending", price: 500 }),
+  ];
+
+  it("additionne les montants dus de l'année, écarts de tarif inclus dans la part location", () => {
+    expect(calculateRentalBudget(rentals, 2026)).toEqual({ rentCents: 15500, electricityCents: 1300, totalCents: 16800 });
+  });
+
+  it("reprend la part d'un séjour commencé l'année précédente", () => {
+    expect(calculateRentalBudget(rentals, 2027).totalCents).toBe(4000);
   });
 });

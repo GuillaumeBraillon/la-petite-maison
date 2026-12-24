@@ -169,6 +169,28 @@ export const getProjectedRentals = (rentals: Rental[], year: number, month?: num
         }));
     });
 
+export interface RentalBudget {
+  /** Part location : total dû moins l'électricité, écarts de tarif compris (même règle que le trigger SQL au paiement). */
+  rentCents: number;
+  electricityCents: number;
+  /** Montants dus, payés ou non : égal à « Locations attendues + reçues » des Finances. */
+  totalCents: number;
+}
+
+/** Budget des locations confirmées et terminées d'une année de séjour (ROADMAP FIN-07). */
+export const calculateRentalBudget = (rentals: Rental[], year: number): RentalBudget => {
+  const activeRentals = rentals.filter((rental) => rental.status === "confirmed" || rental.status === "completed");
+  const sumForYear = (getAmount: (rental: Rental) => number): number =>
+    activeRentals
+      .flatMap((rental) => splitRentalAmount(rental, toCents(getAmount(rental))))
+      .reduce((sum, share) => sum + (share.year === year ? share.amountCents : 0), 0);
+
+  const totalCents = sumForYear(getRentalAmountDue);
+  // Comme le trigger : l'électricité ne dépasse jamais le total dû.
+  const electricityCents = sumForYear((rental) => Math.min(getRentalAmountDue(rental), rental.electricityCost ?? 0));
+  return { rentCents: totalCents - electricityCents, electricityCents, totalCents };
+};
+
 /**
  * Rattache les paiements de location à l'année et au mois du séjour (ROADMAP FIN-07, décision D9),
  * en les découpant si le séjour est à cheval sur deux années. Les autres mouvements, et les

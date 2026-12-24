@@ -3,6 +3,11 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.137] - 24 décembre 2026
+
+- 📊 Tableau de bord : le budget total de l'année (locations et électricité) est affiché, pour la maison et pour chaque propriétaire.
+- 💶 « Total locations » tient compte des montants finaux corrigés à la main.
+
 ## [0.3.136] - 24 décembre 2026
 
 - 💶 Finances : une location compte maintenant pour la date du séjour, même si elle est payée plus tard.

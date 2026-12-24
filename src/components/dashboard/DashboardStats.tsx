@@ -13,7 +13,7 @@ import {
   getRentalStatusLabel,
 } from "../../services/rentalStatus";
 import { getDaysForRental, getEffectiveRentalDates, getRentalAmountDue, getRentalYear } from "../../utils/rentalUtils";
-import { fromCents, toCents } from "../../services/financialCalculations";
+import { calculateRentalBudget, fromCents, toCents } from "../../services/financialCalculations";
 import { Avatar } from "../ui/Avatar";
 
 type CurrentStay = {
@@ -34,10 +34,6 @@ const computeRentalStats = (rentals: Rental[], now: Date) => {
   let days = 0;
   for (const rental of activeRentals) days += getDaysForRental(rental);
 
-  let totalRevenue = 0;
-  for (const rental of activeRentals) totalRevenue += rental.price;
-
-  const avgRevenue = count > 0 ? totalRevenue / count : 0;
   const subRentalCount = activeRentals.filter((r) => !!r.subMemberId).length;
 
   let totalElectricityCost = 0;
@@ -84,10 +80,7 @@ const computeRentalStats = (rentals: Rental[], now: Date) => {
   return {
     count,
     days,
-    totalRevenue,
-    avgRevenue,
     subRentalCount,
-    totalElectricityCost,
     avgElectricityCostPerRental,
     avgElectricityCostPerDay,
     pending,
@@ -115,6 +108,8 @@ const computeStats = (rentals: Rental[]) => {
     daysInYear,
     currentYear,
     now,
+    // Toutes les locations : un séjour commencé fin décembre compte aussi pour l'année suivante.
+    budget: calculateRentalBudget(rentals, currentYear),
     ...base,
   };
 };
@@ -129,7 +124,12 @@ const computeOwnerStats = (rentals: Rental[], members: Member[], currentYear: nu
       const nextSubMemberLabel = nextSubMember?.label ?? null;
       const occupancy = Math.min(100, Math.round((base.days / daysInYear) * 100));
 
-      return { owner, ...base, nextSubMemberLabel, occupancy };
+      const budget = calculateRentalBudget(
+        rentals.filter((rental) => rental.ownerId === owner.id),
+        currentYear
+      );
+
+      return { owner, budget, ...base, nextSubMemberLabel, occupancy };
     })
     .sort((a, b) => {
       if (!a.nextRentalTimestamp && !b.nextRentalTimestamp) return 0;
@@ -163,6 +163,8 @@ const computeCurrentStays = (rentals: Rental[], members: Member[], now: Date): C
     )
     .sort((a, b) => a.endTime - b.endTime);
 };
+
+const formatRoundedEuros = (cents: number): string => `${fromCents(cents).toFixed(0)} €`;
 
 const getCurrentStayLabel = (stay: CurrentStay): string => {
   if (stay.subMember) {
@@ -274,23 +276,35 @@ export const DashboardStats = ({ rentals, members: _members, currentMember: _cur
       <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5">
         <p className="text-sm font-medium text-gray-900">{currentStaySummary}</p>
       </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <KpiCard label="Prochain séjour" value={stats.nextRentalDate ?? "Aucun"} icon={<Clock size={18} />} trend={nextMemberName} trendUp={true} />
         <KpiCard
+          label={`Budget total (${stats.currentYear})`}
+          value={formatRoundedEuros(stats.budget.totalCents)}
+          icon={<Euro size={18} />}
+          trend="Locations + électricité"
+          trendUp={true}
+        />
+        <KpiCard
           label={`Total locations (${stats.currentYear})`}
-          value={`${stats.totalRevenue.toFixed(0)} €`}
+          value={formatRoundedEuros(stats.budget.rentCents)}
           icon={<Euro size={18} />}
           trend="(Confirmées et Terminées)"
           trendUp={true}
         />
         <KpiCard
           label={`Coût électrique (${stats.currentYear})`}
-          value={`${stats.totalElectricityCost.toFixed(0)} €`}
+          value={formatRoundedEuros(stats.budget.electricityCents)}
           icon={<Zap size={18} />}
           trend={`${stats.avgElectricityCostPerRental.toFixed(0)} € / location`}
           trendUp={true}
         />
-        <KpiCard label="Moy. élec. / nuit" value={`${stats.avgElectricityCostPerDay.toFixed(2)} €`} icon={<Zap size={18} />} />
+        <KpiCard
+          label="Moy. élec. / nuit"
+          className="col-span-2 lg:col-span-1"
+          value={`${stats.avgElectricityCostPerDay.toFixed(2)} €`}
+          icon={<Zap size={18} />}
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -335,8 +349,16 @@ export const DashboardStats = ({ rentals, members: _members, currentMember: _cur
                 compact
               />
               <KpiCard
+                label="Budget total"
+                value={formatRoundedEuros(ownerStatsItem.budget.totalCents)}
+                icon={<Euro size={18} />}
+                trend="Locations + électricité"
+                trendUp={true}
+                compact
+              />
+              <KpiCard
                 label="Total locations"
-                value={`${ownerStatsItem.totalRevenue.toFixed(0)} €`}
+                value={formatRoundedEuros(ownerStatsItem.budget.rentCents)}
                 icon={<Euro size={18} />}
                 trend="(Confirmées et Terminées)"
                 trendUp={true}
@@ -344,13 +366,19 @@ export const DashboardStats = ({ rentals, members: _members, currentMember: _cur
               />
               <KpiCard
                 label="Coût électrique"
-                value={`${ownerStatsItem.totalElectricityCost.toFixed(0)} €`}
+                value={formatRoundedEuros(ownerStatsItem.budget.electricityCents)}
                 icon={<Zap size={18} />}
                 trend={`${ownerStatsItem.avgElectricityCostPerRental.toFixed(0)} € / location`}
                 trendUp={true}
                 compact
               />
-              <KpiCard label="Moy. élec. / nuit" value={`${ownerStatsItem.avgElectricityCostPerDay.toFixed(2)} €`} icon={<Zap size={18} />} compact />
+              <KpiCard
+                label="Moy. élec. / nuit"
+                className="col-span-2"
+                value={`${ownerStatsItem.avgElectricityCostPerDay.toFixed(2)} €`}
+                icon={<Zap size={18} />}
+                compact
+              />
             </div>
           </Card>
         ))}

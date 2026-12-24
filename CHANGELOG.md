@@ -5,6 +5,21 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.137] - 2026-12-24
+
+### Ajouté
+
+- **Tableau de bord : « Budget total » de l'année**, pour la maison et pour chaque propriétaire (`calculateRentalBudget`). Il additionne les montants dus des locations confirmées et terminées, payées ou non. Il est placé après « Prochain séjour ».
+
+### Modifié
+
+- « Total locations » inclut l'écart entre le tarif et un total saisi à la main, comme la part location créée au paiement : locations + électricité = budget total.
+- « Total locations » et « Coût électrique » suivent la même règle que les Finances : un séjour à cheval sur deux années est réparti au nombre de nuits (ROADMAP FIN-07).
+
+### Tests
+
+- `DashboardStats.test.tsx`, et `calculateRentalBudget` dans `financialCalculations.test.ts`.
+
 ## [0.3.136] - 2026-12-24
 
 ### Modifié
