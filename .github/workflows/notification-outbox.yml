@@ -1,7 +1,7 @@
-name: Notification Outbox (dry-run)
+name: Notification Outbox
 
-# ROADMAP NOTIF-01, étape 2 : traite la file `notification_outbox` en mode « à blanc ».
-# La fonction calcule qui aurait été prévenu, sans rien envoyer.
+# ROADMAP NOTIF-01, traite la file `notification_outbox`.
+# Rien n'est envoyé par défaut : le secret Supabase NOTIFICATION_OUTBOX_MODE choisit le mode (dry_run, test, live).
 on:
   schedule:
     # Toutes les heures, à la 17e minute (évite le pic de la minute 0 chez GitHub)

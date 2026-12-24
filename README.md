@@ -237,7 +237,7 @@ sequenceDiagram
 - **Trois canaux** : le centre de notifications dans l'app (`user_notifications`), le push (`push_subscriptions`) et l'email (préférence `email_notifications_enabled`).
 - Les envois sont **déclenchés par le navigateur** et ne bloquent jamais l'action. Ils sont désactivés en local selon `isLocalEnv()` et `VITE_DISABLE_PUSH_IN_DEV`.
 - `send-push` purge automatiquement les abonnements expirés (HTTP 404/410).
-- **Envoi par le serveur, en préparation** (`ROADMAP.md`, NOTIF-01) : chaque action sur une location est aussi enregistrée dans la table `notification_outbox` par un trigger. La fonction `process-notification-outbox` la traite toutes les heures en mode « à blanc » : elle calcule qui aurait été prévenu (`supabase/functions/_shared/rentalNotificationPlan.ts`) et avec quel message (`rentalNotificationContent.ts`), sans rien envoyer. Les textes des notifications de location sont partagés entre l'application et le serveur (`supabase/functions/_shared/`).
+- **Envoi par le serveur, en préparation** (`ROADMAP.md`, NOTIF-01) : chaque action sur une location est aussi enregistrée dans la table `notification_outbox` par un trigger. La fonction `process-notification-outbox` la traite toutes les heures en mode « à blanc » : elle calcule qui aurait été prévenu (`supabase/functions/_shared/rentalNotificationPlan.ts`) et avec quel message (`rentalNotificationContent.ts`), sans rien envoyer. Elle sait aussi envoyer ces messages (`notificationDispatch.ts`), si le secret `NOTIFICATION_OUTBOX_MODE` vaut `test` (tout vers un seul membre) ou `live` (envoi réel, à n'activer que lorsque l'application n'enverra plus rien elle-même). Les textes des notifications de location sont partagés entre l'application et le serveur (`supabase/functions/_shared/`).
 
 ### Emails : quand, par qui, pour qui
 
@@ -371,15 +371,15 @@ Projet Supabase lié : déclaré dans `package.json` (champ `supabase`), vérifi
 
 Le code de toutes les fonctions est versionné dans `supabase/functions/<nom>/index.ts` ; il est identique au code déployé (vérifié le 09/12/2026). Le code partagé est dans `supabase/functions/_shared/` : il n'importe que d'autres fichiers de ce dossier, ce qui permet à l'application de le réutiliser et à Vitest de le tester. Il contient les règles et les textes des notifications de location (`emailTemplates.ts`, `rentalPushMessages.ts`, `calendarEvent.ts`, `notificationFormat.ts`), que `src/` réexporte.
 
-| Fonction                      | Rôle                                                                                                                                                    | Appelée par                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `send-push`                   | Résout les destinataires, enregistre `user_notifications`, envoie le Web Push, purge les abonnements expirés                                            | Front (`pushService.ts`)                                                      |
-| `send-email`                  | Filtre les destinataires selon leurs préférences et envoie via Brevo                                                                                    | Front (`emailService.ts`)                                                     |
-| `calendar-ics`                | Génère un fichier `.ics` à partir des paramètres de l'URL                                                                                               | Liens « Ajouter à l'agenda »                                                  |
-| `notify-deploy`               | Push « nouvelle version » aux membres abonnés                                                                                                           | `ci.yml` après un changement de version sur `main` (secret `x-deploy-secret`) |
-| `inactive-login-reminder`     | Email de relance aux membres inactifs qui acceptent les emails, 3 au plus par absence (seuil et délai entre relances configurables)                     | `inactive-login-reminder.yml` (cron 08:00 UTC, secret `x-cron-secret`)        |
-| `csp-report`                  | Journalise les violations de la CSP (directive, adresse bloquée et page, sans paramètres) ; n'écrit rien en base                                        | Navigateurs, via `report-uri` dans `vercel.json`                              |
-| `process-notification-outbox` | Traite la file `notification_outbox` : calcule les destinataires de chaque événement, **sans rien envoyer** pour l'instant (mode « à blanc », NOTIF-01) | `notification-outbox.yml` (toutes les heures, secret `x-outbox-secret`)       |
+| Fonction                      | Rôle                                                                                                                                                                           | Appelée par                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `send-push`                   | Résout les destinataires, enregistre `user_notifications`, envoie le Web Push, purge les abonnements expirés                                                                   | Front (`pushService.ts`)                                                      |
+| `send-email`                  | Filtre les destinataires selon leurs préférences et envoie via Brevo                                                                                                           | Front (`emailService.ts`)                                                     |
+| `calendar-ics`                | Génère un fichier `.ics` à partir des paramètres de l'URL                                                                                                                      | Liens « Ajouter à l'agenda »                                                  |
+| `notify-deploy`               | Push « nouvelle version » aux membres abonnés                                                                                                                                  | `ci.yml` après un changement de version sur `main` (secret `x-deploy-secret`) |
+| `inactive-login-reminder`     | Email de relance aux membres inactifs qui acceptent les emails, 3 au plus par absence (seuil et délai entre relances configurables)                                            | `inactive-login-reminder.yml` (cron 08:00 UTC, secret `x-cron-secret`)        |
+| `csp-report`                  | Journalise les violations de la CSP (directive, adresse bloquée et page, sans paramètres) ; n'écrit rien en base                                                               | Navigateurs, via `report-uri` dans `vercel.json`                              |
+| `process-notification-outbox` | Traite la file `notification_outbox` : calcule les destinataires et messages de chaque événement, **sans rien envoyer** par défaut (modes `dry_run`, `test`, `live`, NOTIF-01) | `notification-outbox.yml` (toutes les heures, secret `x-outbox-secret`)       |
 
 > ⚠️ Toutes les fonctions sont actuellement déployées avec `verify_jwt: false` : chacune doit donc contrôler elle-même l'appelant. C'est le cas : jeton de session + membre autorisé pour `send-push` et `send-email`, secret partagé pour `notify-deploy`, `inactive-login-reminder` et `process-notification-outbox`. `calendar-ics` et `csp-report` sont publiques par nature (lien d'agenda, rapport envoyé par le navigateur) et ne lisent ni n'écrivent la base. Les points restants sont suivis dans `ROADMAP.md`.
 
@@ -449,14 +449,15 @@ npm run local:status   # état de Supabase local + aide-mémoire (comptes, mot d
 
 ### Secrets des Edge Functions (`supabase secrets set …`)
 
-| Secret                                                                                                                  | Utilisé par                   |
-| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`                                                                             | Toutes (fournis par Supabase) |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`                                                                | `send-push`                   |
-| `BREVO_API_KEY`, `EMAIL_SENDER_ADDRESS`, `EMAIL_SENDER_NAME`, `APP_URL`                                                 | `send-email`, relances        |
-| `INACTIVE_REMINDER_CRON_SECRET`, `INACTIVE_REMINDER_DAYS`, `INACTIVE_REMINDER_COOLDOWN_DAYS`, `INACTIVE_REMINDER_LIMIT` | `inactive-login-reminder`     |
-| `NOTIFICATION_OUTBOX_SECRET` (même valeur que le secret GitHub)                                                         | `process-notification-outbox` |
-| `NOTIFY_DEPLOY_SECRET` (même valeur que le secret GitHub)                                                               | `notify-deploy`               |
+| Secret                                                                                                                           | Utilisé par                   |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`                                                                                      | Toutes (fournis par Supabase) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`                                                                         | `send-push`                   |
+| `BREVO_API_KEY`, `EMAIL_SENDER_ADDRESS`, `EMAIL_SENDER_NAME`, `APP_URL`                                                          | `send-email`, relances        |
+| `INACTIVE_REMINDER_CRON_SECRET`, `INACTIVE_REMINDER_DAYS`, `INACTIVE_REMINDER_COOLDOWN_DAYS`, `INACTIVE_REMINDER_LIMIT`          | `inactive-login-reminder`     |
+| `NOTIFICATION_OUTBOX_SECRET` (même valeur que le secret GitHub)                                                                  | `process-notification-outbox` |
+| `NOTIFICATION_OUTBOX_MODE` (facultatif : `dry_run` par défaut, `test` ou `live`), `NOTIFICATION_OUTBOX_TEST_EMAIL` (mode `test`) | `process-notification-outbox` |
+| `NOTIFY_DEPLOY_SECRET` (même valeur que le secret GitHub)                                                                        | `notify-deploy`               |
 
 Générer une paire de clés VAPID : `npx web-push generate-vapid-keys`.
 

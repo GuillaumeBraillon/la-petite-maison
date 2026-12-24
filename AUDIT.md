@@ -22,7 +22,7 @@ Aucune faille ouverte à un visiteur non connecté n'a été trouvée.
 | Finances : mouvements, catégories, échéanciers                      | Terminé (défauts I1, I3, I4)                                                                                             |
 | Suggestions, page publique, nouveautés, mise à jour de l'app        | Terminé (défaut I11 sur les photos)                                                                                      |
 | Notifications push et email                                         | Fonctionnent, envoyées par le navigateur                                                                                 |
-| Notifications envoyées par le serveur (NOTIF-01)                    | **En cours** : calculées « à blanc », rien n'est envoyé                                                                  |
+| Notifications envoyées par le serveur (NOTIF-01)                    | **En cours** : envoi prêt (0.3.135), « à blanc » par défaut                                                              |
 | CSP bloquante (SEC-02)                                              | Terminé en 0.3.130                                                                                                       |
 | Relances des membres inactifs                                       | En service (défaut I6)                                                                                                   |
 | Occupants nominatifs, images dans les suggestions, assistant d'aide | **Pas commencé** : documents de conception seulement                                                                     |
@@ -128,6 +128,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 - **Origine** : ROADMAP (NOTIF-01, reste de SEC-01 et SEC-06) et audit d'août (requêtes en double)
 - **Problème** : si l'onglet se ferme juste après « Enregistrer », les messages sont perdus. Tout membre autorisé peut aussi envoyer à d'autres membres un email au HTML libre, signé « La Petite Maison ». Enfin, les destinataires sont recherchés deux fois par action, pour le push puis pour l'email ([emailNotifications.ts:41-42](src/services/emailNotifications.ts#L41-L42), [rentalNotifications.ts:440-441](src/services/rentalNotifications.ts#L440-L441)).
 - **Conséquence** : une demande peut rester invisible des validateurs, et un compte membre piraté permettrait un hameçonnage crédible.
+- **Avancement** : l'envoi par le serveur est prêt en 0.3.135, à blanc par défaut. Restent l'essai en mode test et la bascule ; le problème demeure jusque-là.
 - **Correction** : terminer NOTIF-01, déjà bien avancé. Inutile d'optimiser le code du navigateur d'ici là.
 
 #### ✅ I6. Les relances ignorent le refus des emails et ne s'arrêtent jamais · S
@@ -226,7 +227,7 @@ Contrôler ensuite les locations terminées dont le total diffère de « tarif +
 6. ✅ **I3, I4 et DATA-13** : fait en 0.3.126, migration appliquée.
 7. ✅ **I7 et I8** : corrigés en 0.3.129.
 8. ✅ **I10** : CSP bloquante en 0.3.130.
-9. **I5** : terminer l'envoi des notifications par le serveur (L).
+9. **I5** : terminer l'envoi des notifications par le serveur (L). Envoi prêt en 0.3.135, à blanc par défaut ; restent l'essai et la bascule.
 10. **Mineurs** : ✅ textes et formulaires (M1 à M10) corrigés en 0.3.131 ; ✅ M11 à M15 en 0.3.132. ✅ M17 à M19 en 0.3.133, ainsi que les correctifs compatibles de M20. M20 terminé en 0.3.134 (Vite 8, Vitest 5, jsdom 31). Restent M16 (avec NOTIF-01) et M21.
 
 ## 7. Décisions à conserver

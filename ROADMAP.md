@@ -16,9 +16,9 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 ## 🚧 Reste à faire
 
-| ID                    | Sujet                                                           | Prio | Effort | Bloqué par / condition                                                    |
-| --------------------- | --------------------------------------------------------------- | ---- | ------ | ------------------------------------------------------------------------- |
-| [NOTIF-01](#notif-01) | Notifications envoyées par le serveur (inclut SEC-01 et SEC-06) | 🟡   | L      | Étapes 1-2 (0.3.116) et 3a (0.3.123) « à blanc » ; contrôle, puis étape 3 |
+| ID                    | Sujet                                                           | Prio | Effort | Bloqué par / condition                                             |
+| --------------------- | --------------------------------------------------------------- | ---- | ------ | ------------------------------------------------------------------ |
+| [NOTIF-01](#notif-01) | Notifications envoyées par le serveur (inclut SEC-01 et SEC-06) | 🟡   | L      | Étapes 1 à 3b prêtes, « à blanc » par défaut ; essai, puis bascule |
 
 ### NOTIF-01
 
@@ -42,7 +42,12 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
     - Le test de parité compare le texte complet, au caractère près, dans 200 cas.
     - Dates à l'heure de Paris explicite : le serveur tourne en UTC.
   - [ ] **Contrôle** : pendant quelques jours, comparer les journaux `outbox-dry-run` (types, nombre de destinataires, `missingMessages` à 0) avec `send-push.received` et `send-email` `received`. Au 10/12, aucune action sur une location depuis la mise en service : rien à comparer.
-  - [ ] **Étape 3** : envoi réel par la fonction, déclenchement immédiat (appel de la fonction après chaque action, la tâche horaire restant en secours), puis suppression de l'envoi depuis le navigateur et du contenu libre dans `send-push` / `send-email`. ⚠️ Sans `isLocalEnv()`, une action faite avec `npm run dev` (branché sur la prod) notifiera la famille : tester avec le Supabase local (`npm run dev:local`, DB-02), qui n'a pas de fonctions serveur.
+  - [x] **Étape 3b, 0.3.135** (fonction déployée à blanc le 24/12/2026, v7) : la fonction sait envoyer les messages, un par un, par `send-push` et `send-email` (`_shared/notificationDispatch.ts`).
+    - Secret `NOTIFICATION_OUTBOX_MODE` : `dry_run` (par défaut et pour toute valeur inconnue), `test` (tout vers le seul membre autorisé `NOTIFICATION_OUTBOX_TEST_EMAIL`, titre préfixé ; sans destinataire valide, la fonction reste à blanc) ou `live`.
+    - Chaque envoi fait est noté dans `result.done` : une nouvelle tentative ne refait que les envois manquants. Limite connue : si la réponse d'un envoi se perd, ce message peut partir deux fois.
+    - Un événement de plus de 24 h, ou commencé en test, ne part jamais vers la famille.
+  - [ ] **Essai en mode test** : poser les deux secrets, faire une vraie action sur une location, lancer `notification-outbox.yml` à la main. L'app prévient toujours la famille comme d'habitude. Revenir ensuite à `dry_run`.
+  - [ ] **Étape 3c, bascule** : juste avant, vider la file (un passage à blanc), car les événements en attente ont déjà été annoncés par le navigateur. Puis passer en `live` en même temps que la version de l'app qui n'envoie plus rien, sinon la famille reçoit tout en double. Contenu : déclenchement immédiat (appel de la fonction après chaque action, la tâche horaire restant en secours), puis suppression de l'envoi depuis le navigateur et du contenu libre dans `send-push` / `send-email`. ⚠️ Sans `isLocalEnv()`, une action faite avec `npm run dev` (branché sur la prod) notifiera la famille : tester avec le Supabase local (`npm run dev:local`, DB-02), qui n'a pas de fonctions serveur.
 
 ---
 
@@ -122,6 +127,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-24 | 0.3.135 | —                                           | _à pousser_ | NOTIF-01 étape 3b, AUDIT I5 : envoi par le serveur prêt, à blanc par défaut (modes `dry_run`, `test`, `live`).                                                                                                                                               |
 | 2026-12-24 | 0.3.134 | —                                           | _à pousser_ | AUDIT M20 : Vite 8, Vitest 5, jsdom 31 ; aucune alerte de sécurité restante.                                                                                                                                                                                 |
 | 2026-12-24 | 0.3.133 | —                                           | _à pousser_ | AUDIT M17 à M20 : documentation à jour, correctifs de sécurité des dépendances (Vite, Vitest et jsdom : version majeure à faire à part).                                                                                                                     |
 | 2026-12-24 | 0.3.132 | —                                           | _à pousser_ | AUDIT M11 à M15 : propriétaire obligatoire pour autoriser, suppressions refusées signalées, compteurs exacts, emails comparés exactement.                                                                                                                    |

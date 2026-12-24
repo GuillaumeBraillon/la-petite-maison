@@ -5,6 +5,17 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.135] - 2026-12-24
+
+### Ajouté
+
+- **Envoi des notifications par le serveur, à blanc par défaut** (ROADMAP NOTIF-01, étape 3b ; AUDIT I5) : `process-notification-outbox` sait envoyer les messages de la file par `send-push` et `send-email`. Le secret `NOTIFICATION_OUTBOX_MODE` choisit entre `dry_run` (par défaut et pour toute valeur inconnue : rien ne part), `test` (tout part vers le seul membre `NOTIFICATION_OUTBOX_TEST_EMAIL`, avec un préfixe) et `live`. Sans ce secret, rien ne change : le navigateur envoie toujours les notifications.
+- Après un échec, seuls les envois manquants sont refaits. Un événement de plus de 24 h, ou commencé en mode test, n'est jamais envoyé à la famille.
+
+### Tests
+
+- `notificationDispatch.test.ts` : choix du mode, destinataire unique du mode test, reprise après un échec, événements écartés.
+
 ## [0.3.134] - 2026-12-24
 
 ### Sécurité
