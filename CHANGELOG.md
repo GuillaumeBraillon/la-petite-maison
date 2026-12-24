@@ -5,6 +5,17 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.134] - 2026-12-24
+
+### Sécurité
+
+- **Outils de développement** (AUDIT M20) : Vite 5 → 8, `@vitejs/plugin-react` 4 → 6, Vitest 3 → 5, jsdom 26 → 31. `npm audit` ne signale plus aucune alerte. jsdom demande Node 22.22.2 ou plus récent.
+- Les navigateurs pris en charge ne changent pas : les cibles de Vite 5 sont gardées dans `vite.config.ts`, car celles de Vite 8 excluent des téléphones plus anciens.
+
+### Tests
+
+- Serveur de développement et app compilée essayés dans Chrome sur la base locale, avec la CSP bloquante pour l'app compilée : connexion, toutes les pages, création d'une location, page de présentation.
+
 ## [0.3.133] - 2026-12-24
 
 ### Sécurité

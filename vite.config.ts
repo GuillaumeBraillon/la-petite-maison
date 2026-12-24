@@ -36,6 +36,10 @@ export default defineConfig({
   define: {
     __APP_BUILD_ID__: JSON.stringify(buildId),
   },
+  build: {
+    // Cibles de Vite 5, gardées explicitement : celles de Vite 8 excluent les téléphones d'avant 2023.
+    target: ["es2020", "edge88", "firefox78", "chrome87", "safari14"],
+  },
   test: {
     // Logique pure en Node (*.test.ts) ; composants et hooks dans un navigateur simulé
     // (*.test.tsx, en-tête `// @vitest-environment jsdom`, ROADMAP OPS-01).

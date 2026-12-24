@@ -55,7 +55,7 @@ Elle est responsive sur ordinateur et installable sur mobile (PWA), avec une pag
 | Couche           | Technologie                                                                                                  |
 | ---------------- | ------------------------------------------------------------------------------------------------------------ |
 | Front            | **React 18** + **TypeScript 5** (strict), sans routeur (vue pilotée par l'état)                              |
-| Build            | **Vite 5**                                                                                                   |
+| Build            | **Vite 8**                                                                                                   |
 | Styles           | **Tailwind CSS 3**, icônes **lucide-react**                                                                  |
 | Backend          | **Supabase** : PostgreSQL + Row Level Security, Auth, Storage, Edge Functions (Deno)                         |
 | Authentification | Supabase Auth : Google OAuth et email/mot de passe                                                           |
@@ -64,7 +64,7 @@ Elle est responsive sur ordinateur et installable sur mobile (PWA), avec une pag
 | Données externes | API ouverte `data.education.gouv.fr` (vacances scolaires), jours fériés calculés localement                  |
 | Hébergement      | **Vercel** (SPA, Analytics, Speed Insights)                                                                  |
 | CI/CD            | **GitHub Actions** (qualité, release, notification de déploiement, cron de relance)                          |
-| Qualité          | ESLint 9 (flat config), Prettier 3, `tsc --noEmit`, Vitest 3 + Testing Library, tests SQL des règles d'accès |
+| Qualité          | ESLint 9 (flat config), Prettier 3, `tsc --noEmit`, Vitest 5 + Testing Library, tests SQL des règles d'accès |
 
 ---
 
