@@ -13,9 +13,10 @@ import type {
   Rental,
   RentalPaymentGroupView,
 } from "../types";
-import { toCents } from "../services/financialCalculations";
+import { formatCents, toCents } from "../services/financialCalculations";
 import { formatDateShort, getRentalTenantNames } from "./rentalUtils";
 import { toParisDateString } from "./parisDate";
+import { splitRentalAmount } from "./rentalBudget";
 
 /** Date seule ou horodatage (`voidedAt`), ramené au jour à Paris (ROADMAP FIN-06). */
 export const formatTransactionDate = (value: string | null): string => {
@@ -50,6 +51,25 @@ const getCategoryName = (transaction: FinancialTransaction, categories: Map<stri
 
 const getVoidedLabel = (transaction: FinancialTransaction): string | undefined =>
   transaction.voidedAt ? `Retiré le ${formatTransactionDate(transaction.voidedAt)}` : undefined;
+
+/**
+ * Budget d'un paiement de location quand il ne se devine pas à la date affichée (ROADMAP FIN-07) :
+ * séjour à cheval sur deux années, ou payé une autre année que celle du séjour.
+ */
+const getBudgetNote = (transactions: FinancialTransaction[], rental: Rental | undefined): string | undefined => {
+  if (!rental) return undefined;
+  const centsByYear = new Map<number, number>();
+  // Part par part (location, électricité), comme dans les totaux de la page.
+  for (const transaction of transactions) {
+    for (const share of splitRentalAmount(rental, toCents(transaction.amount))) {
+      centsByYear.set(share.year, (centsByYear.get(share.year) ?? 0) + share.amountCents);
+    }
+  }
+  const years = [...centsByYear];
+  if (years.length > 1) return `Réparti selon les nuits : ${years.map(([year, cents]) => `${formatCents(cents)} sur ${year}`).join(", ")}.`;
+  const paymentYear = transactions[0].transactionDate?.slice(0, 4);
+  return years.length === 1 && paymentYear && paymentYear !== String(years[0][0]) ? `Compté sur ${years[0][0]}, année du séjour.` : undefined;
+};
 
 /**
  * Regroupe les mouvements créés par le paiement d'une location (part location + électricité,
@@ -118,6 +138,7 @@ export const buildTransactionListItems = (
         totalCents: item.transactions.reduce((total, transaction) => total + toCents(transaction.amount), 0),
         zeroAmountNote: rentTransaction?.amount === 0 ? getRentalNote(rental) : undefined,
         hasPriceAdjustment: hasRentalPriceAdjustment(rentTransaction, rental),
+        budgetNote: firstTransaction.voidedAt ? undefined : getBudgetNote(item.transactions, rental),
         voidedLabel: getVoidedLabel(firstTransaction),
       };
       return group;

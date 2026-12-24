@@ -146,3 +146,37 @@ describe("récapitulatif annuel (ROADMAP FIN-02)", () => {
     expect(calculateYearlyBreakdown(transactions, [schedule], [], 2026)[1].receivedContributionCents).toBe(5000);
   });
 });
+
+describe("budget des locations (ROADMAP FIN-07)", () => {
+  const stay = makeRental({ startDate: "2026-12-31T11:00:00Z", endDate: "2027-01-03T11:00:00Z", price: 60 });
+  const paidStay = { ...stay, isPaid: true };
+  const payment = makeTransaction({ source: "rental", rentalId: stay.id, rentalComponent: "rent", amount: 60, transactionDate: "2027-02-10" });
+
+  it("partage le montant attendu entre les deux années", () => {
+    expect(getProjectedRentals([stay], 2026)).toMatchObject([{ amountCents: 2000, split: { year: 2026, nights: 1, totalNights: 3, totalCents: 6000 } }]);
+    expect(getProjectedRentals([stay], 2027, 1)).toMatchObject([{ amountCents: 4000, split: { year: 2027, nights: 2 } }]);
+    expect(getProjectedRentals([stay], 2027, 2)).toEqual([]);
+  });
+
+  it("partage le montant reçu selon le séjour, quelle que soit la date du paiement", () => {
+    const summary2026 = calculateFinancialSummary([payment], [], [paidStay], 2026);
+    const summary2027 = calculateFinancialSummary([payment], [], [paidStay], 2027);
+    expect(summary2026).toMatchObject({ rentalIncomeCents: 2000, balanceCents: 2000, cumulativeBalanceCents: 2000 });
+    expect(summary2027).toMatchObject({ rentalIncomeCents: 4000, balanceCents: 4000, cumulativeBalanceCents: 6000 });
+  });
+
+  it("place les parts en décembre et en janvier dans le récapitulatif", () => {
+    expect(calculateYearlyBreakdown([payment], [], [paidStay], 2026)[11].rentalIncomeCents).toBe(2000);
+    expect(calculateYearlyBreakdown([payment], [], [paidStay], 2027).map((m) => m.rentalIncomeCents)).toEqual([4000, ...Array<number>(11).fill(0)]);
+  });
+
+  it("compte un séjour de décembre payé en janvier sur l'année du séjour", () => {
+    const december = makeRental({ isPaid: true, startDate: "2026-12-10T11:00:00Z", endDate: "2026-12-12T11:00:00Z" });
+    expect(calculateFinancialSummary([payment], [], [december], 2026).rentalIncomeCents).toBe(6000);
+    expect(calculateFinancialSummary([payment], [], [december], 2027).rentalIncomeCents).toBe(0);
+  });
+
+  it("garde la date du paiement si la location a été supprimée", () => {
+    expect(calculateFinancialSummary([payment], [], [], 2027, 2).rentalIncomeCents).toBe(6000);
+  });
+});

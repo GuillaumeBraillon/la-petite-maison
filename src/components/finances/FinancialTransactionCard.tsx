@@ -30,6 +30,7 @@ export const RentalPaymentCard = ({ item, onOpenRental }: RentalPaymentCardProps
       </div>
     </div>
     {item.zeroAmountNote && <p className="mt-2 whitespace-pre-wrap break-words text-xs text-amber-700">{item.zeroAmountNote}</p>}
+    {item.budgetNote && <p className="mt-2 text-xs text-gray-500">{item.budgetNote}</p>}
     {item.hasPriceAdjustment && <p className="mt-2 text-xs text-gray-500">L’écart avec le tarif prévu est inclus dans la part location.</p>}
     {item.voidedLabel && <p className="mt-2 text-xs text-gray-500">{item.voidedLabel}</p>}
     {onOpenRental && (

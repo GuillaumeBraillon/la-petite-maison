@@ -5,6 +5,17 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.136] - 2026-12-24
+
+### Modifié
+
+- **Finances : une location compte pour l'année du séjour, pas pour celle du paiement** (ROADMAP FIN-07, décision D9). La règle vaut pour les montants attendus et reçus, le solde, le solde cumulé, le récapitulatif mensuel (mois d'arrivée) et l'onglet Mouvements. Les mouvements enregistrés ne changent pas ; le paiement d'une location supprimée garde sa date.
+- **Séjour à cheval sur deux années** : le montant est réparti au nombre de nuits (`utils/rentalBudget.ts`), la nuit du 31 décembre comptant pour l'année qui se termine. La répartition est affichée dans « Locations à venir » et dans les mouvements.
+
+### Tests
+
+- `rentalBudget.test.ts`, et cas « Nouvel An » dans `financialCalculations.test.ts` et `financialTransactionList.test.ts`.
+
 ## [0.3.135] - 2026-12-24
 
 ### Ajouté

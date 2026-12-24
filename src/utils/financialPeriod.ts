@@ -10,13 +10,6 @@ export const getDateYear = (date: string): number | null => {
   return match ? Number(match[1]) : null;
 };
 
-/** Un mouvement sans date n'appartient à aucune période (ROADMAP FIN-05). */
-export const isTransactionInPeriod = (transaction: FinancialTransaction, year: number, month: number, mode: FinancialPeriodMode): boolean => {
-  if (!transaction.transactionDate) return false;
-  const date = transaction.transactionDate.slice(0, 10);
-  return date.startsWith(`${year}-`) && (mode === "year" || date.startsWith(`${year}-${String(month).padStart(2, "0")}-`));
-};
-
 export const matchesTransactionFilters = (transaction: FinancialTransaction, filters: FinancialTransactionFilters): boolean =>
   (filters.type === "all" || transaction.type === filters.type) &&
   (filters.categoryId === "all" || transaction.categoryId === filters.categoryId) &&

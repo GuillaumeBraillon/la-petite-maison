@@ -83,6 +83,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 | FIN-04   | Première échéance : aucun changement, versements libres (D7)                                                                                                             | décision                          |
 | FIN-05   | Mouvements sans date signalés dans le Résumé                                                                                                                             | 0.3.73                            |
 | FIN-06   | Dates à l'heure de Paris, électricité au centime, lecture paginée (plus de troncature à 1000)                                                                            | 0.3.72, 0.3.104                   |
+| FIN-07   | Location comptée sur l'année du séjour, répartie au nombre de nuits si elle est à cheval sur deux années (D9)                                                            | 0.3.136                           |
 | NOTIF-02 | 3 canaux et notification de l'auteur voulus (D4) ; email « remise en attente » aligné sur le push                                                                        | 0.3.97                            |
 | NOTIF-03 | Push et email à chaque publication dans les Suggestions                                                                                                                  | 0.3.98                            |
 | DB-01    | Migration « baseline » `20261215000000` : les migrations reconstruisent toute la base, droits compris ; 22 anciennes migrations archivées ; historique de la prod réparé | 0.3.121                           |
@@ -110,16 +111,17 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 ## ⚖️ Décisions prises
 
-| ID  | Question                                                                    | Décision (10/12/2026)                                         | Sujet    |
-| --- | --------------------------------------------------------------------------- | ------------------------------------------------------------- | -------- |
-| D1  | Deux réservations peuvent-elles se chevaucher ?                             | Oui, avec un avertissement                                    | DATA-09  |
-| D2  | Un membre peut-il déplacer une location déjà confirmée ?                    | Oui, elle repasse en attente                                  | DATA-10  |
-| D3  | Qui peut supprimer une location payée ou terminée ?                         | Admins et validateurs ; un membre annule sa demande non payée | DATA-08  |
-| D4  | Notifier l'auteur de sa propre action ? Un seul canal ?                     | Oui, et tous les canaux                                       | NOTIF-02 |
-| D5  | Les membres voient-ils les coordonnées des autres ?                         | Oui, site familial                                            | SEC-09   |
-| D6  | Un validateur peut-il changer un rôle ou donner le statut Validateur ?      | Non, réservé à l'admin                                        | SEC-04   |
-| D7  | Première échéance d'un échéancier qui commence après le jour de versement ? | Aucun changement, versements libres                           | FIN-04   |
-| D8  | Un non-validateur peut-il modifier une location terminée ou payée ?         | Non, sauf les notes (23/12/2026)                              | DATA-13  |
+| ID  | Question                                                                    | Décision (10/12/2026)                                                     | Sujet    |
+| --- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- |
+| D1  | Deux réservations peuvent-elles se chevaucher ?                             | Oui, avec un avertissement                                                | DATA-09  |
+| D2  | Un membre peut-il déplacer une location déjà confirmée ?                    | Oui, elle repasse en attente                                              | DATA-10  |
+| D3  | Qui peut supprimer une location payée ou terminée ?                         | Admins et validateurs ; un membre annule sa demande non payée             | DATA-08  |
+| D4  | Notifier l'auteur de sa propre action ? Un seul canal ?                     | Oui, et tous les canaux                                                   | NOTIF-02 |
+| D5  | Les membres voient-ils les coordonnées des autres ?                         | Oui, site familial                                                        | SEC-09   |
+| D6  | Un validateur peut-il changer un rôle ou donner le statut Validateur ?      | Non, réservé à l'admin                                                    | SEC-04   |
+| D7  | Première échéance d'un échéancier qui commence après le jour de versement ? | Aucun changement, versements libres                                       | FIN-04   |
+| D8  | Un non-validateur peut-il modifier une location terminée ou payée ?         | Non, sauf les notes (23/12/2026)                                          | DATA-13  |
+| D9  | Sur quelle année compter une location ?                                     | Celle du séjour, au prorata des nuits, pas celle du paiement (24/12/2026) | FIN-07   |
 
 ---
 
@@ -127,6 +129,7 @@ Priorités : 🔴 sécurité · 🟠 données · 🟡 fiabilité et outillage ·
 
 | Date       | Version | IDs traités                                 | Commit / PR | Notes                                                                                                                                                                                                                                                        |
 | ---------- | ------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-24 | 0.3.136 | FIN-07                                      | _à pousser_ | D9 : budget des locations selon le séjour, calcul côté application, sans migration.                                                                                                                                                                          |
 | 2026-12-24 | 0.3.135 | —                                           | _à pousser_ | NOTIF-01 étape 3b, AUDIT I5 : envoi par le serveur prêt, à blanc par défaut (modes `dry_run`, `test`, `live`).                                                                                                                                               |
 | 2026-12-24 | 0.3.134 | —                                           | _à pousser_ | AUDIT M20 : Vite 8, Vitest 5, jsdom 31 ; aucune alerte de sécurité restante.                                                                                                                                                                                 |
 | 2026-12-24 | 0.3.133 | —                                           | _à pousser_ | AUDIT M17 à M20 : documentation à jour, correctifs de sécurité des dépendances (Vite, Vitest et jsdom : version majeure à faire à part).                                                                                                                     |

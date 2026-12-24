@@ -18,7 +18,7 @@ export const ProjectedRentalList = ({ projectedRentals, members }: ProjectedRent
         <p className="mt-4 rounded-lg bg-gray-50 p-4 text-sm text-gray-600">Aucune location à venir pour cette période.</p>
       ) : (
         <ul className="mt-3 divide-y divide-gray-100">
-          {projectedRentals.map(({ rental, amountCents }) => {
+          {projectedRentals.map(({ rental, amountCents, split }) => {
             // Le membre qui loue d'abord, puis son propriétaire (comme sur les cartes de location).
             const { tenantName, ownerName } = getRentalTenantNames(rental, members);
             return (
@@ -29,6 +29,11 @@ export const ProjectedRentalList = ({ projectedRentals, members }: ProjectedRent
                   <p className="text-sm text-gray-600">
                     {formatDateShort(rental.startDate)} · {rental.status === "completed" ? "Séjour terminé, paiement en attente" : "Séjour confirmé"}
                   </p>
+                  {split && (
+                    <p className="text-xs text-gray-500">
+                      Part {split.year} : {split.nights} {split.nights > 1 ? "nuits" : "nuit"} sur {split.totalNights} (total {formatCents(split.totalCents)})
+                    </p>
+                  )}
                   {amountCents === 0 && <p className="text-xs text-amber-700">Geste commercial — aucun revenu prévu</p>}
                 </div>
                 <p className="shrink-0 font-semibold text-amber-800">{formatCents(amountCents)}</p>

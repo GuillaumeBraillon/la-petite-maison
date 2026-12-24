@@ -1,17 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { makeTransaction } from "../test/factories";
-import { getAvailableYears, getPeriodLabel, isTransactionInPeriod, matchesTransactionFilters, shiftPeriod } from "./financialPeriod";
+import { getAvailableYears, getPeriodLabel, matchesTransactionFilters, shiftPeriod } from "./financialPeriod";
 import { getParisTodayString } from "./parisDate";
 
 describe("période de la page Finances (ROADMAP FE-06)", () => {
-  it("range un mouvement dans son mois et son année", () => {
-    const transaction = makeTransaction({ transactionDate: "2026-03-15" });
-    expect(isTransactionInPeriod(transaction, 2026, 3, "month")).toBe(true);
-    expect(isTransactionInPeriod(transaction, 2026, 4, "month")).toBe(false);
-    expect(isTransactionInPeriod(transaction, 2026, 12, "year")).toBe(true);
-    expect(isTransactionInPeriod(makeTransaction({ transactionDate: null }), 2026, 3, "year")).toBe(false);
-  });
-
   it("applique les filtres type, catégorie et propriétaire", () => {
     const transaction = makeTransaction({ type: "expense", categoryId: "cat-1", ownerId: "owner-1" });
     expect(matchesTransactionFilters(transaction, { type: "all", categoryId: "all", ownerId: "all" })).toBe(true);

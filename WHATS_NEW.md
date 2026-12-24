@@ -3,6 +3,11 @@
 Ce fichier contient les notes de mise à jour **destinées aux utilisateurs**.
 Rédigé en langage simple, sans jargon technique.
 
+## [0.3.136] - 24 décembre 2026
+
+- 💶 Finances : une location compte maintenant pour la date du séjour, même si elle est payée plus tard.
+- 🎆 Un séjour à cheval sur deux années est partagé entre les deux budgets, selon le nombre de nuits.
+
 ## [0.3.135] - 24 décembre 2026
 
 _Version technique : rien ne change pour vous._

@@ -327,6 +327,7 @@ Choix assumés (décisions dans `ROADMAP.md` et `AUDIT.md`) : l'auteur d'une act
 
 - **Paiement d'une location** : quand une location passe à `is_paid = true`, un trigger crée les transactions de revenu correspondantes, avec une part loyer et une part électricité. Il les annule quand le paiement est retiré.
 - **Calculs côté front** (`financialCalculations.ts`) :
+  - une location compte pour la date du séjour, pas du paiement ; à cheval sur deux années, elle est répartie au nombre de nuits (`rentalBudget.ts`) ;
   - ils sont faits **en centimes entiers** ;
   - ils produisent les échéances attendues, les résumés de période, le récapitulatif annuel et les locations « à venir ».
 

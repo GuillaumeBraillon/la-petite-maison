@@ -52,6 +52,16 @@ describe("liste des mouvements (ROADMAP FE-06)", () => {
     expect(item.date).toBe("01 août 2026");
   });
 
+  it("précise le budget d'un séjour à cheval sur deux années, ou payé une autre année (ROADMAP FIN-07)", () => {
+    const getNote = (startDate: string, endDate: string) => {
+      const [item] = buildTransactionListItems([electricity, rent], { categories, rentals: [{ ...rental, startDate, endDate }], members: [owner] });
+      return item.kind === "rental" ? item.budgetNote?.replace(/\s/g, " ") : undefined;
+    };
+    expect(getNote("2026-12-31T11:00:00Z", "2027-01-03T11:00:00Z")).toBe("Réparti selon les nuits : 100,00 € sur 2026, 200,00 € sur 2027.");
+    expect(getNote("2025-12-10T11:00:00Z", "2025-12-12T11:00:00Z")).toBe("Compté sur 2025, année du séjour.");
+    expect(getNote("2026-07-10T11:00:00Z", "2026-07-12T11:00:00Z")).toBeUndefined();
+  });
+
   it("affiche la note de la location quand rien n'a été encaissé", () => {
     const [item] = buildTransactionListItems([{ ...rent, amount: 0 }], { categories, rentals: [rental], members: [owner] });
     expect(item.kind === "rental" && item.zeroAmountNote).toBe("Séjour offert");

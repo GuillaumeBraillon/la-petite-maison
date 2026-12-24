@@ -9,10 +9,12 @@ import {
   getExpectedContributions,
   getLatestReceivedDueDates,
   getProjectedRentals,
+  isInPeriod,
 } from "../services/financialCalculations";
 import { getPermissions } from "../services/permissions";
 import { findFinancialCategoryByCode } from "../services/financialCategories";
-import { getAvailableYears, getPeriodLabel, isTransactionInPeriod, shiftPeriod } from "../utils/financialPeriod";
+import { getAvailableYears, getPeriodLabel, shiftPeriod } from "../utils/financialPeriod";
+import { getTransactionBudgetDates } from "../utils/rentalBudget";
 import { getParisTodayString } from "../utils/parisDate";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -58,7 +60,7 @@ export const FinancialsPage = ({ onOpenRental }: FinancialsPageProps) => {
       getAvailableYears(
         [
           ...transactions.flatMap((transaction) => (transaction.transactionDate ? [transaction.transactionDate] : [])),
-          ...rentals.map((rental) => rental.startDate),
+          ...rentals.flatMap((rental) => [rental.startDate, rental.endDate]),
           ...schedules.flatMap((schedule) => [schedule.startDate, schedule.endDate]),
         ],
         currentYear,
@@ -68,8 +70,12 @@ export const FinancialsPage = ({ onOpenRental }: FinancialsPageProps) => {
   );
 
   const activeTransactions = useMemo(() => transactions.filter((transaction) => !transaction.voidedAt), [transactions]);
+  const rentalById = useMemo(() => new Map(rentals.map((rental) => [rental.id, rental])), [rentals]);
   // ROADMAP FIN-05 : sans date, un mouvement n'entre dans aucune période ; on le signale.
-  const undatedTransactions = useMemo(() => activeTransactions.filter((transaction) => !transaction.transactionDate), [activeTransactions]);
+  const undatedTransactions = useMemo(
+    () => activeTransactions.filter((transaction) => getTransactionBudgetDates(transaction, rentalById).length === 0),
+    [activeTransactions, rentalById]
+  );
   const expectedContributions = useMemo(
     () => getExpectedContributions(schedules, activeTransactions, year, selectedMonth),
     [activeTransactions, schedules, selectedMonth, year]
@@ -81,8 +87,8 @@ export const FinancialsPage = ({ onOpenRental }: FinancialsPageProps) => {
   const yearBreakdown = useMemo(() => calculateYearlyBreakdown(activeTransactions, schedules, rentals, year), [activeTransactions, rentals, schedules, year]);
   const projectedRentals = useMemo(() => getProjectedRentals(rentals, year, selectedMonth), [rentals, selectedMonth, year]);
   const periodTransactions = useMemo(
-    () => activeTransactions.filter((transaction) => isTransactionInPeriod(transaction, year, month, mode)),
-    [activeTransactions, mode, month, year]
+    () => activeTransactions.filter((transaction) => getTransactionBudgetDates(transaction, rentalById).some((date) => isInPeriod(date, year, selectedMonth))),
+    [activeTransactions, rentalById, selectedMonth, year]
   );
   const historicalTransactions = useMemo(() => transactions.filter((transaction) => transaction.voidedAt), [transactions]);
   const recordedScheduleIds = useMemo(

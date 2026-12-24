@@ -109,6 +109,8 @@ export interface RentalPaymentGroupView {
   totalCents: number;
   /** Note de la location, affichée quand rien n'a été encaissé pour la part location. */
   zeroAmountNote?: string;
+  /** Année(s) de budget, si elle diffère de la date de paiement (ROADMAP FIN-07). */
+  budgetNote?: string;
   hasPriceAdjustment: boolean;
   /** « Retiré le … » pour un mouvement annulé. */
   voidedLabel?: string;

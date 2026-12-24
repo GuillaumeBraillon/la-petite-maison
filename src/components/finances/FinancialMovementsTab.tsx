@@ -76,7 +76,7 @@ export const FinancialMovementsTab = ({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Mouvements financiers · {periodLabel}</h2>
-            <p className="text-sm text-gray-600">Les paiements liés aux locations sont gérés depuis la fiche de location.</p>
+            <p className="text-sm text-gray-600">Les paiements de location sont gérés depuis la fiche de location et classés à la date du séjour.</p>
           </div>
           {canManage && (
             <Button type="button" size="lg" onClick={onCreate} className="sm:hidden">

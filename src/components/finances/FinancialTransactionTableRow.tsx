@@ -19,6 +19,7 @@ export const RentalPaymentTableRow = ({ item, showActions, onOpenRental }: Renta
     <td className="px-4 py-3 text-gray-700">
       <span>{item.details}</span>
       {item.zeroAmountNote && <span className="mt-1 block whitespace-pre-wrap break-words text-xs text-amber-700">{item.zeroAmountNote}</span>}
+      {item.budgetNote && <span className="mt-1 block text-xs text-gray-500">{item.budgetNote}</span>}
       {item.hasPriceAdjustment && <span className="mt-1 block text-xs text-gray-500">L’écart avec le tarif prévu est inclus dans la part location.</span>}
       {item.voidedLabel && <span className="mt-1 block text-xs text-gray-500">{item.voidedLabel}</span>}
     </td>

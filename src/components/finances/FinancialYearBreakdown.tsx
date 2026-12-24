@@ -72,7 +72,7 @@ export const FinancialYearBreakdown = ({ months, selectedMonth, onSelectMonth }:
   <section className="rounded-xl border border-gray-200 bg-white">
     <div className="border-b border-gray-100 px-4 py-4">
       <h2 className="text-lg font-semibold text-gray-900">Récapitulatif mensuel</h2>
-      <p className="mt-1 text-sm text-gray-600">Sélectionnez un mois pour ouvrir le détail.</p>
+      <p className="mt-1 text-sm text-gray-600">Sélectionnez un mois pour ouvrir le détail. Les locations comptent à la date du séjour, pas du paiement.</p>
     </div>
 
     {/* Desktop view */}

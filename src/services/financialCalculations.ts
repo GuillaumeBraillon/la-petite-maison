@@ -1,4 +1,5 @@
 import type { ExpectedContribution, FinancialTransaction, OwnerContributionSchedule, Rental } from "../types";
+import { splitRentalAmount } from "../utils/rentalBudget";
 import { getRentalAmountDue } from "../utils/rentalUtils";
 
 const CURRENCY_FORMATTER = new Intl.NumberFormat("fr-FR", {
@@ -33,7 +34,10 @@ export interface FinancialSummary extends Omit<FinancialMonthSummary, "month"> {
 
 export interface ProjectedRental {
   rental: Rental;
+  /** Montant qui revient à la période affichée. */
   amountCents: number;
+  /** Renseigné si le séjour est à cheval sur deux années (ROADMAP FIN-07). */
+  split?: { year: number; nights: number; totalNights: number; totalCents: number };
 }
 
 export const toCents = (amount: number): number => Math.round((amount + Number.EPSILON) * 100);
@@ -150,12 +154,35 @@ export const getExpectedContributions = (
 
 export const getProjectedRentals = (rentals: Rental[], year: number, month?: number): ProjectedRental[] =>
   rentals
-    .filter((rental) => !rental.isPaid && (rental.status === "confirmed" || rental.status === "completed") && isInPeriod(rental.startDate, year, month))
-    .map((rental) => ({
-      rental,
+    .filter((rental) => !rental.isPaid && (rental.status === "confirmed" || rental.status === "completed"))
+    .flatMap((rental) => {
       // Même règle que le trigger SQL (ROADMAP DATA-01, FIN-01) : sans total final, tarif + électricité.
-      amountCents: toCents(getRentalAmountDue(rental)),
-    }));
+      const totalCents = toCents(getRentalAmountDue(rental));
+      const shares = splitRentalAmount(rental, totalCents);
+      const totalNights = shares.reduce((sum, share) => sum + share.nights, 0);
+      return shares
+        .filter((share) => isInPeriod(share.date, year, month))
+        .map((share) => ({
+          rental,
+          amountCents: share.amountCents,
+          split: shares.length > 1 ? { year: share.year, nights: share.nights, totalNights, totalCents } : undefined,
+        }));
+    });
+
+/**
+ * Rattache les paiements de location à l'année et au mois du séjour (ROADMAP FIN-07, décision D9),
+ * en les découpant si le séjour est à cheval sur deux années. Les autres mouvements, et les
+ * paiements d'une location supprimée, gardent leur date. Pour les calculs seulement.
+ */
+const allocateRentalPayments = (transactions: FinancialTransaction[], rentals: Rental[]): FinancialTransaction[] => {
+  const rentalById = new Map(rentals.map((rental) => [rental.id, rental]));
+  return transactions.flatMap((transaction) => {
+    const rental = transaction.source === "rental" && transaction.rentalId ? rentalById.get(transaction.rentalId) : undefined;
+    const shares = rental ? splitRentalAmount(rental, toCents(transaction.amount)) : [];
+    if (shares.length === 0) return [transaction];
+    return shares.map((share) => ({ ...transaction, transactionDate: share.date, amount: fromCents(share.amountCents) }));
+  });
+};
 
 const calculateProjectedRentalCents = (rentals: Rental[], year: number, month?: number): number =>
   getProjectedRentals(rentals, year, month).reduce((sum, projected) => sum + projected.amountCents, 0);
@@ -211,9 +238,10 @@ export const calculateFinancialSummary = (
   year: number,
   month?: number
 ): FinancialSummary => {
-  const summary = calculatePeriodSummary(transactions, contributions, rentals, year, month);
+  const budgetTransactions = allocateRentalPayments(transactions, rentals);
+  const summary = calculatePeriodSummary(budgetTransactions, contributions, rentals, year, month);
   const endDate = month === undefined ? `${year}-12-31` : makeDateString(year, month, getDaysInMonth(year, month));
-  const cumulativeBalanceCents = transactions.reduce((sum, transaction) => {
+  const cumulativeBalanceCents = budgetTransactions.reduce((sum, transaction) => {
     if (transaction.voidedAt || !transaction.transactionDate || transaction.transactionDate > endDate) return sum;
     const amountCents = toCents(transaction.amount);
     return sum + (transaction.type === "income" ? amountCents : -amountCents);
@@ -238,9 +266,11 @@ export const calculateYearlyBreakdown = (
   schedules: OwnerContributionSchedule[],
   rentals: Rental[],
   year: number
-): FinancialMonthSummary[] =>
-  Array.from({ length: 12 }, (_, index) => {
+): FinancialMonthSummary[] => {
+  const budgetTransactions = allocateRentalPayments(transactions, rentals);
+  return Array.from({ length: 12 }, (_, index) => {
     const month = index + 1;
     const contributions = getExpectedContributions(schedules, transactions, year, month);
-    return calculatePeriodSummary(transactions, contributions, rentals, year, month);
+    return calculatePeriodSummary(budgetTransactions, contributions, rentals, year, month);
   });
+};
